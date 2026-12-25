@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<!-- Increment the build number and the stylesheet version when publishing an update. -->
-<meta name="amberwild-build" content="4">
-<title>Amberwild · Hex strategy</title>
+<!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
+<meta name="pioneers-build" content="5">
+<meta name="amber&#119;ild-build" content="5">
+<meta name="apple-mobile-web-app-title" content="Pioneers">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Pioneers · Hex strategy</title>
+<link rel="icon" type="image/png" href="pioneers-icon.png">
+<link rel="apple-touch-icon" href="pioneers-icon.png">
 <style>
 :root {
   color-scheme: light;
@@ -115,10 +120,6 @@ h1,h2,h3,p,ol,ul {margin:0}
 .placement-copy {min-width:0;display:grid;gap:3px}
 .placement-copy strong {font:700 17px/1.05 var(--serif);color:#31483a}
 .placement-copy>span {font-size:11px;color:#555d4b;line-height:1.22}
-.placement-actions {display:flex;align-items:center;gap:5px}
-.placement-actions .icon-button {width:33px;min-height:34px}
-.site-detail {display:flex;flex-wrap:wrap;gap:4px}
-.region {display:inline-flex;align-items:center;gap:2px;color:var(--resource,#5c594b);white-space:nowrap}
 .camera-actions {position:absolute;right:20px;bottom:19px;display:grid;gap:4px}
 .camera-actions .icon-button {width:38px;min-height:38px;background:#1b3834;color:#f3e5bb;border-color:#7892888c}
 .camera-actions .icon-button:hover {background:#3a6054}
@@ -200,6 +201,8 @@ h1,h2,h3,p,ol,ul {margin:0}
 .gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in .72s ease both}
 .gain.spent {background:#6f4736}
 .harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:32px;height:39px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 1px #fff9;pointer-events:none;will-change:transform,opacity}
+.harvest-card.stolen-away {border-color:#a35047;box-shadow:0 4px 12px #742b37a0}
+.harvest-card.stolen-in {border-color:#a87941}
 .harvest-card small {position:absolute;right:-5px;top:-4px;border-radius:9px;padding:1px 4px;background:#284337;color:#fffae9;font-size:10px;font-weight:750}
 .stock.arrived {animation:stock-arrival .38s ease-out}
 .turn-arrived {animation:turn-arrival .36s ease-out}
@@ -469,7 +472,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <div id="app"></div>
@@ -491,23 +494,31 @@ const COST = {
   city: bag({ore:3, grain:2}),
 };
                                       
-const DEVELOPMENT_COST = bag({brick:1, wool:1, ore:1});
+const DEVELOPMENT_COST = bag({wool:1, grain:1, ore:1});
 const RULES = {
   players:4, setupRounds:2, actions:3, target:12, minTarget:8, maxTarget:18,
   points:{settlement:1, city:3, award:2},
   marketRate:4, portRate:2, freeportRate:3, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
-  routeMinimum:5, militiaMinimum:3, cardDisplay:3, cardLimit:4,
+  routeMinimum:5, militiaMinimum:3, cardLimit:4,
 };
 const BOT_DELAYS = {quick:500,normal:850};
 const CARDS = {
+  knight:{name:'Knight', icon:'shield', description:'Move the bandit, steal a resource, and recruit a knight.', copies:14},
+  victory:{name:'Victory Point', icon:'trophy', description:'Immediately gain one victory point.', copies:5},
+  roads:{name:'Road Building', icon:'route', description:'Earn two free connected roads. Place them with the Road button.', copies:2},
+  monopoly:{name:'Monopoly', icon:'market', description:'Choose a resource and take every card of that resource from your rivals.', copies:2},
+  plenty:{name:'Year of Plenty', icon:'grain', description:'Take two resources of your choice. You can choose the same resource twice.', copies:2},
+};
+const CARD_KINDS=Object.keys(CARDS);
+// Previously purchased cards remain playable when an older match is resumed.
+const LEGACY_CARDS = {
   charter:{name:'Road Charter', icon:'route', description:'Place one connected road without paying its resource cost.', copies:5},
   supplies:{name:'Timber Contract', icon:'wood', description:'Collect one Wood and one Brick.', copies:4},
   granary:{name:'Granary Seal', icon:'grain', description:'Collect Grain and Wool, or two Grain if you own a city.', copies:3},
   caravan:{name:'Freight Warrant', icon:'market', description:'Your next market or port exchange this turn costs one fewer resource.', copies:3},
   muster:{name:'Militia Muster', icon:'shield', description:'Recruit one permanent militia company and collect one Wool.', copies:9},
 }         ;
-                                          
-const CARD_KINDS = Object.keys(CARDS)              ;
+const CARD_INFO={...CARDS,...LEGACY_CARDS};
 const COLORS = [
   {id:'amber', name:'Amber', hex:'#e9aa4d', dark:'#78401d'},
   {id:'teal', name:'Teal', hex:'#4fc2ad', dark:'#174e50'},
@@ -553,7 +564,7 @@ function shuffle   (items              , holder              )      {
   return result;
 }
 
-return {RES,empty,bag,COST,DEVELOPMENT_COST,RULES,BOT_DELAYS,CARDS,CARD_KINDS,COLORS,sum,has,combine,label,describe,pips,isResource,hash,nextRandom,rollDice,shuffle};
+return {RES,empty,bag,COST,DEVELOPMENT_COST,RULES,BOT_DELAYS,CARDS,CARD_INFO,CARD_KINDS,COLORS,sum,has,combine,label,describe,pips,isResource,hash,nextRandom,rollDice,shuffle};
 })();
 
 modules["board.ts"] = (() => {
@@ -736,7 +747,7 @@ return {MAPS,geometry,shoreRings,mapCells,validateBoard,makeBoard,makePreviewBoa
 })();
 
 modules["engine.ts"] = (() => {
-const {RES,RULES,COLORS,COST,CARDS,CARD_KINDS,DEVELOPMENT_COST,bag,empty,has,sum,combine,hash,nextRandom,rollDice,shuffle,isResource,describe,label} = modules["rules.ts"];
+const {RES,RULES,COLORS,COST,CARDS,CARD_INFO,CARD_KINDS,DEVELOPMENT_COST,bag,empty,has,sum,combine,hash,nextRandom,rollDice,shuffle,isResource,describe,label} = modules["rules.ts"];
 const {MAPS,makeBoard} = modules["board.ts"];
 const newTurnEffects = () => ({portUsed:false,freight:false,cardPlayed:false});
                      
@@ -799,7 +810,7 @@ function openingSeat(first       , completed       )         {
 
 function newDevelopment(seed       )              {
   const order=shuffle(CARD_KINDS.flatMap(kind=>Array          (CARDS[kind].copies).fill(kind)),{rng:hash('development/'+seed)});
-  return {display:order.slice(0,RULES.cardDisplay),deck:order.slice(RULES.cardDisplay),nextId:1};
+  return {deck:order,nextId:1};
 }
 
 function newMatch(overrides                  , seed       , at = Date.now())        {
@@ -809,11 +820,11 @@ function newMatch(overrides                  , seed       , at = Date.now())    
   const colors = [settings.color,...COLORS.filter(c=>c.id!==settings.color).map(c=>c.id)];
   const localPlayers = overrides.localPlayers;
   const names = localPlayers ?? [settings.name,'Mira','Rowan','Vale'];
-  const players = names.map((name,id)=>({id,name,color:colors[id],stock:empty(),militia:0,cards:[],
+  const players = names.map((name,id)=>({id,name,color:colors[id],stock:empty(),militia:0,developmentPoints:0,freeRoads:0,cards:[],
     stats:{collected:0,roads:0,settlements:0,cities:0,trades:0}}));
   const {first,rolls}=rollForFirstSeat(settings.seed);
   const tally=rolls.map((totals,seat)=>names[seat]+' '+totals.join(' → ')).join(' · ');
-  return {version:2,local:!!localPlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
+  return {version:3,local:!!localPlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
     ap:0,setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
     produced:players.map(()=>empty()),harvests:[],discards:players.map(()=>0),rng:hash('dice/'+settings.seed),
     offers:[],nextOffer:1,journal:[{id:1,kind:'setup',actor:first,text:'Opening rolls · '+tally+'. '+names[first]+' won the opening roll.'}],
@@ -881,7 +892,7 @@ function score(state      , actor       )         {
   if(state.historicalScores)return state.historicalScores[actor];
   const lead=bonuses(state);
   return Object.values(state.buildings).reduce((total,b)=>total+(b.owner===actor ? RULES.points[b.kind] : 0),0) +
-    RULES.points.award*(Number(lead.route===actor)+Number(lead.militia===actor));
+    RULES.points.award*(Number(lead.route===actor)+Number(lead.militia===actor))+(state.players[actor].developmentPoints??0);
 }
 
 function spacing(state      , at       )          {
@@ -937,7 +948,7 @@ const marketRate = (state      ,give         ,actor=state.active)         => exc
 
 function cardPurchaseBlock(state      ,actor       )         {
   if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Buy cards during your action phase.';
-  if(!state.development.display.length)return 'The development display is empty.';
+  if(!(state.development.remaining??state.development.deck.length))return 'The development deck is empty.';
   if(state.players[actor].cards.length>=RULES.cardLimit)return 'Play a card to make room in your hand.';
   if(!has(state.players[actor].stock,DEVELOPMENT_COST))return 'Requires '+describe(DEVELOPMENT_COST)+'.';
   return '';
@@ -955,9 +966,11 @@ function cardPlayBlock(state      ,actor       ,card                )         {
 function constructionBlock(state      , actor       , type      )         {
   if (state.active!==actor) return 'Wait for your turn.';
   if (state.phase!=='actions') return state.phase==='roll' ? 'Roll the dice first.' : 'Finish starting placement first.';
-  if (!state.ap) return 'No action points remain.';
+  const free=type==='road'&&state.players[actor].freeRoads>0;
+  if (!state.ap&&!free) return 'No action points remain.';
   if (!locations(state,actor,type).length) return type==='settlement' ? 'Extend a road to an empty site at least two edges from other structures.' :
     type==='city' ? 'You need a settlement to upgrade.' : 'There are no connected edges available.';
+  if(free)return '';
   const missing = bag(Object.fromEntries(RES.map(r=>[r,Math.max(0,COST[type][r]-state.players[actor].stock[r])])));
   return sum(missing) ? 'Missing ' + describe(missing) + '.' : '';
 }
@@ -1024,6 +1037,27 @@ function production(state      ,total       )       {
   }
 }
 
+function moveBandit(state,next,actor,action){
+  if(!banditSites(state).includes(action.at))return {error:'Choose a different tile.'};
+  const tile=state.board.tiles[action.at];
+  const victims=banditVictims(state,actor,tile.id);
+  const victim=action.victim??(victims.length===1?victims[0]:undefined);
+  if(victim===undefined?victims.length>0:!victims.includes(victim))return {error:'Choose an eligible rival beside that tile.'};
+  next.bandit=tile.id;
+  let theft=null;
+  if(victim!==undefined){
+    const target=next.players[victim];
+    const resource=randomResource(target.stock,next);
+    if(!resource)return {error:'That rival has no resources to steal.'};
+    target.stock[resource]--;
+    next.players[actor].stock[resource]++;
+    theft={actor,victim,tile:tile.id,resource,count:1};
+  }
+  const publicResource=theft&&!state.local&&(actor===0||victim===0)?label(theft.resource):'resource';
+  const note=theft?' and stole 1 '+publicResource+' from '+next.players[victim].name:'';
+  return {theft,description:'moved the bandit to '+tile.number+' '+label(tile.resource)+note};
+}
+
 function apply(state      ,actor       ,action       ,now = Date.now())         {
   const fail = (error       )         => ({ok:false,error});
   if (!Number.isInteger(actor)||!state.players[actor]||!action||typeof action.type!=='string') return fail('Unknown player or action.');
@@ -1033,6 +1067,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
   const next = draft(state);
   const player = next.players[actor];
   const name = player.name;
+  let theftCard=null;
   switch (action.type) {
     case 'startSettlement':
     case 'startRoad': {
@@ -1099,23 +1134,12 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       break;
     }
     case 'bandit': {
-      if(state.phase!=='bandit'||!banditSites(state).includes(action.at))return fail('Move the bandit to a different tile after rolling seven.');
-      const tile=state.board.tiles[action.at];
-      const victims=banditVictims(state,actor,action.at);
-      const victim=action.victim??(victims.length===1?victims[0]:undefined);
-      if((victims.length>0&&victim===undefined)||(victim!==undefined&&!victims.includes(victim)))return fail('Choose an eligible rival beside that tile.');
-      next.bandit=tile.id;
+      if(state.phase!=='bandit')return fail('Roll seven before moving the bandit.');
+      const move=moveBandit(state,next,actor,action);
+      if(move.error)return fail(move.error);
+      theftCard=move.theft;
       next.phase='actions';
-      let theft='';
-      if(victim!==undefined){
-        const target=next.players[victim];
-        const resource=randomResource(target.stock,next);
-        if(!resource)return fail('That rival has no resources to steal.');
-        target.stock[resource]--;
-        player.stock[resource]++;
-        theft=' and stole '+(!state.local&&(actor===0||victim===0)?'1 '+label(resource):'1 resource')+' from '+target.name;
-      }
-      event(next,actor,'bandit',name+' moved the bandit to '+tile.number+' '+label(tile.resource)+theft+'.');
+      event(next,actor,'bandit',name+' '+move.description+'.');
       break;
     }
     case 'end':
@@ -1133,7 +1157,9 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       const blocked = constructionBlock(state,actor,action.type);
       if (blocked) return fail(blocked);
       if (!locations(state,actor,action.type).includes(action.at)) return fail('That location is unavailable.');
-      player.stock = combine(player.stock,COST[action.type],-1);
+      const free=action.type==='road'&&player.freeRoads>0;
+      if(free)player.freeRoads--;
+      else player.stock=combine(player.stock,COST[action.type],-1);
       if (action.type==='road') {
         next.roads[action.at] = actor;
         player.stats.roads++;
@@ -1142,24 +1168,21 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         if (action.type==='settlement') player.stats.settlements++;
         else player.stats.cities++;
       }
-      next.ap--;
+      if(!free)next.ap--;
       event(next,actor,'build',name+(action.type==='city'?' upgraded a city.':' built a '+action.type+'.'));
       break;
     }
     case 'buyCard': {
       const blocked=cardPurchaseBlock(state,actor);
       if(blocked)return fail(blocked);
-      if(!Number.isInteger(action.slot)||!Object.hasOwn(state.development.display,action.slot))return fail('Choose a card from the display.');
-      const display=[...state.development.display];
-      const kind=display[action.slot];
-      const [replacement,...deck]=state.development.deck;
-      if(replacement)display[action.slot]=replacement;
-      else display.splice(action.slot,1);
+      const [kind,...deck]=state.development.deck;
+      if(!kind)return fail('The development deck is empty.');
       player.stock=combine(player.stock,DEVELOPMENT_COST,-1);
-      player.cards.push({id:state.development.nextId,kind,bought:state.turn});
-      next.development={display,deck,nextId:state.development.nextId+1};
+      if(kind==='victory')player.developmentPoints++;
+      else player.cards.push({id:state.development.nextId,kind,bought:state.turn});
+      next.development={deck,nextId:state.development.nextId+1};
       next.ap--;
-      event(next,actor,'development',name+' bought '+CARDS[kind].name+'.');
+      event(next,actor,'development',kind==='victory'?name+' gained a development victory point.':name+' drew a development card.');
       break;
     }
     case 'playCard': {
@@ -1167,6 +1190,29 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if(!card)return fail('That card is no longer in your hand.');
       const blocked=cardPlayBlock(state,actor,card);
       if(blocked)return fail(blocked);
+      if(card.kind==='knight'){
+        const move=moveBandit(state,next,actor,action);
+        if(move.error)return fail(move.error);
+        theftCard=move.theft;
+        player.militia++;
+        event(next,actor,'bandit',name+' '+move.description+'.');
+      }
+      if(card.kind==='roads')player.freeRoads+=2;
+      if(card.kind==='monopoly'){
+        if(!isResource(action.resource))return fail('Choose a resource for Monopoly.');
+        let taken=0;
+        for(const rival of next.players)if(rival.id!==actor){
+          taken+=rival.stock[action.resource];
+          rival.stock[action.resource]=0;
+        }
+        player.stock[action.resource]+=taken;
+        event(next,actor,'development',name+' took '+taken+' '+label(action.resource)+' with Monopoly.');
+      }
+      if(card.kind==='plenty'){
+        if(!Array.isArray(action.resources)||action.resources.length!==2||!action.resources.every(isResource))
+          return fail('Choose two resources.');
+        for(const resource of action.resources)player.stock[resource]++;
+      }
       if(card.kind==='charter'){
         if(action.at===undefined||!locations(state,actor,'road').includes(action.at))return fail('Select a connected edge for this charter.');
         next.roads[action.at]=actor;
@@ -1185,7 +1231,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       player.cards=player.cards.filter(c=>c.id!==card.id);
       next.effects.cardPlayed=true;
       next.ap--;
-      event(next,actor,'development',name+' played '+CARDS[card.kind].name+(card.kind==='muster'?' · '+player.militia+' companies.':'.'));
+      event(next,actor,'development',name+' played '+CARD_INFO[card.kind].name+(card.kind==='muster'?' · '+player.militia+' companies.':'.'));
       break;
     }
     case 'market': {
@@ -1268,14 +1314,14 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
     expire(next);
     event(next,contender,'win',next.players[contender].name+' won with '+score(next,contender)+' points.');
   }
-  return {ok:true,state:next};
+  return {ok:true,state:next,theft:theftCard};
 }
 
 // Bots get their own stock and trade terms addressed to them. The roll stream,
 // private inventories, unrelated offers and actual per-player yields stay out.
 function botView(state      ,actor       )        {
   return {...state,rng:0,produced:[],harvests:[],journal:[],offers:state.offers.filter(o=>o.from===actor||o.to===actor),
-    development:{...state.development,deck:[]},
+    development:{...state.development,remaining:state.development.deck.length,deck:[]},
     players:state.players.map(p=>({...p,cards:p.id===actor?[...p.cards]:[],stock:p.id===actor?{...p.stock}:empty(),
       visibleCount:p.id===actor?undefined:handCount(p),stats:{...p.stats,collected:0}}))};
 }
@@ -1292,14 +1338,31 @@ function available(state      , actor       )           {
     return victims.length?victims.map(victim=>({type:'bandit',at,victim})):[{type:'bandit',at}];
   });
   const actions          = [{type:'end'}];
+  if(state.players[actor].freeRoads>0){
+    for(const at of locations(state,actor,'road'))actions.push({type:'road',at});
+  }
   if (!state.ap) return actions;
-  for (const type of ['settlement','city','road']         )
-    if (has(state.players[actor].stock,COST[type])) for (const at of locations(state,actor,type)) actions.push({type,at});
-  if(!cardPurchaseBlock(state,actor))state.development.display.forEach((_,slot)=>actions.push({type:'buyCard',slot}));
+  for (const type of ['settlement','city','road']){
+    if(type==='road'&&state.players[actor].freeRoads>0)continue;
+    if(has(state.players[actor].stock,COST[type]))for(const at of locations(state,actor,type))actions.push({type,at});
+  }
+  if(!cardPurchaseBlock(state,actor))actions.push({type:'buyCard'});
   for(const card of state.players[actor].cards){
     if(cardPlayBlock(state,actor,card))continue;
-    if(card.kind==='charter')for(const at of locations(state,actor,'road'))actions.push({type:'playCard',id:card.id,at});
-    else actions.push({type:'playCard',id:card.id});
+    const play={type:'playCard',id:card.id};
+    if(card.kind==='charter'){
+      for(const at of locations(state,actor,'road'))actions.push({...play,at});
+    }else if(card.kind==='knight'){
+      for(const at of banditSites(state)){
+        const victims=banditVictims(state,actor,at);
+        if(victims.length)for(const victim of victims)actions.push({...play,at,victim});
+        else actions.push({...play,at});
+      }
+    }else if(card.kind==='monopoly'){
+      for(const resource of RES)actions.push({...play,resource});
+    }else if(card.kind==='plenty'){
+      RES.forEach((first,i)=>RES.slice(i).forEach(second=>actions.push({...play,resources:[first,second]})));
+    }else actions.push(play);
   }
   for (const give of RES) if (state.players[actor].stock[give]>=marketRate(state,give))
     for (const want of RES) if (give!==want) actions.push({type:'market',give,want});
@@ -1435,6 +1498,18 @@ function rank(state      ,actor       )                                 {
     return promising*.31 + Math.max(0,increase)*(lead.route===actor?.45:1.56) + (claiming?5.6:0)
       -1.2 - (locations(state,actor,'settlement').length?.8:0);
   };
+  const banditValue=action=>{
+    const tile=state.board.tiles[action.at];
+    let block=0;
+    for(const at of tile.vertices){
+      const building=state.buildings[at];
+      if(!building)continue;
+      const income=(building.kind==='city'?2:1)*pips(tile.number);
+      block+=building.owner===actor?-income*.72:income*(.32+score(state,building.owner)*.042);
+    }
+    const steal=action.victim===undefined?0:2.4+score(state,action.victim)*.24+handCount(state.players[action.victim])*.04;
+    return block+steal;
+  };
   const ease = state.settings.difficulty==='easy';
   return available(state,actor).map(action=>{
     let value = 0;
@@ -1451,33 +1526,29 @@ function rank(state      ,actor       )                                 {
             .map(next=>site(state,actor,next,yields)/7))));
         break;
       case 'startRoad': value = route(state,actor,action.at,yields); break;
-      case 'bandit': {
-        const tile=state.board.tiles[action.at];
-        let block=0;
-        for(const at of tile.vertices){
-          const building=state.buildings[at];
-          if(!building)continue;
-          const income=(building.kind==='city'?2:1)*pips(tile.number);
-          if(building.owner===actor)block-=income*.72;
-          else {
-            block+=income*(.32+score(state,building.owner)*.042);
-          }
-        }
-        const steal=action.victim===undefined?0:2.4+score(state,action.victim)*.24+handCount(state.players[action.victim])*.04;
-        value=12+block+steal;
-        break;
-      }
+      case 'bandit': value=12+banditValue(action);break;
       case 'buyCard': {
-        const kind=state.development.display[action.slot];
         const cards=state.players[actor].cards.length;
-        const valueByKind={muster:ownMilitia<3||ownMilitia<=rivalMilitia?3.7:1.25,charter:3.0,supplies:1.3,granary:1.2,caravan:.85};
-        value=valueByKind[kind] - cards*1.18;
-        if(cards===0&&state.ap>1)value+=.3;
-        if(points+2>=target&&kind==='muster'&&ownMilitia===rivalMilitia)value+=2;
+        value=2.7-cards*1.14+(cards===0&&state.ap>1?.3:0)+(points+1>=target?1.6:0);
         break;
       }
       case 'playCard': {
         const kind=state.players[actor].cards.find(c=>c.id===action.id).kind;
+        if(kind==='knight'){
+          const earns=lead.militia!==actor&&ownMilitia+1>rivalMilitia;
+          value=earns&&points+RULES.points.award>=target?100:2.5+banditValue(action)*.55+(earns?5:0);
+        }
+        if(kind==='roads')value=4.8+Math.max(0,...locations(state,actor,'road').map(roadValue))*.25;
+        if(kind==='monopoly'){
+          const guess=state.players.filter(p=>p.id!==actor).reduce((total,p)=>
+            total+Math.min(3,handCount(p)*.19)*(output(state,p.id)[action.resource]>0?1:.4),0);
+          value=1.5+guess+potential(combine(stock,bag({[action.resource]:Math.round(guess)})),plans,yields)-baseline;
+        }
+        if(kind==='plenty'){
+          const gain=empty();
+          action.resources.forEach(resource=>gain[resource]++);
+          value=2.2+potential(combine(stock,gain),plans,yields)-baseline;
+        }
         if(kind==='charter')value=Math.max(1,roadValue(action.at)+1.3);
         if(kind==='supplies')value=2.3+(potential(combine(stock,COST.road),plans,yields)-baseline);
         if(kind==='granary')value=2.0+(potential(combine(stock,bag({grain:1,wool:1})),plans,yields)-baseline);
@@ -1494,7 +1565,7 @@ function rank(state      ,actor       )                                 {
       }
       case 'settlement': value = points+1>=target ? 100 : 6 + site(state,actor,action.at,yields)*.23; break;
       case 'city': value = points+2>=target ? 100 : 7.5 + site(state,actor,action.at,yields)*.16; break;
-      case 'road': value=roadValue(action.at);break;
+      case 'road': value=state.players[actor].freeRoads>0?Math.max(1,roadValue(action.at)+2):roadValue(action.at);break;
       case 'market': {
         const rate=marketRate(state,action.give);
         const trade = exchange(stock,bag({[action.give]:rate}),bag({[action.want]:1}));
@@ -1601,10 +1672,10 @@ return {choose,answerTrade,initiateTrade};
 })();
 
 modules["save.ts"] = (() => {
-const {RES,CARDS,COLORS,RULES} = modules["rules.ts"];
+const {RES,CARDS,CARD_INFO,COLORS,RULES} = modules["rules.ts"];
 const {makeBoard} = modules["board.ts"];
 const {settingsOf,score,openingSeat,openingLength,newDevelopment,newTurnEffects,discardCount} = modules["engine.ts"];
-const SLOT = 'amberwild.match.v1';
+const SLOT = 'pioneers.match.v1';
 function encode(state      )         {
   const {board,...portable} = state;
   return JSON.stringify(portable);
@@ -1614,7 +1685,7 @@ function decode(raw            )             {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw);
-    if (![1,2].includes(data.version) || !data.settings?.seed || typeof (data.local ?? false)!=='boolean' || !Array.isArray(data.players) ||
+    if (![1,2,3].includes(data.version) || !data.settings?.seed || typeof (data.local ?? false)!=='boolean' || !Array.isArray(data.players) ||
       data.players.length!==RULES.players || !Array.isArray(data.journal) || !Array.isArray(data.offers) ||
       !Number.isSafeInteger(data.rng)||data.rng<1||data.rng>0xffffffff||
       !Number.isSafeInteger(data.turn)||data.turn<0||!Number.isInteger(data.active)||!data.players[data.active]||
@@ -1646,6 +1717,14 @@ function decode(raw            )             {
       data.development=newDevelopment(settings.seed);
       delete data.discount;
     }
+    if(data.version===2){
+      const nextId=Number.isSafeInteger(data.development?.nextId)?data.development.nextId:1;
+      const remaining=Array.isArray(data.development?.display)&&Array.isArray(data.development?.deck)?
+        data.development.display.length+data.development.deck.length:25;
+      data.development={deck:newDevelopment(settings.seed).deck.slice(0,remaining),nextId};
+      data.players=data.players.map(player=>({...player,developmentPoints:0,freeRoads:0}));
+      data.version=3;
+    }
     if(!Array.isArray(data.discards)){
       data.discards=data.players.map(p=>data.phase==='bandit'?discardCount(p):0);
       if(data.discards.some(Boolean))data.phase='discard';
@@ -1657,16 +1736,16 @@ function decode(raw            )             {
          !Number.isInteger(h.owner)||!state.players[h.owner]||!Number.isInteger(h.count)||h.count<1||h.count>6)) return null;
     if((state.bandit!==null&&(!Number.isInteger(state.bandit)||!board.tiles[state.bandit]))||
        !state.effects||['portUsed','freight','cardPlayed'].some(key=>typeof state.effects[key]!=='boolean')||
-       !state.development||!Array.isArray(state.development.display)||!Array.isArray(state.development.deck)||
-       state.development.display.length>RULES.cardDisplay||
-       [...state.development.display,...state.development.deck].some(kind=>!Object.hasOwn(CARDS,kind))||
+       !state.development||!Array.isArray(state.development.deck)||state.development.deck.length>25||
+       state.development.deck.some(kind=>!Object.hasOwn(CARDS,kind))||
        !Number.isSafeInteger(state.development.nextId)||state.development.nextId<1) return null;
     const cardIds=new Set        ();
     for(const player of state.players){
-      if(!Number.isInteger(player.militia)||player.militia<0||!Array.isArray(player.cards)||player.cards.length>RULES.cardLimit)return null;
+      if(!Number.isInteger(player.militia)||player.militia<0||!Number.isSafeInteger(player.freeRoads)||player.freeRoads<0||
+        !Number.isSafeInteger(player.developmentPoints)||player.developmentPoints<0||!Array.isArray(player.cards)||player.cards.length>RULES.cardLimit)return null;
       for(const card of player.cards){
         if(!Number.isSafeInteger(card.id)||card.id<1||card.id>=state.development.nextId||cardIds.has(card.id)||
-           !Object.hasOwn(CARDS,card.kind)||!Number.isInteger(card.bought)||card.bought<1||card.bought>state.turn)return null;
+           (!Object.hasOwn(CARD_INFO,card.kind)||card.kind==='victory')||!Number.isInteger(card.bought)||card.bought<1||card.bought>state.turn)return null;
         cardIds.add(card.id);
       }
     }
@@ -1877,7 +1956,7 @@ function token(ctx,x,y,number,resource,active=false) {
   ellipse(ctx,x,y,18.2,18.2,'#3a3329');
   ellipse(ctx,x,y-.4,16.8,16.8,active?'#fff1c6':'#eee4c8');
   ctx.strokeStyle='#887354a9';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y-.4,14.4,0,Math.PI*2);ctx.stroke();
-  ctx.font='bold 19px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 21px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle=pips(number)===5?'#9a432f':'#332e27';ctx.fillText(number,x,y-1.9);
   for(let i=0;i<pips(number);i++) ellipse(ctx,x+(i-(pips(number)-1)/2)*3.15,y+9.25,1.05,1.05,
     pips(number)===5?'#a44e38':PALETTE[resource].ink);
@@ -1978,7 +2057,7 @@ function ocean(ctx,w,h) {
   ctx.strokeStyle='#89b6a117';ctx.lineWidth=1;
   for(let x=23;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
   for(let y=23;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-  const random={rng:hash('amberwild-atlas')};
+  const random={rng:hash('pioneers-atlas')};
   for(let i=0;i<Math.ceil(w*h/6300);i++){
     const x=nextRandom(random)*w,y=nextRandom(random)*h,scale=nextRandom(random);
     ctx.strokeStyle=i%3?'#a1c9b02a':'#bfcbab3a';
@@ -2024,15 +2103,14 @@ class BoardView {
     this.buildingMotion=new Map();this.roadMotion=new Map();this.banditMotion=null;this.rollStarted=-Infinity;
     this.selectionStarted=-Infinity;
     this.pending=0;this.mode=null;this.seed='';
-    this.portIcons=Object.fromEntries([...RES,'any'].map(resource=>{
-      const art=new Image();
-      const stroke=resource==='any'?'#e5d5a7':PALETTE[resource].highlight;
-      const svg=icon(resource==='any'?'market':resource,20).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')
-        .replace('currentColor',stroke);
-      art.addEventListener('load',()=>this.renderSoon(),{once:true});
-      art.src='data:image/svg+xml,'+encodeURIComponent(svg);
-      return [resource,art];
-    }));
+    this.portIcon=new Image();
+    const portSVG=icon('market',20).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')
+      .replace('currentColor','#e5d5a7');
+    this.portIcon.addEventListener('load',()=>this.renderSoon(),{once:true});
+    this.portIcon.src='data:image/svg+xml,'+encodeURIComponent(portSVG);
+    this.resourceSheet=new Image();
+    this.resourceSheet.addEventListener('load',()=>this.renderSoon(),{once:true});
+    this.resourceSheet.src='resource-sheet.png';
     this.resize=new ResizeObserver(()=>this.renderSoon());this.resize.observe(canvas);
     canvas.addEventListener('pointerdown',e=>this.down(e));
     canvas.addEventListener('pointermove',e=>this.move(e));
@@ -2101,6 +2179,7 @@ class BoardView {
       }
       if(this.banditMotion&&now>=this.banditMotion.start+MOTION.bandit)this.banditMotion=null;
       this.paint(now);
+      this.onFrame?.();
       if(this.roadMotion.size||this.buildingMotion.size||this.banditMotion||
         now<this.rollStarted+MOTION.roll||now<this.selectionStarted+220)this.renderSoon();
     });
@@ -2292,6 +2371,7 @@ class BoardView {
     ctx.drawImage(this.staticMap.surface,0,0);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const unit=Math.max(.49,Math.min(1.05,scale/70));
+    const tokenUnit=w<550?.64:.74;
     const pulse=1-progress(this.rollStarted,now,MOTION.roll);
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
@@ -2306,7 +2386,7 @@ class BoardView {
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
         ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2;ctx.stroke();
       }
-      ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(unit,unit);token(ctx,0,0,t.number,t.resource,active);ctx.restore();
+      ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,t.resource,active);ctx.restore();
     }
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
@@ -2323,14 +2403,23 @@ class BoardView {
       ctx.fillStyle='#203e3b';ctx.strokeStyle=rim;ctx.lineWidth=1.55;
       if(model.hero){
         ctx.beginPath();ctx.roundRect(-9,-9,18,18,4);ctx.fill();ctx.stroke();
-        const art=this.portIcons.any;
+        const art=this.portIcon;
         if(art?.naturalWidth)ctx.drawImage(art,-7,-7,14,14);
         ctx.restore();
         continue;
       }
       ctx.beginPath();ctx.roundRect(-12,-13,24,26,5);ctx.fill();ctx.stroke();
-      const art=this.portIcons[port.resource];
-      if(art?.naturalWidth)ctx.drawImage(art,-8,-12,16,16);
+      const sprite=this.resourceSheet;
+      if(sprite.naturalWidth){
+        const frame=sprite.naturalWidth/3;
+        const draw=(r,x,y,size)=>{
+          const i=RES.indexOf(r);
+          ctx.drawImage(sprite,i%3*frame,Math.floor(i/3)*frame,frame,frame,x,y,size,size);
+        };
+        if(port.resource==='any'){
+          draw('wood',-11,-11,11);draw('brick',0,-11,11);draw('grain',-6,-13,13);
+        }else draw(port.resource,-10,-15,20);
+      }
       ctx.fillStyle=port.resource==='any'?'#e5d5a7':PALETTE[port.resource].highlight;
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='8px "Segoe UI",sans-serif';
       ctx.fillText((port.resource==='any'?RULES.freeportRate:RULES.portRate)+':1',0,8);
@@ -2371,10 +2460,11 @@ class BoardView {
         continue;
       }
       const focus=id===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
-      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+5*focus:radius,0,Math.PI*2);
-      ctx.fillStyle=ghost===id?'#ffe0a2bf':'#263c38c9';ctx.fill();
-      ctx.strokeStyle='#ffe7a9';ctx.lineWidth=ghost===id?2.4:1.6;ctx.stroke();
-      ctx.beginPath();ctx.arc(x,y,1.55,0,Math.PI*2);ctx.fillStyle='#ffdea0';ctx.fill();
+      ctx.save();
+      ctx.shadowColor='#ffcf62';ctx.shadowBlur=ghost===id?15:8;
+      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+4*focus:radius,0,Math.PI*2);
+      ctx.strokeStyle=ghost===id?'#fff0a2':'#ffd36b';ctx.lineWidth=ghost===id?2.4:1.8;ctx.stroke();
+      ctx.restore();
     }
     if(ghost!==null&&this.legal.includes(ghost)&&edgeMode)drawRoad(ghost,color(seat),true);
     for(const [id,building] of Object.entries(model.buildings||{})){
@@ -2422,133 +2512,78 @@ return {BoardView,MOTION};
 })();
 
 modules["sound.mjs"] = (() => {
-const VOLUMES = {roll:.52,road:.42,settlement:.48,city:.50,trade:.41,claim:.39,win:.37};
-const LENGTHS = {roll:.43,road:.16,settlement:.22,city:.28,trade:.38,claim:.29,win:1.08};
-
-// Short resonances for oak, dice, and brass. Each mode is frequency,
-// amplitude, and a decay constant in seconds.
-const OAK = [[176,.49,.036],[318,.23,.024],[561,.14,.016],[1010,.09,.010],[1876,.04,.006]];
-const DIE = [[586,.25,.015],[1017,.31,.011],[1779,.28,.007],[3234,.17,.004],[5134,.09,.003]];
-const BRASS = [[1,.52,.43],[2.11,.19,.24],[3.05,.12,.17],[4.28,.075,.088],[6.62,.042,.041]];
-
-function strike(samples,rate,start,modes,amplitude,pitch=1,attack=.0016) {
-  const offset=Math.round(start*rate);
-  for(const [frequency,level,decay] of modes){
-    const limit=Math.min(samples.length-offset,Math.ceil(decay*8*rate));
-    const energy=amplitude*level;
-    for(let i=0;i<limit;i++){
-      const t=i/rate;
-      const envelope=Math.min(1,t/attack)*Math.exp(-t/decay);
-      samples[offset+i]+=energy*envelope*Math.sin(2*Math.PI*frequency*pitch*t);
-    }
-  }
-}
-
-function friction(samples,rate,start,duration,amplitude,seed,brightness,attack,shape) {
-  let noise=seed>>>0;
-  const begin=Math.round(start*rate);
-  const count=Math.min(samples.length-begin,Math.round(duration*rate));
-  let low=0,high=0;
-  for(let i=0;i<count;i++){
-    noise=(Math.imul(1664525,noise)+1013904223)>>>0;
-    const sample=noise/2147483648-1;
-    low+=.035*(sample-low);
-    high+=brightness*(sample-high);
-    const progress=i/count;
-    const edge=Math.min(1,progress/attack)*(1-progress)**shape;
-    samples[begin+i]+=(high-low)*edge*amplitude;
-  }
-}
-
-function renderCue(name,rate=24000,variant=0){
-  if(!Object.hasOwn(LENGTHS,name))throw Error('Unknown tabletop sound.');
-  const samples=new Float32Array(Math.ceil(LENGTHS[name]*rate));
-  const grain=13717+281*variant;
-  const pitch=1+(variant-1.5)*.025;
-  const wood=(time,level,size=1)=>strike(samples,rate,time,OAK,level,pitch*size);
-  const scrape=(time,span,level,shift,bright=.19)=>friction(samples,rate,time,span,level,grain+shift,bright,.15,1.45);
-  switch(name){
-    case 'roll':
-      for(const [i,[time,level,hardness]] of [[.003,.27,.94],[.026,.34,1.13],[.066,.33,.86],[.096,.24,1.04],
-        [.141,.16,1.08],[.159,.21,.93],[.209,.15,1.12],[.248,.14,.96],[.284,.10,1.07],[.314,.054,1.21]].entries()){
-        const hit=time+i*(variant-1.5)*.00075;
-        strike(samples,rate,hit,DIE,level,pitch*hardness,.0008);
-        wood(hit,level*.66,.98+hardness*.07);
-        scrape(hit,.023,level*.57,23*i,.36);
-      }
-      break;
-    case 'road':
-      scrape(.002,.046,.22,8,.18);
-      wood(.025,.30,1.36);
-      wood(.059,.095,1.52);
-      break;
-    case 'settlement':
-      wood(.005,.43,1.04);
-      scrape(.006,.036,.19,13,.31);
-      wood(.043,.14,1.28);
-      break;
-    case 'city':
-      wood(.016,.49,.74);
-      strike(samples,rate,.028,DIE,.115,.74*pitch);
-      wood(.052,.23,.94);
-      scrape(.024,.07,.18,17);
-      break;
-    case 'trade':
-      scrape(.014,.147,.53,21,.31);
-      scrape(.086,.123,.33,32,.21);
-      scrape(.197,.115,.44,43,.22);
-      wood(.263,.18,1.51);
-      break;
-    case 'claim':
-      scrape(.012,.048,.28,64,.2);
-      wood(.039,.53,.82);
-      strike(samples,rate,.053,DIE,.10,.63*pitch);
-      break;
-    case 'win':
-      for(const [time,note,level] of [[.02,293.66,.37],[.192,392,.38],[.358,493.88,.41],[.49,587.33,.26]]){
-        strike(samples,rate,time,BRASS,level,note,.005);
-        wood(time,.06,.88);
-      }
-      break;
-  }
-  const release=Math.min(Math.round(rate*.026),samples.length);
-  for(let i=0;i<release;i++)samples[samples.length-1-i]*=i/release;
-  return samples;
-}
+const CUES={
+  roll:{takes:['dice-1','dice-2'],volume:.64},
+  placement:{takes:['piece-1','piece-2'],volume:.56},
+  claim:{takes:['bandit'],volume:.50},
+  trade:{takes:['trade'],volume:.48},
+  card:{takes:['card'],volume:.53},
+  harvest:{takes:['harvest'],volume:.42},
+  theft:{takes:['theft'],volume:.58},
+  turn:{takes:['turn'],volume:.52},
+  win:{takes:['victory'],volume:.65},
+};
+const PLACEMENTS=new Set(['road','settlement','city']);
+const clipUrl=name=>new URL('sounds/'+name+'.mp3',document.baseURI).href;
 
 function createTableAudio(){
-  let context=null,variant=0;
-  const buffers=new Map();
+  const buffers=new Map(), loading=new Set(), lastTake=new Map(), lastPlayed=new Map();
+  let context=null;
+
   function unlock(){
-    const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
-    if(!Audio)return;
-    try{
-      context ||= new Audio();
-      if(context.state==='suspended')context.resume().catch(()=>{});
-    }catch{}
-  }
-  function play(name,gain=1){
-    if(!context||!Object.hasOwn(VOLUMES,name))return;
-    const variation=variant++%4;
-    const key=name+'/'+variation;
-    let buffer=buffers.get(key);
-    if(!buffer){
-      const samples=renderCue(name,context.sampleRate,variation);
-      buffer=context.createBuffer(1,samples.length,context.sampleRate);
-      buffer.getChannelData(0).set(samples);
-      buffers.set(key,buffer);
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(!context&&AudioContext){
+      try{context=new AudioContext();}
+      catch{return;}
     }
-    const source=context.createBufferSource(),volume=context.createGain();
-    source.buffer=buffer;
-    volume.gain.value=VOLUMES[name]*gain;
-    source.connect(volume).connect(context.destination);
-    source.onended=()=>{source.disconnect();volume.disconnect();};
-    source.start();
+    if(!context)return;
+    if(context.state!=='running')context.resume().catch(()=>{});
+    for(const {takes} of Object.values(CUES))for(const name of takes){
+      if(buffers.has(name)||loading.has(name))continue;
+      loading.add(name);
+      fetch(clipUrl(name))
+        .then(response=>{
+          if(!response.ok)throw new Error('Sound file unavailable');
+          return response.arrayBuffer();
+        })
+        .then(bytes=>context.decodeAudioData(bytes))
+        .then(buffer=>buffers.set(name,buffer))
+        .catch(()=>{})
+        .finally(()=>loading.delete(name));
+    }
   }
+
+  function play(type,gain=1){
+    if(document.hidden)return;
+    const key=PLACEMENTS.has(type)?'placement':type;
+    const cue=CUES[key];
+    if(!cue)return;
+    const now=performance.now();
+    if(now-(lastPlayed.get(key)??-Infinity)<80)return;
+    lastPlayed.set(key,now);
+    const index=((lastTake.get(key)??-1)+1)%cue.takes.length;
+    lastTake.set(key,index);
+    const take=cue.takes[index],buffer=buffers.get(take);
+    const volume=Math.min(1,Math.max(0,cue.volume*gain));
+    if(context?.state==='running'&&buffer){
+      const source=context.createBufferSource(),level=context.createGain();
+      source.buffer=buffer;level.gain.value=volume;
+      source.connect(level);level.connect(context.destination);
+      source.onended=()=>{source.disconnect();level.disconnect();};
+      source.start();
+    }else{
+      const clip=new Audio(clipUrl(take));
+      clip.volume=volume;
+      const release=()=>{clip.removeAttribute('src');};
+      clip.addEventListener('ended',release,{once:true});
+      clip.play().catch(release);
+    }
+  }
+
   return {unlock,play};
 }
 
-return {renderCue,createTableAudio};
+return {createTableAudio};
 })();
 
 modules["harvest.mjs"] = (() => {
@@ -2569,14 +2604,15 @@ function stockFeedback(vault,delta){
 }
 
 class ResourceFlights {
-  constructor(view,dock){
+  constructor(view,dock,onArrival){
     this.view=view;
     this.dock=dock;
+    this.onArrival=onArrival;
     this.cards=[];
     this.pending=0;
   }
   held(resource){
-    return this.cards.reduce((total,card)=>total+(card.resource===resource?card.count:0),0);
+    return this.cards.reduce((total,card)=>total+(card.resource===resource?(card.outgoing?-card.count:card.count):0),0);
   }
   count(vault){
     const badge=vault?.querySelector('.stock-count');
@@ -2592,16 +2628,17 @@ class ResourceFlights {
   launch(board,harvests,delay=90){
     if(!harvests.length)return;
     const start=performance.now()+delay;
-    harvests.forEach(({tile,resource,count},index)=>{
+    const batch={heard:false};
+    harvests.forEach(({tile,resource,count,outgoing=false,stolen=false},index)=>{
       const node=document.createElement('span');
-      node.className='harvest-card '+resource;
+      node.className='harvest-card '+resource+(outgoing?' stolen-away':stolen?' stolen-in':'');
       node.dataset.tile=String(tile);
       node.dataset.resource=resource;
       node.setAttribute('aria-hidden','true');
       node.style.opacity='0';
       node.innerHTML=resourceArt(resource)+(count>1?'<small>+'+count+'</small>':'');
       document.body.append(node);
-      this.cards.push({tile:board.tiles[tile],resource,count,node,start:start+Math.min(index,8)*56});
+      this.cards.push({tile:board.tiles[tile],resource,count,node,outgoing,stolen,batch,start:start+Math.min(index,8)*56});
     });
     if(!this.pending)this.pending=requestAnimationFrame(now=>this.paint(now));
   }
@@ -2619,10 +2656,16 @@ class ResourceFlights {
     const landed=new Map();
     this.cards=this.cards.filter(card=>{
       const target=targets.get(card.resource);
-      const phase=(now-card.start)/540;
+      const phase=(now-card.start)/(card.outgoing?490:540);
       if(!target||phase>=1){
         card.node.remove();
-        if(target)landed.set(card.resource,(landed.get(card.resource)||0)+card.count);
+        if(target){
+          landed.set(card.resource,(landed.get(card.resource)||0)+(card.outgoing?-card.count:card.count));
+          if(!card.batch.heard&&!card.stolen){
+            card.batch.heard=true;
+            this.onArrival?.();
+          }
+        }
         return false;
       }
       if(phase<0)return true;
@@ -2631,15 +2674,17 @@ class ResourceFlights {
       const x=clamp(tile.x,16,Math.max(16,bounds.width-16))+bounds.left;
       const y=clamp(tile.y+this.view.transform.scale*.12,22,Math.max(22,bounds.height-22))+bounds.top;
       const lift=Math.min(23,Math.max(8,bounds.height*.13));
-      const flight=clamp((phase-.24)/.76,0,1);
-      const travel=flight*flight*(3-2*flight);
-      const endX=target.rect.left+target.rect.width*.53;
-      const endY=target.rect.top+target.rect.height*.42;
-      const dx=(endX-x)*travel;
-      const dy=(endY-y+lift)*travel-lift*Math.min(1,phase/.24)-Math.sin(travel*Math.PI)*16;
+      const handX=target.rect.left+target.rect.width*.53;
+      const handY=target.rect.top+target.rect.height*.42;
+      const startX=card.outgoing?handX:x,startY=card.outgoing?handY:y;
+      const endX=card.outgoing?x:handX,endY=card.outgoing?y:handY;
+      const fly=clamp((phase-.24)/.76,0,1);
+      const travel=card.outgoing?fly*fly:fly*fly*(3-2*fly);
+      const dx=(endX-startX)*travel;
+      const dy=(endY-startY+lift)*travel-lift*Math.min(1,phase/.24)-Math.sin(travel*Math.PI)*(card.stolen?24:16);
       const scale=.55+.45*Math.min(1,phase/.20)-.52*travel;
-      const tilt=(endX<x?-1:1)*8*Math.sin(phase*Math.PI);
-      card.node.style.transform='translate3d('+(x+dx)+'px,'+(y+dy)+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')';
+      const tilt=(endX<startX?-1:1)*(card.stolen?14:8)*Math.sin(phase*Math.PI);
+      card.node.style.transform='translate3d('+(startX+dx)+'px,'+(startY+dy)+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')';
       card.node.style.opacity=String(Math.min(1,phase*10,(1-phase)*9));
       return true;
     });
@@ -2656,7 +2701,7 @@ return {ResourceFlights,stockFeedback};
 })();
 
 modules["app.mjs"] = (() => {
-const {RES,COST,RULES,BOT_DELAYS,CARDS,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
+const {RES,COST,RULES,BOT_DELAYS,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
 const {MAPS,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
@@ -2670,9 +2715,9 @@ const {ResourceFlights,stockFeedback} = modules["harvest.mjs"];
 const root=document.querySelector('#app');
 const dialog=document.querySelector('#dialog');
 const toast=document.querySelector('#toast');
-const PREFS='amberwild.preferences.v1';
-const LOCAL_SLOT='amberwild.local-match.v1';
-const HISTORY='amberwild.history.v1';
+const PREFS='pioneers.preferences.v1';
+const LOCAL_SLOT='pioneers.local-match.v1';
+const HISTORY='pioneers.history.v1';
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const attr=escape;
@@ -2683,15 +2728,23 @@ const btn=(text,action,options={})=>'<button type="button" class="'+(options.cla
   (options.attrs||'')+'>'+(options.icon?icon(options.icon,options.size||18):'')+text+'</button>';
 const iconButton=(name,action,title,extra='')=>btn('',action,{className:'icon-button '+extra,icon:name,attrs:'aria-label="'+attr(title)+'" title="'+attr(title)+'"'});
 const dot=()=>'<span class="live-dot"></span>';
-const displayResource=(r,n)=>'<span class="resource-unit '+r+'" title="'+attr(label(r))+'">'+icon(r,17)+'<span>'+n+'</span></span>';
+const displayResource=(r,n)=>'<span class="resource-unit '+r+'" title="'+attr(label(r))+'">'+resourceArt(r)+'<span>'+n+'</span></span>';
 const bundle=items=>RES.filter(r=>items[r]).map(r=>displayResource(r,items[r])).join('');
-const shortCost=type=>bundle(COST[type]);
+const recipe=cost=>RES.filter(r=>cost[r]).map(r=>'<span class="recipe-item" title="'+label(r)+'">'+resourceArt(r)+'<b>'+cost[r]+'</b></span>').join('');
+const shortCost=type=>recipe(COST[type]);
 const randomSeed=()=>Math.floor(Math.random()*0xffffffff).toString(36).padStart(6,'0').toUpperCase();
 const terrainText=r=>PALETTE[r].name;
 const portName=port=>port.resource==='any'?'Freeport':label(port.resource)+' port';
 const portRatio=port=>port.resource==='any'?RULES.freeportRate:RULES.portRate;
 
-function read(key){try{return localStorage.getItem(key);}catch{return null;}}
+function read(key){
+  try{
+    const current=localStorage.getItem(key);
+    if(current!==null)return current;
+    // Read pre-rename data on the same origin until the new key is saved.
+    return localStorage.getItem(['amber','wild'].join('')+key.slice('pioneers'.length));
+  }catch{return null;}
+}
 function write(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
 function prefs(){
   try{return settingsOf(JSON.parse(read(PREFS))??{});}catch{return {...DEFAULTS};}
@@ -2710,9 +2763,10 @@ let state=null, screen='home', tab='home', camera=null, flights=null, seat=0, re
 let localNames=localSaved?.players.map(player=>player.name)??['','','',''];
 const history=matchHistory();
 let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
-let marketGive='wood', marketWant='ore', counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
-let discardDraft=empty();
+let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
+let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, handoffTimer=0, victoryTimer=0;
+const localThefts=new Map();
 const tableAudio=createTableAudio();
 const previews=Object.fromEntries(Object.keys(MAPS).map(key=>[key,makePreviewBoard(key)]));
 
@@ -2755,12 +2809,13 @@ reducedMotion.addEventListener('change',()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flights?.clear();});
 
 function header(){
-  const playing=screen==='game';
-  return '<header class="topbar"><div class="topbar-inner"><button class="brand" data-action="home" aria-label="Amberwild home">'+
-    '<span class="brand-mark">'+icon('brand',24)+'</span><span>Amberwild'+(playing?'':'<small>HEX STRATEGY</small>')+'</span></button>'+
-    '<nav aria-label="Main">'+
+  return '<header class="topbar"><div class="topbar-inner">'+
+    '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneers</span></div>'+
+    '<nav aria-label="Match controls">'+
     btn('<span>Rules</span>','rules',{className:'nav-button',icon:'book',attrs:'aria-label="Rules"'})+
-    btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+'</nav></div></header>';
+    btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
+    btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="Leave match"'})+
+    '</nav></div></header>';
 }
 
 function miniature(key){
@@ -2783,7 +2838,7 @@ function tile(title, detail, symbol, action, tone=''){
 
 function appHeader(){
   return '<header class="app-header"><div class="app-header-inner"><div class="app-wordmark">'+
-    '<span class="brand-mark">'+icon('brand',24)+'</span>Amberwild</div>'+
+    '<span class="brand-mark">'+icon('brand',24)+'</span>Pioneers</div>'+
     iconButton('book','rules','How to play')+'</div></header>';
 }
 
@@ -2804,21 +2859,23 @@ function intro(title,detail){
   return '<div class="app-intro"><h1>'+title+'</h1><p>'+detail+'</p></div>';
 }
 
-function homePage(){
-  const latest=[saved,localSaved].filter(match=>match&&match.phase!=='won').sort((a,b)=>b.startedAt-a.startedAt)[0];
-  const primary=latest?btn('Resume '+MAPS[latest.settings.map].name,latest.local?'resume-local':'resume-solo',
-    {className:'button hero-play',icon:'arrow'}):btn('Play solo','tab-solo',{className:'button hero-play',icon:'play'});
-  return '<div class="home-grid"><section class="app-hero"><div class="hero-copy">'+
-    '<p class="eyebrow">Hex strategy</p><h1>Found your frontier.</h1>'+
-    '<p>Build settlements, trade resources, and race for control of the frontier.</p>'+
-    '<div class="hero-actions">'+primary+'</div></div></section>'+
-    '<div class="home-aside"><div class="mode-list">'+
-    tile('Solo','Play against three AI rivals.','play','tab-solo')+
-    tile('Multiplayer','Four players on one device.','group','tab-multi','blue')+'</div>'+
-    '<h2 class="section-label">Featured map</h2>'+
+function featuredMap(){
+  return '<section class="solo-feature" aria-label="Featured map"><h2 class="section-label">Featured map</h2>'+
     btn('<span class="feature-art">'+miniature('evermere')+'</span><span class="feature-copy">'+
       '<strong>Evermere</strong><small>Inland lake · 3 lake ports</small>'+icon('arrow',18)+'</span>',
-      'featured-map',{className:'feature-tile'})+'</div></div>';
+      'featured-map',{className:'feature-tile'})+'</section>';
+}
+
+function homePage(){
+  const mode=(title,description,key,symbol)=>btn('<span class="mode-emblem">'+icon(symbol,25)+'</span>'+
+    '<span class="tile-copy"><strong>'+title+'</strong><small>'+description+'</small></span>'+
+    '<span class="mode-arrow">'+icon('arrow',17)+'</span>','tab-'+key,{className:'mode-card '+key});
+  return '<div class="home-grid"><section class="app-hero" aria-label="Found your frontier, coming soon">'+
+    '<div class="hero-copy" aria-hidden="true"><h1>Found your frontier.</h1></div>'+
+    '<p class="coming-soon">Coming soon</p></section>'+
+    '<section class="home-modes" aria-label="Game modes">'+
+    mode('Solo','Play against three AI rivals.','solo','play')+
+    mode('Multiplayer','Four players on one device.','multi','group')+'</section></div>';
 }
 
 function setupPage(){
@@ -2837,7 +2894,7 @@ function setupPage(){
     '<h2 class="section-label" id="map-heading">Choose a map</h2><span>'+Object.keys(MAPS).length+' maps</span></div>'+
     '<div class="map-choices">'+Object.entries(MAPS).map(([key,map])=>btn(miniature(key)+
       '<span>'+map.name+'</span>','map-'+key,{className:'map-option',
-      attrs:'aria-pressed="'+(settings.map===key)+'"'})).join('')+'</div></section></div>';
+      attrs:'aria-pressed="'+(settings.map===key)+'"'})).join('')+'</div></section>'+(!local?featuredMap():'')+'</div>';
 }
 
 function updatePreview(){
@@ -2910,7 +2967,7 @@ function showTab(next){
 }
 
 const homeScreenApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const currentBuild=Number($('meta[name="amberwild-build"]').content);
+const currentBuild=Number($('meta[name="pioneers-build"]').content);
 let updatePending=false, lastUpdateCheck=0;
 
 function canUpdateHomeScreen(){
@@ -2931,7 +2988,7 @@ async function checkHomeScreenUpdate(){
     const response=await fetch(destination,{cache:'no-store',signal:controller.signal});
     if(!response.ok)return;
     const html=new DOMParser().parseFromString(await response.text(),'text/html');
-    const latestBuild=Number(html.querySelector('meta[name="amberwild-build"]')?.content);
+    const latestBuild=Number(html.querySelector('meta[name="pioneers-build"]')?.content);
     if(Number.isSafeInteger(latestBuild)&&latestBuild>Math.max(currentBuild,attemptedBuild)&&canUpdateHomeScreen()){
       // Reload the same origin so existing local saves and settings stay available.
       destination.searchParams.set('aw-build',String(latestBuild));
@@ -2965,6 +3022,8 @@ function shell(nextScreen){
     '<main class="match"><div class="mobile-standing" id="mobile-standing"></div>'+
     '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap highlighted locations or use arrow keys to select a location. Use plus, minus, or zero to adjust zoom."></canvas>'+
     '<div class="table-hud"><div class="match-heading" id="match-heading"></div><div id="dice-ui" class="dice-ui"></div></div>'+
+    '<div id="placement-hint" class="placement-hint" role="status" hidden></div>'+
+    '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
     '<div id="placement-ui" class="placement" aria-live="polite"></div>'+
     '<div class="camera-actions" aria-label="Map camera">'+iconButton('plus','zoom-in','Zoom in')+iconButton('minus','zoom-out','Zoom out')+
     iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
@@ -2995,13 +3054,16 @@ function shell(nextScreen){
         (mine?' · Your access':' · Build on either end of the dock'));
     }else notice(terrainText(item.resource)+' · '+item.number+' · '+(item.id===state.bandit?'Bandit blocks harvests':pips(item.number)+'/36 rolls'));
   });
-  flights=new ResourceFlights(camera,$('#dock'));
+  camera.onFrame=positionSiteControls;
+  flights=new ResourceFlights(camera,$('#dock'),()=>sound('harvest',.78));
   refresh();
 }
 
 function enterMatch(match){
+  localThefts.clear();
   state=match;seat=0;revealedSeat=null;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
   tradeTab='offers';tradeTarget=1;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
+  cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
   closePanel();shell('game');
   if(state.phase==='won')openPanel('results');
 }
@@ -3037,9 +3099,10 @@ function prepareLocalTurn(){
     closePanel();
     seat=next;revealedSeat=null;mode=null;selected=null;charterId=null;
     tradeTab='offers';tradeTarget=(seat+1)%RULES.players;counterId=null;
-    tradeGive=empty();tradeWant=empty();discardDraft=empty();
+    tradeGive=empty();tradeWant=empty();discardDraft=empty();cardChoice=null;cardResources=[];
+    marketGive=null;marketWant=null;marketAmount=0;
     $('#dock').replaceChildren();
-    $('#placement-ui').replaceChildren();
+    $('#placement-ui').replaceChildren();$('#site-controls').hidden=true;$('#placement-hint').hidden=true;
     openPanel('handoff');
   }
   return false;
@@ -3055,7 +3118,7 @@ function humanMode(){
 
 function legalSites(){
   const type=humanMode();
-  if(type==='bandit')return banditSites(state);
+  if(type==='bandit'||type==='knight')return banditSites(state);
   return type?locations(state,seat,type==='charter'?'road':type):[];
 }
 
@@ -3067,8 +3130,9 @@ function pickSite(id){
 
 function renderBoard({rolled=false,locked=false}={}){
   const dice=state.dice ? state.dice[0]+state.dice[1] : null;
+  const type=locked?null:humanMode();
   camera.setModel({board:state.board,seed:state.settings.seed,buildings:state.buildings,roads:state.roads,players:state.players,seat,
-    mode:locked?null:humanMode(),selected:locked?null:selected,legal:locked?[]:legalSites(),dice,bandit:state.bandit,
+    mode:type==='knight'?'bandit':type,selected:locked?null:selected,legal:locked?[]:legalSites(),dice,bandit:state.bandit,
     phase:state.phase,interactive:!locked,rolled,animations:motionEnabled()});
 }
 
@@ -3089,48 +3153,48 @@ function renderDice(rolled=false){
     '<span>'+caption+'</span></div>'+iconButton(state.settings.sound?'sound':'mute','toggle-sound',state.settings.sound?'Mute tabletop sounds':'Enable tabletop sounds','sound-toggle');
 }
 
-function regionSummary(at){
-  return state.board.vertices[at].tiles.map(id=>{
-    const t=state.board.tiles[id];
-    return '<span class="region '+t.resource+'">'+icon(t.resource,14)+label(t.resource)+' '+t.number+'</span>';
-  }).join('');
-}
-
-function banditSummary(){
-  if(selected===null)return 'Choose a different tile to block its harvests.';
-  const tile=state.board.tiles[selected];
-  const victims=banditVictims(state,seat,selected);
-  const extra=victims.length>1?' · Choose a rival':victims.length?' · Steal 1 resource from '+escape(participant(state,victims[0])):' · No rival resources';
-  return tile.number+' '+label(tile.resource)+extra;
+function positionSiteControls(){
+  const controls=$('#site-controls');
+  if(controls.hidden||!camera?.transform||selected===null)return;
+  const spot=camera.project(camera.target(selected));
+  const compact=camera.width<650;
+  const side=spot.y<100?'below':'above';
+  const left=Math.max(50,Math.min(camera.width-50,spot.x));
+  const top=Math.max(compact?75:64,Math.min(camera.height-54,spot.y));
+  controls.dataset.side=side;
+  controls.style.transform='translate3d('+left+'px,'+top+'px,0)';
+  controls.style.visibility=spot.x<0||spot.x>camera.width||spot.y<0||spot.y>camera.height?'hidden':'';
 }
 
 function renderPlacement(){
   const node=$('#placement-ui');
+  const hint=$('#placement-hint');
+  const controls=$('#site-controls');
   const type=humanMode();
   const inbox=state.offers.find(o=>o.status==='open'&&o.to===seat);
-  if(state.phase==='discard'&&state.discards[seat]){
-    node.innerHTML='<div class="placement-copy"><strong>Discard '+state.discards[seat]+' resources</strong><span>A seven was rolled. Choose which cards to give up.</span></div>'+
+  const discard=state.phase==='discard'&&state.discards[seat];
+  const canPlace=type&&!inbox&&!discard;
+  if(discard){
+    node.innerHTML='<div class="placement-copy"><strong>Discard '+state.discards[seat]+' resources</strong><span>Choose which cards to give up.</span></div>'+
       btn('Choose cards','discard',{className:'button primary compact',icon:'cards'});
   }else if(inbox){
-    node.innerHTML='<div class="placement-copy"><strong>Offer from '+escape(participant(state,inbox.from))+'</strong><span>Review the exchange or make a counteroffer.</span></div>'+
-      btn('Review','trade',{className:'button primary compact',icon:'arrows'});
-  }else if(type){
-    const opening=state.opening&&(type==='startSettlement'||type==='startRoad');
-    const ordinal=opening?(setupRound(state)===1?'First ':'Second '):'Starting ';
-    const edge=type==='road'||type==='startRoad'||type==='charter';
-    const titles={startSettlement:ordinal+'settlement',startRoad:ordinal+'road',bandit:'Move the bandit',charter:'Road Charter'};
-    const name=titles[type]??label(type);
-    const copy=type==='bandit'?banditSummary():selected===null ?
-      (type==='startSettlement'?(opening&&setupRound(state)===2?'Choose a junction. Its neighboring tiles supply your starting hand.':'Choose a junction. More dots mean more frequent harvests.'):'Select a highlighted '+(edge?'edge.':'junction.')) :
-      (edge?'Selected edge.':regionSummary(selected));
-    const confirm=type==='bandit'&&selected!==null&&banditVictims(state,seat,selected).length>1?'Choose rival':'Confirm';
-    node.innerHTML='<div class="placement-copy"><strong>'+name+'</strong><span class="site-detail">'+copy+'</span></div>'+
-      '<div class="placement-actions">'+(mode?iconButton('close','cancel-placement','Cancel placement'):'')+
-      btn(confirm,'confirm',{className:'button primary compact',icon:'check',attrs:selected===null?'disabled':''})+'</div>';
-  }else{
-    node.innerHTML='';
-  }
+    node.innerHTML=quickOffer(inbox);
+  }else node.replaceChildren();
+  node.classList.toggle('quick-offer',!!inbox&&!discard);
   node.hidden=!node.innerHTML;
+  hint.hidden=!canPlace||selected!==null;
+  hint.textContent=['bandit','knight'].includes(type)?'Tap a tile to move the bandit':
+    ['road','startRoad','charter'].includes(type)?'Tap a highlighted edge':'Tap a highlighted site';
+  controls.hidden=!canPlace||selected===null;
+  if(!controls.hidden){
+    const title=['bandit','knight'].includes(type)?'Confirm bandit move':'Confirm placement';
+    if(controls.dataset.title!==title){
+      controls.innerHTML=iconButton('close','cancel-site','Cancel selection','site-cancel')+
+        iconButton('check','confirm',title,'site-confirm');
+      controls.dataset.title=title;
+    }
+    camera.renderSoon();
+  }
 }
 
 function players(compact=false){
@@ -3184,7 +3248,7 @@ function renderDock(){
     Math.max(0,mine.stock[r]-(flights?.held(r)??0))+'</strong></div>').join('');
   const build=['road','settlement','city'].map(type=>{
     const reason=constructionBlock(state,seat,type);
-    return btn('<span class="action-name">'+label(type)+'</span><span class="action-cost">'+shortCost(type)+'</span>','build-'+type,
+    return btn('<span class="action-name">'+label(type)+'</span><span class="action-cost">'+(type==='road'&&mine.freeRoads?mine.freeRoads+' free':shortCost(type))+'</span>','build-'+type,
       {className:'action-button '+(reason?'unavailable ':'')+(mode===type?'selected':''),icon:type,size:19,
         attrs:'aria-pressed="'+(mode===type)+'" title="'+attr(reason||'Build '+label(type))+'"'});
   }).join('');
@@ -3198,11 +3262,14 @@ function renderDock(){
     '<div class="build-dock"><div class="dock-label">Build &amp; trade</div><div class="action-row">'+build+
     btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
       {className:'action-button utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
-    btn('<span class="action-name">Cards'+(mine.cards.length?' · '+mine.cards.length:'')+'</span>','cards',
-      {className:'action-button utility-action',icon:'cards',size:19})+'</div></div>'+
+    btn('<span class="action-name">Development card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
+      {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
+        attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+'</div></div>'+
     '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
       Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
-    '<div class="turn-actions">'+btn('', 'awards',{className:'icon-button mobile-only',icon:'flag',attrs:'aria-label="Bonus standings" title="Bonus standings"'})+
+    '<div class="turn-actions">'+btn(mine.cards.length?'<span>'+mine.cards.length+'</span>':'','cards',
+      {className:'icon-button development-hand',icon:'cards',attrs:'aria-label="Development hand" title="Development hand"'})+
+    btn('', 'awards',{className:'icon-button mobile-only',icon:'flag',attrs:'aria-label="Bonus standings" title="Bonus standings"'})+
     btn('', 'activity',{className:'icon-button mobile-only',icon:'log',attrs:'aria-label="Activity log" title="Activity log"'})+primary+'</div></div>';
 }
 
@@ -3220,7 +3287,6 @@ function refresh({rolled=false,turnChanged=false}={}){
   if(panel==='discard'&&!state.discards[seat])closePanel();
   if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
   if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
-  else if(!panel&&state.local&&state.offers.some(o=>o.to===seat&&o.status==='open'))openPanel('trade');
   scheduleBot();
 }
 
@@ -3234,7 +3300,8 @@ function act(actor,action,{quiet=false}={}){
   state=result.state;
   if(actor===seat&&!['offer','reject','cancel','counter'].includes(action.type)){mode=null;selected=null;charterId=null;}
   const cue={startSettlement:'settlement',startRoad:'road',road:'road',settlement:'settlement',city:'city',roll:'roll',
-    bandit:'claim',discard:'trade',buyCard:'trade',playCard:action.at===undefined?'claim':'road'}[action.type];
+    bandit:result.theft?'theft':'claim',discard:'card',buyCard:'card',
+    playCard:result.theft?'theft':action.at===undefined?'card':state.bandit!==before.bandit?'claim':'road'}[action.type];
   if(action.type==='roll'||(action.type==='discard'&&actor===seat))discardDraft=empty();
   if(cue)sound(cue,actor===seat?1:.52);
   if(action.type==='accept'||action.type==='market'){
@@ -3242,22 +3309,40 @@ function act(actor,action,{quiet=false}={}){
     sound('trade',humanExchange?1:.52);
     if(humanExchange)notice('Trade completed.');
   }
+  if(actor===seat&&action.type==='buyCard'){
+    const info=CARDS[before.development.deck[0]];
+    if(info)notice('Drew '+info.name+(info===CARDS.victory?' · +1 VP':' · Play from your hand next turn'));
+  }
   saveMatch();
   const animate=motionEnabled()&&!document.hidden;
   const rolled=action.type==='roll';
+  if(!state.local&&state.active===0&&before.active!==0)sound('turn');
   const visibleHand=!state.local||revealedSeat===localTurn();
   const change=Object.fromEntries(RES.map(r=>[r,state.players[seat].stock[r]-before.players[seat].stock[r]]));
-  const harvests=rolled?state.harvests.filter(entry=>entry.owner===seat):
-    action.type==='startSettlement'&&actor===seat?state.board.vertices[action.at].tiles.flatMap(tile=>{
+  const theft=result.theft;
+  if(animate&&state.local&&theft&&theft.victim!==seat){
+    const queue=localThefts.get(theft.victim)??[];
+    queue.push({...theft,outgoing:true,stolen:true});
+    localThefts.set(theft.victim,queue);
+  }
+  let harvests=[];
+  if(theft&&(seat===theft.actor||seat===theft.victim)){
+    harvests=[{...theft,outgoing:seat===theft.victim,stolen:true}];
+  }else if(rolled){
+    harvests=state.harvests.filter(entry=>entry.owner===seat);
+  }else if(action.type==='startSettlement'&&actor===seat){
+    harvests=state.board.vertices[action.at].tiles.flatMap(tile=>{
       const resource=state.board.tiles[tile].resource;
       return change[resource]>0?[{tile,resource,count:1}]:[];
-    }):[];
-  if(animate&&visibleHand&&!dialog.open)flights.launch(state.board,harvests,rolled?105:230);
+    });
+  }
+  if(animate&&visibleHand&&!dialog.open)flights.launch(state.board,harvests,rolled?105:theft?165:230);
+  if(visibleHand&&rolled&&harvests.length&&!animate)sound('harvest',.55);
   if(animate&&state.local&&action.type==='startRoad'&&!visibleHand){
     // Finish the public road animation before covering the board for the next player.
     flights.clear();
     $('#dock').style.visibility='hidden';
-    $('#placement-ui').hidden=true;
+    $('#placement-ui').hidden=true;$('#site-controls').hidden=true;$('#placement-hint').hidden=true;
     renderBoard({locked:true});
     handoffTimer=setTimeout(()=>{
       handoffTimer=0;
@@ -3274,8 +3359,7 @@ function act(actor,action,{quiet=false}={}){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
     if(action.type==='buyCard'){
-      dialog.querySelector('[data-action="play-card-'+before.development.nextId+'"]')
-        ?.closest('.development-card')?.classList.add('card-received');
+      $('#dock .development-hand')?.classList.add('card-drawn');
     }
   }
   if(state.phase==='won'&&!pendingWinner){
@@ -3345,6 +3429,8 @@ function settingsForm(){
       '<label class="color-choice" title="'+c.name+'" style="'+colorStyle(c.id)+'"><input type="radio" name="color" value="'+c.id+'" aria-label="'+c.name+'" '+(opts.color===c.id?'checked':'')+'><span></span></label>').join('')+'</fieldset>')+
     '<div class="settings-toggles"><label><input type="checkbox" name="animations" '+(opts.animations?'checked':'')+'> Animations</label>'+
     '<label><input type="checkbox" name="sound" '+(opts.sound?'checked':'')+'> Sound effects</label></div>'+
+    (during?'<div class="leave-settings">'+btn('Leave match','leave-match',{className:'button secondary',icon:'back'})+
+      '<small>You can resume from the menu.</small></div>':'')+
     '<div class="dialog-actions">'+btn('Cancel','close',{className:'button secondary'})+
     '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>';
 }
@@ -3355,11 +3441,11 @@ function rulesPage(){
     '<section><h3>Build from your network</h3><div class="rule-costs">'+['road','settlement','city'].map(t=>'<div>'+icon(t,20)+'<strong>'+label(t)+'</strong>'+shortCost(t)+'</div>').join('')+'</div>'+
     '<p>Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
     '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn or when the last action point is spent.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
-    '<section><h3>Develop your territory</h3><p>Buy a card from the shared display for one Brick, one Wool, and one Ore. Hold up to '+RULES.cardLimit+' cards and play up to one per turn, from a previous turn. The display refills until the deck runs out.</p><ul>'+
+    '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. Hold up to '+RULES.cardLimit+' cards and play up to one per turn, from a previous turn. A Victory Point card scores immediately.</p><ul>'+
     Object.values(CARDS).map(c=>'<li><strong>'+c.name+'</strong> · '+c.description+'</li>').join('')+'</ul></section>'+
     '<section><h3>Race to the target</h3><p>A settlement is worth '+RULES.points.settlement+' point and a city is worth '+RULES.points.city+' total. Each bonus is worth '+RULES.points.award+' points and goes to the sole leader. A tie leaves that bonus unclaimed.</p><ul>'+
     '<li><strong>Trade Route</strong> · At least '+RULES.routeMinimum+' road links. The game measures the shortest connection between the two most distant junctions in your network. Rival structures stop a route from passing through their junction.</li>'+
-    '<li><strong>Militia Standard</strong> · At least '+RULES.militiaMinimum+' companies recruited through Militia Muster cards.</li></ul>'+
+    '<li><strong>Militia Standard</strong> · At least '+RULES.militiaMinimum+' knights recruited through Knight cards.</li></ul>'+
     '<p>Reach the match target on your turn to win.</p></section></div>';
 }
 
@@ -3369,6 +3455,18 @@ function tradeBlock(){
   if(!state.ap)return 'There are no action points remaining this turn.';
   if(state.active!==seat)return 'You can respond to offers during a rival’s turn.';
   return '';
+}
+
+function quickOffer(offer){
+  const afford=has(state.players[seat].stock,offer.want)&&state.ap>0;
+  return '<div class="quick-offer-top"><strong>'+escape(participant(state,offer.from))+' offers a trade</strong></div>'+
+    '<div class="quick-terms"><div><small>You give</small>'+bundle(offer.want)+'</div>'+
+    icon('arrow',16)+'<div><small>You get</small>'+bundle(offer.give)+'</div></div>'+
+    '<div class="quick-offer-actions">'+iconButton('close','reject-'+offer.id,'Decline offer','trade-decline')+
+    (offer.depth<RULES.maxTradeDepth?btn('Counter','counter-'+offer.id,{className:'button secondary',icon:'arrows'}):'')+
+    btn('','accept-'+offer.id,{className:'icon-button trade-accept',icon:'check',
+      attrs:'aria-label="Accept offer" title="'+(afford?'Accept offer':'You do not have the resources for this offer')+'" '+(afford?'':'disabled')})+
+    '</div>';
 }
 
 function tradeStatus(o){
@@ -3418,40 +3516,78 @@ function banditPanel(){
     }).join('')+'</div>';
 }
 
+function resourceButton(resource,action,{label:description,count=null,disabled=false}={}){
+  const layers=count===null?0:Math.min(3,Math.max(0,count-1));
+  return btn('<span class="card-stack" style="--stack:'+layers+'"><span class="resource-card-face">'+
+    resourceArt(resource)+(count!==null?'<b>'+count+'</b>':'')+'</span></span><span class="resource-card-name">'+label(resource)+'</span>',
+    action,{className:'resource-card-button '+resource,attrs:'aria-label="'+attr(description||label(resource))+
+      '" '+(disabled?'disabled':'')});
+}
+
+function pickedCards(title,values,side){
+  const content=RES.filter(r=>values[r]>0).map(r=>resourceButton(r,'trade-remove-'+side+'-'+r,
+    {count:values[r],label:'Remove one '+label(r)+' from '+title.toLowerCase()})).join('');
+  return '<section class="trade-selection"><h3>'+title+'</h3><div class="selected-cards">'+
+    (content||'<span class="empty-trade-side">Tap cards to add them</span>')+'</div></section>';
+}
+
+function cardComposer({market,give,want,stock}){
+  const receive=RES.map(r=>resourceButton(r,'trade-add-want-'+r,{
+    disabled:market?marketGive===r:give[r]>0||want[r]>=RULES.maxOfferAmount,
+    label:'Request one '+label(r),
+  })).join('');
+  const held=RES.filter(r=>stock[r]>0).map(r=>{
+    const remaining=Math.max(0,stock[r]-give[r]);
+    const rate=market?exchangeTerms(state,r,seat).rate:0;
+    const blocked=market?(marketGive&&marketGive!==r)||marketWant===r||give[r]>=rate:want[r]>0||give[r]>=RULES.maxOfferAmount;
+    return resourceButton(r,'trade-add-give-'+r,{count:remaining,disabled:!remaining||blocked,
+      label:'Offer one '+label(r)+' · '+remaining+' available'+(market?' · '+rate+' for 1':'')});
+  }).join('');
+  return '<div class="card-composer">'+
+    '<section class="trade-palette"><h3>Request resources</h3><div class="card-palette">'+receive+'</div></section>'+
+    '<div class="trade-exchange">'+pickedCards('You give',give,'give')+
+      '<span class="trade-exchange-arrow" aria-hidden="true">'+icon('arrows',17)+'</span>'+
+      pickedCards('You get',want,'want')+'</div>'+
+    '<section class="trade-palette"><h3>Your hand</h3><div class="card-palette">'+
+      (held||'<p class="empty-trade-side">Your resource hand is empty</p>')+'</div></section></div>';
+}
+
 function tradePanel(){
   const related=state.offers.filter(o=>o.to===seat||o.from===seat).slice().reverse();
   const open=related.filter(o=>o.status==='open');
   const counter=open.find(o=>o.id===counterId&&o.to===seat);
   if(counterId&&!counter)counterId=null;
-  const blocked=tradeBlock();
+  const blocked=tradeBlock(),stock=state.players[seat].stock;
   let content;
   if(tradeTab==='market'){
-    const options=(selected,exclude)=>RES.filter(r=>r!==exclude).map(r=>'<option value="'+r+'" '+(r===selected?'selected':'')+'>'+label(r)+'</option>').join('');
-    const {rate,port,freight}=exchangeTerms(state,marketGive,0);
     const ports=ownedPorts(state,seat);
-    const stock=state.players[seat].stock;
-    const reason=blocked||(stock[marketGive]<rate?'You need '+rate+' '+label(marketGive)+' for this exchange.':'');
-    const venue=port?portName(port)+' · '+portRatio(port)+':1 port rate':'Market exchange · '+RULES.marketRate+':1';
-    content='<p class="trade-note">'+venue+(freight?' · Freight Warrant applied':'')+'</p>'+
-      '<div class="market-select"><label>You give · '+rate+'<select data-field="marketGive">'+options(marketGive)+'</select></label>'+
-      icon('arrows',22)+'<label>You receive · 1<select data-field="marketWant">'+options(marketWant,marketGive)+'</select></label></div>'+
-      '<div class="trade-confirm">'+(reason?'<small>'+escape(reason)+'</small>':'<small>Costs 1 action point.</small>')+
-      btn('Exchange','exchange',{className:'button primary',icon:'market',attrs:reason?'disabled':''})+'</div>'+
-      (ports.length?'<div class="port-summary"><strong>Your ports</strong><span>'+ports.map(p=>portName(p)+' '+portRatio(p)+':1').join(' · ')+
-        (state.active===seat&&state.effects.portUsed?' · Discount used this turn':'')+'</span></div>':'');
+    const terms=marketGive?exchangeTerms(state,marketGive,seat):null;
+    const give=bag(marketGive?{[marketGive]:marketAmount}:{}), want=bag(marketWant?{[marketWant]:1}:{});
+    const venue=terms?.port?portName(terms.port):'Market';
+    const rate=terms?.rate??RULES.marketRate;
+    const canExchange=!blocked&&terms&&marketWant&&marketAmount===rate&&stock[marketGive]>=rate&&marketGive!==marketWant;
+    const rateNote=marketGive?venue+' · '+marketAmount+' of '+rate+' '+label(marketGive)+' selected':
+      'Choose a resource from your hand to see its rate.';
+    content='<div class="trade-compose">'+cardComposer({market:true,give,want,stock})+
+      '<div class="trade-confirm"><small aria-live="polite">'+escape(blocked||rateNote)+'</small>'+
+      btn('Exchange','exchange',{className:'button primary',icon:'market',attrs:canExchange?'':'disabled'})+'</div>'+
+      (ports.length?'<div class="port-summary"><strong>Your ports</strong><span>'+ports.map(p=>
+        '<span class="port-chip">'+(p.resource==='any'?'<span class="any-port-resources">'+['wood','brick','grain'].map(resourceArt).join('')+'</span>':resourceArt(p.resource))+
+        portName(p)+' '+portRatio(p)+':1</span>').join('')+
+        (state.active===seat&&state.effects.portUsed?' · Discount used this turn':'')+'</span></div>':'')+'</div>';
   }else{
-    const tradeSelection=counter?'Counter to '+escape(participant(state,counter.from)):
+    const partner=counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':
       '<label class="partner">Trading partner<select data-field="tradeTarget">'+state.players.filter(p=>p.id!==seat).map(p=>
-        '<option value="'+p.id+'" '+(p.id===tradeTarget?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>';
-    const canOffer=(counter||!blocked)&&has(state.players[seat].stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
-    content=(open.length?'<div class="offer-list">'+open.map(tradeStatus).join('')+'</div>':'')+
-      ((counter||!blocked)?'<div class="trade-compose">'+tradeSelection+
-        quantityRow('You give',tradeGive,'give')+quantityRow('You receive',tradeWant,'want')+
-        '<div class="trade-confirm"><small>Completed trades cost 1 action point.</small>'+
-        (counter?btn('Back','discard-counter',{className:'button secondary compact'}):'')+
-        btn(counter?'Send counter':'Send offer','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+'</div></div>':
-        '<p class="trade-note">'+escape(blocked)+'</p>')+
-      (related.some(o=>o.status!=='open')?'<details class="offer-history"><summary>Recent offers</summary>'+
+      '<option value="'+p.id+'" '+(p.id===tradeTarget?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>';
+    const canOffer=(counter?state.ap>0:!blocked)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
+    const composer=(counter||!blocked)?'<div class="trade-compose">'+partner+
+      cardComposer({market:false,give:tradeGive,want:tradeWant,stock})+
+      '<div class="trade-confirm"><small>Completed trades cost 1 action point.</small>'+
+      (counter?btn('Back','discard-counter',{className:'button secondary compact'}):'')+
+      btn(counter?'Send counter':'Send offer','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
+      '</div></div>':'<p class="trade-note">'+escape(blocked)+'</p>';
+    content=(open.length&&!counter?'<div class="offer-list">'+open.map(tradeStatus).join('')+'</div>':'')+
+      composer+(related.some(o=>o.status!=='open')?'<details class="offer-history"><summary>Recent offers</summary>'+
       related.filter(o=>o.status!=='open').slice(0,5).map(tradeStatus).join('')+'</details>':'');
   }
   return '<div class="tab-row" role="group" aria-label="Trading method">'+
@@ -3460,26 +3596,59 @@ function tradePanel(){
     '</div>'+content;
 }
 
+function changeTradeCard(operation,side,resource){
+  if(panel!=='trade'||!RES.includes(resource))return;
+  const stock=state.players[seat].stock;
+  if(tradeTab==='market'){
+    if(side==='want'){
+      if(operation==='remove')marketWant=null;
+      else if(resource!==marketGive)marketWant=resource;
+    }else if(operation==='remove'&&resource===marketGive){
+      marketAmount=Math.max(0,marketAmount-1);
+      if(!marketAmount)marketGive=null;
+    }else if(operation==='add'&&resource!==marketWant&&(!marketGive||marketGive===resource)){
+      const rate=exchangeTerms(state,resource,seat).rate;
+      if(marketAmount<Math.min(stock[resource],rate)){
+        marketGive=resource;
+        marketAmount++;
+      }
+    }
+  }else{
+    const items=side==='give'?tradeGive:tradeWant,other=side==='give'?tradeWant:tradeGive;
+    if(operation==='remove')items[resource]=Math.max(0,items[resource]-1);
+    else if(!other[resource]&&items[resource]<Math.min(RULES.maxOfferAmount,side==='give'?stock[resource]:Infinity)){
+      items[resource]++;
+    }
+  }
+  renderPanel();
+}
+
 function cardsPanel(){
   const hand=state.players[seat].cards;
-  const blocked=cardPurchaseBlock(state,seat);
-  const row=(kind,button,status='')=>{
-    const card=CARDS[kind];
-    return '<article class="development-card"><span class="card-symbol">'+icon(card.icon,22)+'</span><div><h3>'+card.name+'</h3><p>'+card.description+
-      '</p>'+(status?'<small>'+escape(status)+'</small>':'')+'</div>'+button+'</article>';
-  };
-  const display=state.development.display.map((kind,slot)=>row(kind,
-    btn('Buy','buy-card-'+slot,{className:'button secondary compact',attrs:blocked?'disabled':''}))).join('');
+  const picking=hand.find(card=>card.id===cardChoice);
+  if(picking){
+    const monopoly=picking.kind==='monopoly';
+    const need=monopoly?1:2;
+    return '<div class="development-section"><h3>'+CARD_INFO[picking.kind].name+'</h3>'+
+      '<p class="trade-note">'+CARD_INFO[picking.kind].description+'</p>'+
+      '<div class="card-palette">'+RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r)})).join('')+'</div>'+
+      '<div class="chosen-development" aria-live="polite">'+(cardResources.length?
+        cardResources.map((r,i)=>resourceButton(r,'dev-remove-'+i,{label:'Remove '+label(r)})).join(''):
+        '<small>Choose '+(monopoly?'one':'two')+'</small>')+'</div>'+
+      '<div class="dialog-actions">'+btn('Back','dev-back',{className:'button secondary'})+
+      btn('Play card','dev-confirm',{className:'button primary',icon:'check',attrs:cardResources.length===need?'':'disabled'})+'</div></div>';
+  }
   const owned=hand.map(card=>{
-    const reason=cardPlayBlock(state,seat,card);
-    return row(card.kind,btn(card.kind==='charter'?'Place road':'Play','play-card-'+card.id,
-      {className:'button primary compact',attrs:reason?'disabled':''}),reason||'Ready · 1 action point');
+    const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
+    return '<article class="development-card"><span class="card-symbol">'+icon(info.icon,22)+'</span><div><h3>'+info.name+'</h3><p>'+
+      info.description+'</p><small>'+escape(reason||'Ready · 1 action point')+'</small></div>'+
+      btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
+        {className:'button primary compact',attrs:reason?'disabled':''})+'</article>';
   }).join('');
-  return '<div class="development-section"><h3>Shared display</h3><p class="development-caption">Price per card '+bundle(DEVELOPMENT_COST)+' · 1 action point</p>'+
-    (blocked?'<p class="trade-note">'+escape(blocked)+'</p>':'')+
-    (display||'<p class="empty-note">All development cards have been bought.</p>')+'</div>'+
-    '<div class="development-section"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
-    (owned||'<p class="empty-note">Cards you buy appear here. Play one from an earlier turn.</p>')+'</div>';
+  return '<div class="development-section"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
+    '<p class="development-caption">'+(state.development.deck.length?state.development.deck.length+' cards in the deck':'Deck empty')+
+    ' · '+recipe(DEVELOPMENT_COST)+'</p>'+
+    (owned||'<p class="empty-note">Buy a Development card from the match toolbar. Cards you can play appear here.</p>')+'</div>';
 }
 
 function results(){
@@ -3538,13 +3707,17 @@ function openPanel(next){
 }
 
 function closePanel(){
+  if(panel==='cards'){cardChoice=null;cardResources=[];}
   panel='';
   if(toast.parentElement===dialog)document.body.append(toast);
   if(dialog.open)dialog.close();
 }
 
 dialog.addEventListener('close',()=>{
-  if(!dialog.open){panel='';if(toast.parentElement===dialog)document.body.append(toast);}
+  if(!dialog.open){
+    if(panel==='cards'){cardChoice=null;cardResources=[];}
+    panel='';if(toast.parentElement===dialog)document.body.append(toast);
+  }
 });
 dialog.addEventListener('cancel',e=>{if(panel==='handoff')e.preventDefault();});
 dialog.addEventListener('click',e=>{
@@ -3576,11 +3749,6 @@ document.addEventListener('submit',e=>{
 dialog.addEventListener('change',e=>{
   const field=e.target.dataset.field;
   if(field==='tradeTarget')tradeTarget=Number(e.target.value);
-  if(field==='marketGive'){
-    marketGive=e.target.value;
-    if(marketGive===marketWant)marketWant=RES.find(r=>r!==marketGive);
-  }
-  if(field==='marketWant')marketWant=e.target.value;
   if(field)renderPanel();
 });
 
@@ -3593,20 +3761,28 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]');
   if(!button||button.disabled)return;
   const action=button.dataset.action;
-  if(handoffTimer&&action!=='home')return;
+  if(handoffTimer&&!['home','leave-match'].includes(action))return;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
-  if(action==='home'||action==='choose-map'){
+  if(['home','choose-map','leave-match'].includes(action)){
     const next=action==='choose-map'?(state?.local?'multi':'solo'):'home';
     closePanel();showTab(next);return;
   }
   const nextTab=tabs.find(([key])=>action==='tab-'+key);
   if(nextTab){showTab(nextTab[0]);return;}
   if(action==='featured-map'){
-    settings={...settings,map:'evermere'};write(PREFS,JSON.stringify(settings));showTab('solo');return;
+    settings={...settings,map:'evermere'};write(PREFS,JSON.stringify(settings));
+    if(tab!=='solo')showTab('solo');
+    else{updatePreview();$('#atlas-caption').scrollIntoView({block:'nearest'});$('.map-option[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});}
+    return;
   }
   if(action==='resume-solo'||action==='resume-local'){resume(action==='resume-local'?localSaved:saved);return;}
   if(action==='reveal-hand'){
-    revealedSeat=seat;closePanel();refresh();
+    revealedSeat=seat;closePanel();
+    const thefts=localThefts.get(seat);
+    localThefts.delete(seat);
+    if(thefts&&motionEnabled())flights.launch(state.board,thefts,120);
+    if(seat===state.active)sound('turn');
+    refresh();
     if(!panel)$('#world').focus({preventScroll:true});
     return;
   }
@@ -3645,15 +3821,21 @@ document.addEventListener('click',e=>{
   }
   if(action==='tab-market'||action==='tab-offers'){tradeTab=action.slice(4);renderPanel();return;}
   if(action==='cancel-placement'){mode=null;selected=null;charterId=null;renderPlacement();renderBoard();renderDock();return;}
+  if(action==='cancel-site'){
+    selected=null;renderPlacement();renderBoard();$('#world').focus({preventScroll:true});return;
+  }
   if(action==='confirm'){
     const type=humanMode();
     if(selected===null||!type)return;
-    if(type==='bandit'&&banditVictims(state,seat,selected).length>1){openPanel('bandit');return;}
-    act(seat,type==='charter'?{type:'playCard',id:charterId,at:selected}:{type,at:selected});
+    if(['bandit','knight'].includes(type)&&banditVictims(state,seat,selected).length>1){openPanel('bandit');return;}
+    act(seat,['charter','knight'].includes(type)?{type:'playCard',id:charterId,at:selected}:{type,at:selected});
     return;
   }
   if(action.startsWith('steal-')){
-    if(selected!==null){closePanel();act(seat,{type:'bandit',at:selected,victim:Number(action.slice(6))});}
+    if(selected!==null){
+      const order={type:mode==='knight'?'playCard':'bandit',id:charterId,at:selected,victim:Number(action.slice(6))};
+      closePanel();act(seat,order);
+    }
     return;
   }
   if(action==='submit-discard'){act(seat,{type:'discard',cards:discardDraft});return;}
@@ -3663,19 +3845,50 @@ document.addEventListener('click',e=>{
     mode=mode===type?null:type;selected=null;charterId=null;renderPlacement();renderBoard();renderDock();
     return;
   }
-  if(action.startsWith('buy-card-')){act(seat,{type:'buyCard',slot:Number(action.slice(9))});return;}
+  if(action==='buy-card'){act(seat,{type:'buyCard'});return;}
   if(action.startsWith('play-card-')){
     const id=Number(action.slice(10));
     const card=state.players[seat].cards.find(c=>c.id===id);
     if(!card)return;
-    if(card.kind!=='charter'){act(seat,{type:'playCard',id});return;}
     const blocked=cardPlayBlock(state,seat,card);
     if(blocked){notice(blocked);return;}
-    mode='charter';selected=null;charterId=id;closePanel();renderPlacement();renderBoard();
+    if(card.kind==='monopoly'||card.kind==='plenty'){
+      cardChoice=id;cardResources=[];renderPanel();return;
+    }
+    if(card.kind!=='charter'&&card.kind!=='knight'){act(seat,{type:'playCard',id});return;}
+    mode=card.kind;selected=null;charterId=id;closePanel();renderPlacement();renderBoard();
     $('#world').focus({preventScroll:true});
     return;
   }
-  if(action==='exchange'){act(seat,{type:'market',give:marketGive,want:marketWant});return;}
+  if(action==='dev-back'){cardChoice=null;cardResources=[];renderPanel();return;}
+  if(action.startsWith('dev-resource-')||action.startsWith('dev-remove-')||action==='dev-confirm'){
+    const card=state.players[seat].cards.find(item=>item.id===cardChoice);
+    if(!card||panel!=='cards')return;
+    if(action.startsWith('dev-resource-')){
+      const resource=action.slice(13);
+      if(RES.includes(resource)){
+        if(card.kind==='monopoly')cardResources=[resource];
+        else if(cardResources.length<2)cardResources.push(resource);
+      }
+    }else if(action.startsWith('dev-remove-'))cardResources.splice(Number(action.slice(11)),1);
+    else{
+      const order=card.kind==='monopoly'?{resource:cardResources[0]}:{resources:cardResources};
+      if(act(seat,{type:'playCard',id:card.id,...order})){cardChoice=null;cardResources=[];closePanel();}
+      return;
+    }
+    renderPanel();return;
+  }
+  if(action==='exchange'){
+    if(marketGive&&marketWant&&marketAmount===exchangeTerms(state,marketGive,seat).rate&&
+      act(seat,{type:'market',give:marketGive,want:marketWant})){
+      marketGive=null;marketWant=null;marketAmount=0;renderPanel();
+    }
+    return;
+  }
+  if(action.startsWith('trade-add-')||action.startsWith('trade-remove-')){
+    const [,operation,side,resource]=action.split('-');
+    changeTradeCard(operation,side,resource);return;
+  }
   if(action.startsWith('qty-')){
     const [,side,resource,direction]=action.split('-');
     const items=side==='discard'?discardDraft:side==='give'?tradeGive:tradeWant;
@@ -3691,7 +3904,8 @@ document.addEventListener('click',e=>{
   if(action.startsWith('counter-')){
     const offer=state.offers.find(o=>o.id===Number(action.slice(8))&&o.status==='open'&&o.to===seat);
     if(!offer)return;
-    counterId=offer.id;tradeGive=bag(offer.want);tradeWant=bag(offer.give);renderPanel();
+    counterId=offer.id;tradeGive=bag(offer.want);tradeWant=bag(offer.give);tradeTab='offers';
+    if(panel!=='trade')openPanel('trade');else renderPanel();
     dialog.querySelector('.trade-compose')?.scrollIntoView({block:'nearest'});return;
   }
   if(action.startsWith('cancel-offer-')){act(seat,{type:'cancel',id:Number(action.slice(13))});return;}
