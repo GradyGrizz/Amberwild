@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="8">
-<meta name="amber&#119;ild-build" content="8">
+<meta name="pioneers-build" content="9">
+<meta name="amber&#119;ild-build" content="9">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Pioneers · Hex strategy</title>
@@ -472,7 +472,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <div id="app"></div>
@@ -2205,7 +2205,9 @@ class BoardView {
   }
   hit(p){
     if(!this.transform)return null;
-    let bestDistance=this.mode==='bandit'?this.transform.scale*.72:Math.max(14,Math.min(25,this.transform.scale*.37)),best=null;
+    const zoomRatio=this.zoom/MIN_ZOOM;
+    const baseScale=this.transform.scale/zoomRatio;
+    let bestDistance=this.mode==='bandit'?this.transform.scale*.72:Math.max(14,Math.min(25,baseScale*.37))*zoomRatio,best=null;
     for(const id of this.legal){
       const v=this.target(id);
       const at=this.project(v);
@@ -2218,7 +2220,7 @@ class BoardView {
     if(!this.transform)return;
     const port=this.model.board.ports.find(item=>{
       const at=this.project(this.portPoint(item));
-      return Math.hypot(p.x-at.x,p.y-at.y)<17;
+      return Math.hypot(p.x-at.x,p.y-at.y)<17*this.zoom/MIN_ZOOM;
     });
     if(port){this.onInspect(port,p);return;}
     const tile=this.model.board.tiles.find(t=>{
@@ -2371,10 +2373,11 @@ class BoardView {
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
     ctx.drawImage(this.staticMap.surface,0,0);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    // Project positions with the camera, then paint pieces in screen pixels.
-    const referenceScale=fit*MIN_ZOOM;
-    const unit=Math.max(.49,Math.min(1.05,referenceScale/70));
-    const tokenUnit=w<550?.64:.74;
+    // Use the fully zoomed-out artwork sizes as the baseline for the board.
+    const zoomRatio=this.zoom/MIN_ZOOM;
+    const baseScale=fit*MIN_ZOOM;
+    const unit=Math.max(.49,Math.min(1.05,baseScale/70))*zoomRatio;
+    const tokenUnit=(w<550?.64:.74)*zoomRatio;
     const pulse=1-progress(this.rollStarted,now,MOTION.roll);
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
@@ -2382,12 +2385,12 @@ class BoardView {
       if(t.id===model.bandit){
         this.path(ctx,t.vertices.map(id=>this.project(board.vertices[id])));
         ctx.fillStyle='#31293b64';ctx.fill();
-        ctx.strokeStyle='#7f493e';ctx.lineWidth=2.2;ctx.stroke();
+        ctx.strokeStyle='#7f493e';ctx.lineWidth=2.2*zoomRatio;ctx.stroke();
       }
       if(active&&pulse>0){
         this.path(ctx,t.vertices.map(id=>this.project(board.vertices[id])));
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
-        ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2;ctx.stroke();
+        ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2*zoomRatio;ctx.stroke();
       }
       ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,t.resource,active);ctx.restore();
     }
@@ -2435,7 +2438,7 @@ class BoardView {
       const middle=this.project({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
       const phase=motion?progress(motion.start,now,motion.duration):1;
       const build=easeOut(phase);
-      const dx=(b.x-a.x)*referenceScale*.68,dy=(b.y-a.y)*referenceScale*.68;
+      const dx=(b.x-a.x)*scale*.68,dy=(b.y-a.y)*scale*.68;
       const x=middle.x-dx/2,y=middle.y-dy/2;
       const tipX=x+dx*build,tipY=y+dy*build;
       ctx.save();ctx.lineCap='round';ctx.globalAlpha=preview?.68:Math.min(1,build*4);
@@ -2455,19 +2458,19 @@ class BoardView {
     const ghost=this.selected??this.hover;
     for(const id of this.legal){
       const vertex=this.target(id);
-      const {x,y}=this.project(vertex),radius=(edgeMode?5.6:6.2)*unit+1.2;
+      const {x,y}=this.project(vertex),radius=(edgeMode?5.6:6.2)*unit+1.2*zoomRatio;
       if(banditMode){
         const corners=vertex.vertices.map(v=>this.project(board.vertices[v]));
         this.path(ctx,corners);
         ctx.fillStyle=id===ghost?'#e3a96944':'#f5cf8b12';ctx.fill();
-        ctx.strokeStyle=id===ghost?'#ffdf95':'#f4cd7e8c';ctx.lineWidth=id===ghost?2.8:1.3;ctx.stroke();
+        ctx.strokeStyle=id===ghost?'#ffdf95':'#f4cd7e8c';ctx.lineWidth=(id===ghost?2.8:1.3)*zoomRatio;ctx.stroke();
         continue;
       }
       const focus=id===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
       ctx.save();
-      ctx.shadowColor='#ffcf62';ctx.shadowBlur=ghost===id?15:8;
-      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+4*focus:radius,0,Math.PI*2);
-      ctx.strokeStyle=ghost===id?'#fff0a2':'#ffd36b';ctx.lineWidth=ghost===id?2.4:1.8;ctx.stroke();
+      ctx.shadowColor='#ffcf62';ctx.shadowBlur=(ghost===id?15:8)*zoomRatio;
+      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+4*focus*zoomRatio:radius,0,Math.PI*2);
+      ctx.strokeStyle=ghost===id?'#fff0a2':'#ffd36b';ctx.lineWidth=(ghost===id?2.4:1.8)*zoomRatio;ctx.stroke();
       ctx.restore();
     }
     if(ghost!==null&&this.legal.includes(ghost)&&edgeMode)drawRoad(ghost,color(seat),true);
@@ -2477,7 +2480,7 @@ class BoardView {
       const phase=motion?progress(motion.start,now,motion.duration):1;
       const tint=model.players?.[building.owner]?.color||own;
       const fall=clampUnit(phase/.62);
-      const lift=Math.min(43,referenceScale*.9)*(1-fall)**2;
+      const lift=Math.min(43,baseScale*.9)*zoomRatio*(1-fall)**2;
       const settle=Math.sin(clampUnit((phase-.62)/.38)*Math.PI);
       if(motion?.before&&fall<1){
         ctx.save();ctx.globalAlpha=1-fall;piece(ctx,x,y,motion.before.kind,tint,unit);ctx.restore();
@@ -2499,7 +2502,7 @@ class BoardView {
       const from=Number.isInteger(motion?.from)?this.project(board.tiles[motion.from]):target;
       const fraction=easeOut(phase);
       const x=from.x+(target.x-from.x)*fraction;
-      const y=from.y+(target.y-from.y)*fraction-Math.sin(phase*Math.PI)*Math.min(30,referenceScale*.7);
+      const y=from.y+(target.y-from.y)*fraction-Math.sin(phase*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
       if(motion&&phase>.72)landingDust(ctx,target.x,target.y-scale*.34,unit,(phase-.72)/.28);
       ctx.save();ctx.globalAlpha=motion&&from===target?Math.min(1,phase*6):1;
       ctx.translate(x,y-scale*.34);ctx.scale(unit,unit);
