@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="7">
-<meta name="amber&#119;ild-build" content="7">
+<meta name="pioneers-build" content="8">
+<meta name="amber&#119;ild-build" content="8">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Pioneers · Hex strategy</title>
@@ -472,7 +472,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <div id="app"></div>
@@ -501,7 +501,6 @@ const RULES = {
   marketRate:4, portRate:2, freeportRate:3, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
   routeMinimum:5, militiaMinimum:3, cardLimit:4,
 };
-const BOT_DELAYS = {quick:500,normal:850};
 const CARDS = {
   knight:{name:'Knight', icon:'shield', description:'Move the bandit, steal a resource, and recruit a knight.', copies:14},
   victory:{name:'Victory Point', icon:'trophy', description:'Immediately gain one victory point.', copies:5},
@@ -564,7 +563,7 @@ function shuffle   (items              , holder              )      {
   return result;
 }
 
-return {RES,empty,bag,COST,DEVELOPMENT_COST,RULES,BOT_DELAYS,CARDS,CARD_INFO,CARD_KINDS,COLORS,sum,has,combine,label,describe,pips,isResource,hash,nextRandom,rollDice,shuffle};
+return {RES,empty,bag,COST,DEVELOPMENT_COST,RULES,CARDS,CARD_INFO,CARD_KINDS,COLORS,sum,has,combine,label,describe,pips,isResource,hash,nextRandom,rollDice,shuffle};
 })();
 
 modules["board.ts"] = (() => {
@@ -769,7 +768,7 @@ const newTurnEffects = () => ({portUsed:false,freight:false,cardPlayed:false});
                                                  
                                                  
                                                                    
-const DEFAULTS           = {name:'You',color:'amber',map:'hearth',difficulty:'medium',speed:'quick',target:RULES.target,seed:'',animations:true,sound:true};
+const DEFAULTS           = {name:'You',color:'amber',map:'hearth',difficulty:'medium',target:RULES.target,seed:'',animations:true,sound:true};
 
 function settingsOf(value                    = {})           {
   return {
@@ -777,7 +776,6 @@ function settingsOf(value                    = {})           {
     color: COLORS.some(c=>c.id===value.color) ? value.color  : DEFAULTS.color,
     map: Object.hasOwn(MAPS,value.map ?? '') ? value.map  : DEFAULTS.map,
     difficulty: value.difficulty==='easy'||value.difficulty==='hard' ? value.difficulty : 'medium',
-    speed: value.speed==='normal' ? 'normal' : 'quick',
     target: Number.isInteger(value.target) ? Math.max(RULES.minTarget,Math.min(RULES.maxTarget,value.target )) : RULES.target,
     seed: typeof value.seed==='string' ? value.seed.trim().slice(0,64) : '',
     animations:typeof value.animations==='boolean' ? value.animations : DEFAULTS.animations,
@@ -2707,7 +2705,8 @@ return {ResourceFlights,stockFeedback};
 })();
 
 modules["app.mjs"] = (() => {
-const {RES,COST,RULES,BOT_DELAYS,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
+const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
+const BOT_DELAY_MS=850;
 const {MAPS,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
@@ -3406,17 +3405,16 @@ function scheduleBot(){
   if(screen!=='game'||!state||state.local||state.phase==='won')return;
   const response=state.offers.find(o=>o.status==='open'&&o.to!==0);
   const waiting=state.offers.find(o=>o.status==='open'&&o.to===0&&state.active!==0);
-  const delay=BOT_DELAYS[state.settings.speed];
   if(state.phase==='discard'){
     const seat=state.players.find(p=>p.id!==0&&state.discards[p.id]>0);
-    if(seat)timer=setTimeout(()=>act(seat.id,choose(botView(state,seat.id),seat.id),{quiet:true}),delay);
+    if(seat)timer=setTimeout(()=>act(seat.id,choose(botView(state,seat.id),seat.id),{quiet:true}),BOT_DELAY_MS);
     return;
   }
   if(response){
     timer=setTimeout(()=>{
       const action=answerTrade(botView(state,response.to),response.to,response);
       if(!act(response.to,action,{quiet:true}))act(response.to,{type:'reject',id:response.id},{quiet:true});
-    },delay);
+    },BOT_DELAY_MS);
     return;
   }
   if(waiting){
@@ -3441,7 +3439,7 @@ function scheduleBot(){
       act(actor,{type:'bandit',at,victim:banditVictims(state,actor,at)[0]},{quiet:true});
     }
     else if(phase==='actions')act(actor,{type:'end'},{quiet:true});
-  },delay);
+  },BOT_DELAY_MS);
 }
 
 function settingsForm(){
@@ -3452,8 +3450,7 @@ function settingsForm(){
     (during?'':'<label>Player name<input name="name" autocomplete="off" maxlength="20" value="'+attr(opts.name)+'"></label>'+
       '<label>Victory target<input name="target" type="number" min="'+RULES.minTarget+'" max="'+RULES.maxTarget+'" required value="'+opts.target+'"></label>'+
       '<label class="wide">Board seed<input name="seed" maxlength="64" autocomplete="off" placeholder="Random seed each match" value="'+attr(opts.seed)+'"></label>')+
-    '<label>AI difficulty<select name="difficulty">'+options([['easy','Easy'],['medium','Medium'],['hard','Hard']],opts.difficulty)+'</select></label>'+
-    '<label>Bot speed<select name="speed">'+options([['quick','Standard · 0.5 s'],['normal','Relaxed · 0.85 s']],opts.speed)+'</select></label></div>'+
+    '<label class="wide">AI difficulty<select name="difficulty">'+options([['easy','Easy'],['medium','Medium'],['hard','Hard']],opts.difficulty)+'</select></label></div>'+
     (during?'':'<fieldset class="player-colors"><legend>Player color</legend>'+COLORS.map(c=>
       '<label class="color-choice" title="'+c.name+'" style="'+colorStyle(c.id)+'"><input type="radio" name="color" value="'+c.id+'" aria-label="'+c.name+'" '+(opts.color===c.id?'checked':'')+'><span></span></label>').join('')+'</fieldset>')+
     '<div class="settings-toggles"><label><input type="checkbox" name="animations" '+(opts.animations?'checked':'')+'> Animations</label>'+
@@ -3759,7 +3756,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='settings-form')return;
   e.preventDefault();
   const data=new FormData(e.target);
-  const common={difficulty:data.get('difficulty'),speed:data.get('speed'),animations:data.has('animations'),sound:data.has('sound')};
+  const common={difficulty:data.get('difficulty'),animations:data.has('animations'),sound:data.has('sound')};
   const enablingSound=common.sound&&!(state?.settings.sound??settings.sound);
   if(screen==='game'){
     state={...state,settings:settingsOf({...state.settings,...common})};
