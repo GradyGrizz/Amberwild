@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="9">
-<meta name="amber&#119;ild-build" content="9">
+<meta name="pioneers-build" content="10">
+<meta name="amber&#119;ild-build" content="10">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pioneers · Hex strategy</title>
 <link rel="icon" type="image/png" href="pioneers-icon.png">
 <link rel="apple-touch-icon" href="pioneers-icon.png">
@@ -398,7 +398,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
   .placement .button {min-height:39px;gap:4px}
   .placement .button svg {width:15px}
   .dock {grid-template-columns:minmax(0,1fr);padding:6px max(7px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));gap:5px}
-  .hand .dock-label,.build-dock .dock-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hand .dock-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .stock-row,.action-row {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .stock {width:auto;min-width:0;height:72px;padding-bottom:4px}
   .stock .resource-art {--art-size:49px}
@@ -440,7 +440,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
   .sidebar .player-score {font-size:11px}
   .mobile-standing,.mobile-only {display:none}
   .dock {grid-template-columns:minmax(0,1fr);gap:4px;padding:5px;border-left:1px solid var(--table-edge)}
-  .hand .dock-label,.build-dock .dock-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hand .dock-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .stock-row,.action-row {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
   .action-row {grid-template-columns:.77fr 1.39fr .72fr .79fr .74fr}
   .action-button {display:flex;justify-content:center;min-height:33px;padding:2px}
@@ -472,7 +472,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 </head>
 <body>
 <div id="app"></div>
@@ -1954,9 +1954,9 @@ function token(ctx,x,y,number,resource,active=false) {
   ellipse(ctx,x,y,18.2,18.2,'#3a3329');
   ellipse(ctx,x,y-.4,16.8,16.8,active?'#fff1c6':'#eee4c8');
   ctx.strokeStyle='#887354a9';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y-.4,14.4,0,Math.PI*2);ctx.stroke();
-  ctx.font='bold 21px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle=pips(number)===5?'#9a432f':'#332e27';ctx.fillText(number,x,y-1.9);
-  for(let i=0;i<pips(number);i++) ellipse(ctx,x+(i-(pips(number)-1)/2)*3.15,y+9.25,1.05,1.05,
+  ctx.font='bold 19px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ctx.fillStyle=pips(number)===5?'#9a432f':'#332e27';ctx.fillText(number,x,y+4);
+  for(let i=0;i<pips(number);i++) ellipse(ctx,x+(i-(pips(number)-1)/2)*3.15,y+10.6,1.05,1.05,
     pips(number)===5?'#a44e38':PALETTE[resource].ink);
   ctx.restore();
 }
@@ -2049,9 +2049,7 @@ const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const {icon} = modules["icons.mjs"];
 function ocean(ctx,w,h) {
-  const gradient=ctx.createRadialGradient(w*.48,h*.48,10,w*.45,h*.53,Math.max(w,h)*.75);
-  gradient.addColorStop(0,'#326264');gradient.addColorStop(.65,'#20484b');gradient.addColorStop(1,'#143637');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
   ctx.strokeStyle='#89b6a117';ctx.lineWidth=1;
   for(let x=23;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
@@ -2076,6 +2074,9 @@ const easeOut=value=>1-(1-value)**3;
 const MOTION={road:340,settlement:420,city:440,bandit:480,roll:650};
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
+const isEdgeSite=type=>type==='road'||type==='startRoad'||type==='charter';
+const isBanditSite=type=>type==='bandit'||type==='knight';
+const sameSite=(a,b)=>a===b||Boolean(a&&b&&a.type===b.type&&a.at===b.at);
 
 function landingDust(ctx,x,y,unit,progress){
   if(progress>=1)return;
@@ -2103,7 +2104,7 @@ class BoardView {
     this.legal=[];this.selected=null;this.hover=null;
     this.buildingMotion=new Map();this.roadMotion=new Map();this.banditMotion=null;this.rollStarted=-Infinity;
     this.selectionStarted=-Infinity;
-    this.pending=0;this.mode=null;this.seed='';
+    this.pending=0;this.seed='';
     this.portIcon=new Image();
     const portSVG=icon('market',20).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')
       .replace('currentColor','#e5d5a7');
@@ -2143,15 +2144,15 @@ class BoardView {
       this.recordMotion(this.model,model);
     }
     this.model=model;
-    if(this.mode!==model.mode) this.hover=null;
-    this.mode=model.mode;
-    this.legal=model.legal||[];this.selected=model.selected??null;
+    this.legal=model.legal||[];
+    this.hover=this.legal.find(site=>sameSite(site,this.hover))??null;
+    this.selected=this.legal.find(site=>sameSite(site,model.selected))??null;
     this.renderSoon();
   }
   recordMotion(previous,model){
     const start=performance.now();
     if(model.rolled)this.rollStarted=start;
-    if(model.selected!==null&&model.selected!==previous.selected)this.selectionStarted=start;
+    if(model.selected&&!sameSite(model.selected,previous.selected))this.selectionStarted=start;
     if(model.bandit!==previous.bandit&&Number.isInteger(model.bandit)){
       this.banditMotion={start,from:previous.bandit};
     }
@@ -2207,12 +2208,13 @@ class BoardView {
     if(!this.transform)return null;
     const zoomRatio=this.zoom/MIN_ZOOM;
     const baseScale=this.transform.scale/zoomRatio;
-    let bestDistance=this.mode==='bandit'?this.transform.scale*.72:Math.max(14,Math.min(25,baseScale*.37))*zoomRatio,best=null;
-    for(const id of this.legal){
-      const v=this.target(id);
-      const at=this.project(v);
-      const distance=Math.hypot(p.x-at.x,p.y-at.y);
-      if(distance<bestDistance){bestDistance=distance;best=id;}
+    const hitRadius=Math.max(12,Math.min(25,baseScale*.37))*zoomRatio;
+    let bestDistance=Infinity,best=null;
+    for(const site of this.legal){
+      const point=this.project(this.target(site));
+      const distance=Math.hypot(p.x-point.x,p.y-point.y);
+      const radius=isBanditSite(site.type)?this.transform.scale*.72:hitRadius;
+      if(distance<radius&&distance<bestDistance){bestDistance=distance;best=site;}
     }
     return best;
   }
@@ -2308,10 +2310,10 @@ class BoardView {
     const {a,b}=this.model.board.edges[id],vertices=this.model.board.vertices;
     return {x:(vertices[a].x+vertices[b].x)/2,y:(vertices[a].y+vertices[b].y)/2};
   }
-  target(id){
-    if(this.mode==='road'||this.mode==='startRoad'||this.mode==='charter')return this.mid(id);
-    if(this.mode==='bandit')return this.model.board.tiles[id];
-    return this.model.board.vertices[id];
+  target({type,at}){
+    if(isEdgeSite(type))return this.mid(at);
+    if(isBanditSite(type))return this.model.board.tiles[at];
+    return this.model.board.vertices[at];
   }
   portPoint(port){
     const edge=this.model.board.edges[port.edge];
@@ -2453,27 +2455,27 @@ class BoardView {
       ctx.restore();
     };
     for(const [id,owner] of Object.entries(model.roads||{}))drawRoad(Number(id),color(owner));
-    const edgeMode=this.mode==='road'||this.mode==='startRoad'||this.mode==='charter';
-    const banditMode=this.mode==='bandit';
     const ghost=this.selected??this.hover;
-    for(const id of this.legal){
-      const vertex=this.target(id);
-      const {x,y}=this.project(vertex),radius=(edgeMode?5.6:6.2)*unit+1.2*zoomRatio;
-      if(banditMode){
-        const corners=vertex.vertices.map(v=>this.project(board.vertices[v]));
-        this.path(ctx,corners);
-        ctx.fillStyle=id===ghost?'#e3a96944':'#f5cf8b12';ctx.fill();
-        ctx.strokeStyle=id===ghost?'#ffdf95':'#f4cd7e8c';ctx.lineWidth=(id===ghost?2.8:1.3)*zoomRatio;ctx.stroke();
+    for(const site of this.legal){
+      const position=this.target(site);
+      const {x,y}=this.project(position);
+      const active=site===ghost;
+      if(isBanditSite(site.type)){
+        this.path(ctx,position.vertices.map(vertex=>this.project(board.vertices[vertex])));
+        ctx.fillStyle=active?'#e3a96944':'#f5cf8b12';ctx.fill();
+        ctx.strokeStyle=active?'#ffdf95':'#f4cd7e8c';ctx.lineWidth=(active?2.8:1.3)*zoomRatio;ctx.stroke();
         continue;
       }
-      const focus=id===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
+      const city=site.type==='city',edge=isEdgeSite(site.type);
+      const radius=(edge?4.5:city?10:6.2)*unit+1.2*zoomRatio;
+      const focus=site===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
       ctx.save();
-      ctx.shadowColor='#ffcf62';ctx.shadowBlur=(ghost===id?15:8)*zoomRatio;
-      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+4*focus*zoomRatio:radius,0,Math.PI*2);
-      ctx.strokeStyle=ghost===id?'#fff0a2':'#ffd36b';ctx.lineWidth=(ghost===id?2.4:1.8)*zoomRatio;ctx.stroke();
+      ctx.shadowColor='#ffcf62';ctx.shadowBlur=(active?14:6)*zoomRatio;
+      ctx.beginPath();ctx.arc(x,y,active?radius+3*focus*zoomRatio:radius,0,Math.PI*2);
+      ctx.strokeStyle=active?'#fff0a2':'#ffd36b';ctx.lineWidth=(active?2.4:1.6)*zoomRatio;ctx.stroke();
       ctx.restore();
     }
-    if(ghost!==null&&this.legal.includes(ghost)&&edgeMode)drawRoad(ghost,color(seat),true);
+    if(ghost&&isEdgeSite(ghost.type))drawRoad(ghost.at,color(seat),true);
     for(const [id,building] of Object.entries(model.buildings||{})){
       const {x,y}=this.project(board.vertices[id]);
       const motion=this.buildingMotion.get(id);
@@ -2490,14 +2492,15 @@ class BoardView {
       piece(ctx,x,y-lift-settle*2*unit,building.kind,tint,unit*(.82+.18*fall+.08*settle));
       ctx.restore();
     }
-    if(ghost!==null&&this.legal.includes(ghost)&&!edgeMode&&!banditMode){
-      const {x,y}=this.project(board.vertices[ghost]);
-      piece(ctx,x,y,this.mode==='city'?'city':'settlement',own,unit,true);
+    if(ghost&&!isEdgeSite(ghost.type)&&!isBanditSite(ghost.type)){
+      const {x,y}=this.project(this.target(ghost));
+      piece(ctx,x,y,ghost.type==='city'?'city':'settlement',own,unit,true);
     }
-    const bandit=banditMode&&ghost!==null&&this.legal.includes(ghost)?ghost:model.bandit;
+    const banditPreview=ghost&&isBanditSite(ghost.type);
+    const bandit=banditPreview?ghost.at:model.bandit;
     if(Number.isInteger(bandit)){
       const target=this.project(board.tiles[bandit]);
-      const motion=banditMode?null:this.banditMotion;
+      const motion=banditPreview?null:this.banditMotion;
       const phase=motion?progress(motion.start,now,MOTION.bandit):1;
       const from=Number.isInteger(motion?.from)?this.project(board.tiles[motion.from]):target;
       const fraction=easeOut(phase);
@@ -2515,7 +2518,7 @@ class BoardView {
   }
 }
 
-return {BoardView,MOTION};
+return {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite};
 })();
 
 modules["sound.mjs"] = (() => {
@@ -2714,7 +2717,7 @@ const {MAPS,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
-const {BoardView,MOTION} = modules["camera.mjs"];
+const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
 const {PALETTE} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
 const {resourceArt} = modules["resource-art.mjs"];
@@ -2824,7 +2827,8 @@ function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
     '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneers</span></div>'+
     '<nav aria-label="Match controls">'+
-    btn('<span>Rules</span>','rules',{className:'nav-button',icon:'book',attrs:'aria-label="Rules"'})+
+    btn('<span class="development-count" hidden></span>','cards',{className:'nav-button development-hand',icon:'cards',
+      attrs:'aria-label="Development hand" title="Development hand"'})+
     btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
     btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="Leave match"'})+
     '</nav></div></header>';
@@ -3028,11 +3032,10 @@ function shell(nextScreen){
   screen=nextScreen;
   document.body.classList.toggle('game-mode',screen==='game');
   document.body.classList.toggle('app-mode',screen==='home');
-  $('meta[name="theme-color"]').content=screen==='game'?'#142822':'#142e27';
   if(screen==='home'){renderHome();return;}
   root.innerHTML=header()+
     '<main class="match"><div class="mobile-standing" id="mobile-standing"></div>'+
-    '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap highlighted locations or use arrow keys to select a location. Use plus, minus, or zero to adjust zoom."></canvas>'+
+    '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap a highlighted site or use arrow keys to select one. Use plus, minus, or zero to adjust zoom."></canvas>'+
     '<div id="turn-announcement" class="screen-reader-only" role="status" aria-atomic="true"></div>'+
     '<div class="table-hud"><div class="match-heading" id="match-heading"></div><div id="dice-ui" class="dice-ui"></div></div>'+
     '<div id="placement-hint" class="placement-hint" role="status" hidden></div>'+
@@ -3117,37 +3120,36 @@ function prepareLocalTurn(){
     tradeGive=empty();tradeWant=empty();discardDraft=empty();cardChoice=null;cardResources=[];
     marketGive=null;marketWant=null;marketAmount=0;
     $('#dock').replaceChildren();
+    $('.development-count').hidden=true;
     $('#placement-ui').replaceChildren();$('#site-controls').hidden=true;$('#placement-hint').hidden=true;
     openPanel('handoff');
   }
   return false;
 }
 
-function humanMode(){
-  if(state.active!==seat)return null;
-  if(state.phase==='setup-settlement')return 'startSettlement';
-  if(state.phase==='setup-road')return 'startRoad';
-  if(state.phase==='bandit')return 'bandit';
-  return state.phase==='actions'?mode:null;
-}
-
 function legalSites(){
-  const type=humanMode();
-  if(type==='bandit'||type==='knight')return banditSites(state);
-  return type?locations(state,seat,type==='charter'?'road':type):[];
+  if(state.active!==seat)return [];
+  const tiles=type=>banditSites(state).map(at=>({type,at}));
+  const build=type=>locations(state,seat,type==='charter'?'road':type).map(at=>({type,at}));
+  if(state.phase==='setup-settlement')return build('startSettlement');
+  if(state.phase==='setup-road')return build('startRoad');
+  if(state.phase==='bandit')return tiles('bandit');
+  if(state.phase!=='actions')return [];
+  if(mode==='knight')return tiles('knight');
+  if(mode==='charter')return build('charter');
+  return ['settlement','city','road'].flatMap(type=>constructionBlock(state,seat,type)?[]:build(type));
 }
 
-function pickSite(id){
-  if(screen!=='game'||!legalSites().includes(id))return;
-  selected=id;
+function pickSite(site){
+  if(screen!=='game'||!legalSites().some(option=>sameSite(option,site)))return;
+  selected=site;
   renderPlacement();renderBoard();
 }
 
-function renderBoard({rolled=false,locked=false}={}){
+function renderBoard({rolled=false,locked=false,sites=locked?[]:legalSites()}={}){
   const dice=state.dice ? state.dice[0]+state.dice[1] : null;
-  const type=locked?null:humanMode();
   camera.setModel({board:state.board,seed:state.settings.seed,buildings:state.buildings,roads:state.roads,players:state.players,seat,
-    mode:type==='knight'?'bandit':type,selected:locked?null:selected,legal:locked?[]:legalSites(),dice,bandit:state.bandit,
+    selected:locked?null:selected,legal:sites,dice,bandit:state.bandit,
     phase:state.phase,interactive:!locked,rolled,animations:motionEnabled()});
 }
 
@@ -3174,21 +3176,21 @@ function positionSiteControls(){
   const spot=camera.project(camera.target(selected));
   const compact=camera.width<650;
   const side=spot.y<100?'below':'above';
-  const left=Math.max(50,Math.min(camera.width-50,spot.x));
+  const edgePadding=Math.max(50,controls.querySelector('.site-caption').offsetWidth/2+8);
+  const left=Math.max(edgePadding,Math.min(camera.width-edgePadding,spot.x));
   const top=Math.max(compact?75:64,Math.min(camera.height-54,spot.y));
   controls.dataset.side=side;
   controls.style.transform='translate3d('+left+'px,'+top+'px,0)';
   controls.style.visibility=spot.x<0||spot.x>camera.width||spot.y<0||spot.y>camera.height?'hidden':'';
 }
 
-function renderPlacement(){
+function renderPlacement(sites=legalSites()){
   const node=$('#placement-ui');
   const hint=$('#placement-hint');
   const controls=$('#site-controls');
-  const type=humanMode();
   const inbox=state.offers.find(o=>o.status==='open'&&o.to===seat);
   const discard=state.phase==='discard'&&state.discards[seat];
-  const canPlace=type&&!inbox&&!discard;
+  if(selected&&!sites.some(site=>sameSite(site,selected)))selected=null;
   if(discard){
     node.innerHTML='<div class="placement-copy"><strong>Discard '+state.discards[seat]+' resources</strong><span>Choose which cards to give up.</span></div>'+
       btn('Choose cards','discard',{className:'button primary compact',icon:'cards'});
@@ -3197,19 +3199,29 @@ function renderPlacement(){
   }else node.replaceChildren();
   node.classList.toggle('quick-offer',!!inbox&&!discard);
   node.hidden=!node.innerHTML;
-  hint.hidden=!canPlace||selected!==null;
-  hint.textContent=['bandit','knight'].includes(type)?'Tap a tile to move the bandit':
-    ['road','startRoad','charter'].includes(type)?'Tap a highlighted edge':'Tap a highlighted site';
-  controls.hidden=!canPlace||selected===null;
-  if(!controls.hidden){
-    const title=['bandit','knight'].includes(type)?'Confirm bandit move':'Confirm placement';
-    if(controls.dataset.title!==title){
-      controls.innerHTML=iconButton('close','cancel-site','Cancel selection','site-cancel')+
-        iconButton('check','confirm',title,'site-confirm');
-      controls.dataset.title=title;
-    }
-    camera.renderSoon();
+
+  const type=sites[0]?.type;
+  const tip=isBanditSite(type)?'Tap a tile to move the bandit':
+    type==='startRoad'||type==='charter'?'Tap a highlighted edge':
+    type==='startSettlement'?'Tap a highlighted site':'Tap a gold ring to build';
+  hint.hidden=!sites.length||selected!==null||Boolean(inbox);
+  hint.innerHTML='<span>'+tip+'</span>'+(mode?btn('Cancel card','cancel-placement',{className:'placement-cancel'}):'');
+  controls.hidden=selected===null;
+  if(controls.hidden)return;
+
+  const site=selected.type;
+  const free=site==='startSettlement'||site==='startRoad'||(site==='road'&&state.players[seat].freeRoads>0);
+  const title=isBanditSite(site)?'Move the bandit':site==='city'?'Upgrade to city':isEdgeSite(site)?'Build road':'Build settlement';
+  const details=free&&!site.startsWith('start')?'<span>Free road</span>':COST[site]&&!free?shortCost(site):'';
+  const caption='<span class="site-caption" aria-live="polite">'+title+details+'</span>';
+  const identity=site+':'+free;
+  if(controls.dataset.site!==identity){
+    controls.innerHTML=caption+iconButton('close','cancel-site','Cancel selection','site-cancel')+
+      iconButton('check','confirm',isBanditSite(site)?'Confirm bandit move':
+        'Confirm '+(site==='city'?'city upgrade':isEdgeSite(site)?'road':'settlement'),'site-confirm');
+    controls.dataset.site=identity;
   }
+  camera.renderSoon();
 }
 
 function players(compact=false){
@@ -3261,12 +3273,6 @@ function renderDock(){
   const resources=RES.map(r=>'<div class="stock '+r+'" data-resource="'+r+'" aria-label="'+attr(mine.stock[r]+' '+label(r))+'">'+
     resourceArt(r)+'<small>'+label(r)+'</small><strong class="stock-count" data-total="'+mine.stock[r]+'">'+
     Math.max(0,mine.stock[r]-(flights?.held(r)??0))+'</strong></div>').join('');
-  const build=['road','settlement','city'].map(type=>{
-    const reason=constructionBlock(state,seat,type);
-    return btn('<span class="action-name">'+label(type)+'</span><span class="action-cost">'+(type==='road'&&mine.freeRoads?mine.freeRoads+' free':shortCost(type))+'</span>','build-'+type,
-      {className:'action-button action-'+type+' '+(reason?'unavailable ':'')+(mode===type?'selected':''),icon:type,size:19,
-        attrs:'aria-pressed="'+(mode===type)+'" title="'+attr(reason||'Build '+label(type))+'"'});
-  }).join('');
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
     active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
     active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
@@ -3274,18 +3280,15 @@ function renderDock(){
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
   $('#dock').style.visibility='';
   $('#dock').innerHTML='<div class="hand" aria-label="Your resources"><div class="dock-label">Your resources</div><div class="stock-row">'+resources+'</div></div>'+
-    '<div class="build-dock"><div class="dock-label">Build &amp; trade</div><div class="action-row">'+build+
+    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
+      Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
+    '<div class="turn-actions match-actions">'+
     btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
       {className:'action-button action-trade utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
     btn('<span class="action-name">Development card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
       {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
-        attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+'</div></div>'+
-    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
-      Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
-    '<div class="turn-actions">'+btn(mine.cards.length?'<span>'+mine.cards.length+'</span>':'','cards',
-      {className:'icon-button development-hand',icon:'cards',attrs:'aria-label="Development hand" title="Development hand"'})+
-    btn('', 'awards',{className:'icon-button mobile-only',icon:'flag',attrs:'aria-label="Bonus standings" title="Bonus standings"'})+
-    btn('', 'activity',{className:'icon-button mobile-only',icon:'log',attrs:'aria-label="Activity log" title="Activity log"'})+primary+'</div></div>';
+        attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
+    primary+'</div></div>';
 }
 
 function announceTurn(){
@@ -3313,7 +3316,11 @@ function refresh({rolled=false,turnChanged=false}={}){
     '<span class="seed-label" title="Match seed">'+icon('shuffle',13)+escape(state.settings.seed)+'</span></div>'+
     '<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
     (ready?icon('bell',13):dot())+escape(phase)+'</span>';
-  renderDice(rolled);renderPlacement();renderBoard({rolled});renderSidebar();renderDock();
+  const count=$('.development-count'),hand=state.players[seat].cards.length;
+  count.textContent=hand;
+  count.hidden=!hand;
+  const sites=legalSites();
+  renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
   if(!ready)$('#turn-announcement').textContent='';
   if(panel==='discard'&&!state.discards[seat])closePanel();
   if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
@@ -3390,7 +3397,9 @@ function act(actor,action,{quiet=false}={}){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
     if(action.type==='buyCard'){
-      $('#dock .development-hand')?.classList.add('card-drawn');
+      const hand=$('.development-hand');
+      hand.classList.remove('card-drawn');
+      requestAnimationFrame(()=>hand.classList.add('card-drawn'));
     }
   }
   if(state.phase==='won'&&!pendingWinner){
@@ -3458,7 +3467,11 @@ function settingsForm(){
       '<label class="color-choice" title="'+c.name+'" style="'+colorStyle(c.id)+'"><input type="radio" name="color" value="'+c.id+'" aria-label="'+c.name+'" '+(opts.color===c.id?'checked':'')+'><span></span></label>').join('')+'</fieldset>')+
     '<div class="settings-toggles"><label><input type="checkbox" name="animations" '+(opts.animations?'checked':'')+'> Animations</label>'+
     '<label><input type="checkbox" name="sound" '+(opts.sound?'checked':'')+'> Sound effects</label></div>'+
-    (during?'<div class="leave-settings">'+btn('Leave match','leave-match',{className:'button secondary',icon:'back'})+
+    (during?'<div class="match-settings-links">'+
+      btn('Rules','rules',{className:'button secondary',icon:'book'})+
+      btn('Bonus standings','awards',{className:'button secondary',icon:'flag'})+
+      btn('Activity log','activity',{className:'button secondary',icon:'log'})+'</div>'+
+      '<div class="leave-settings">'+btn('Leave match','leave-match',{className:'button secondary',icon:'back'})+
       '<small>You can resume from the menu.</small></div>':'')+
     '<div class="dialog-actions">'+btn('Cancel','close',{className:'button secondary'})+
     '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>';
@@ -3468,7 +3481,7 @@ function rulesPage(){
   return '<div class="rulebook"><section><h3>Place your starting pieces</h3><p>The highest opening dice roll sets the first player. Everyone places a free settlement and an adjoining road in clockwise order. The last player then places again, and the others follow in reverse order.</p><p>Leave at least two edges between settlements. Your second settlement can be placed away from your first, with its own adjoining road. When you place your second settlement, collect one resource for each tile it touches. The first player then takes the first normal turn.</p></section>'+
     '<section><h3>Roll, harvest, act</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>After the roll, spend up to '+RULES.actions+' action points on construction, completed deals, exchanges, or buying and playing development cards. Each costs one action point. Unspent points expire at the end of your turn.</p></section>'+
     '<section><h3>Build from your network</h3><div class="rule-costs">'+['road','settlement','city'].map(t=>'<div>'+icon(t,20)+'<strong>'+label(t)+'</strong>'+shortCost(t)+'</div>').join('')+'</div>'+
-    '<p>Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
+    '<p>After rolling, tap a gold ring at a legal site and confirm the build. Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
     '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn or when the last action point is spent.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
     '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. Hold up to '+RULES.cardLimit+' cards and play up to one per turn, from a previous turn. A Victory Point card scores immediately.</p><ul>'+
     Object.values(CARDS).map(c=>'<li><strong>'+c.name+'</strong> · '+c.description+'</li>').join('')+'</ul></section>'+
@@ -3538,7 +3551,7 @@ function discardPanel(){
 
 function banditPanel(){
   return '<p class="trade-note">Choose a rival to take one random resource from.</p><div class="bandit-rivals">'+
-    banditVictims(state,seat,selected).map(id=>{
+    banditVictims(state,seat,selected.at).map(id=>{
       const p=state.players[id];
       return btn('<span>'+escape(p.name)+'</span><small>'+handCount(p)+' resources</small>',
         'steal-'+id,{className:'button secondary bandit-rival',icon:'bandit',attrs:'style="'+colorStyle(p.color)+'"'});
@@ -3853,26 +3866,20 @@ document.addEventListener('click',e=>{
     selected=null;renderPlacement();renderBoard();$('#world').focus({preventScroll:true});return;
   }
   if(action==='confirm'){
-    const type=humanMode();
-    if(selected===null||!type)return;
-    if(['bandit','knight'].includes(type)&&banditVictims(state,seat,selected).length>1){openPanel('bandit');return;}
-    act(seat,['charter','knight'].includes(type)?{type:'playCard',id:charterId,at:selected}:{type,at:selected});
+    if(!selected||!legalSites().some(site=>sameSite(site,selected)))return;
+    const {type,at}=selected;
+    if(isBanditSite(type)&&banditVictims(state,seat,at).length>1){openPanel('bandit');return;}
+    act(seat,type==='charter'||type==='knight'?{type:'playCard',id:charterId,at}:{type,at});
     return;
   }
   if(action.startsWith('steal-')){
-    if(selected!==null){
-      const order={type:mode==='knight'?'playCard':'bandit',id:charterId,at:selected,victim:Number(action.slice(6))};
+    if(selected&&isBanditSite(selected.type)){
+      const order={type:selected.type==='knight'?'playCard':'bandit',id:charterId,at:selected.at,victim:Number(action.slice(6))};
       closePanel();act(seat,order);
     }
     return;
   }
   if(action==='submit-discard'){act(seat,{type:'discard',cards:discardDraft});return;}
-  if(action.startsWith('build-')){
-    const type=action.slice(6),blocked=constructionBlock(state,seat,type);
-    if(blocked){notice(blocked);return;}
-    mode=mode===type?null:type;selected=null;charterId=null;renderPlacement();renderBoard();renderDock();
-    return;
-  }
   if(action==='buy-card'){act(seat,{type:'buyCard'});return;}
   if(action.startsWith('play-card-')){
     const id=Number(action.slice(10));
