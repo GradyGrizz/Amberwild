@@ -272,14 +272,23 @@ body.app-mode {
 .handoff-copy p {font-size: .92rem; color: var(--app-muted)}
 .game-mode .board-card canvas {user-select: none; -webkit-user-select: none; -webkit-touch-callout: none}
 .game-mode .board-card {overscroll-behavior: none}
+.ranking {padding-inline-start: 22px; margin-top: 6px; color: var(--app-muted); line-height: 1.5}
+.result-row details {grid-column: 1 / -1; font-size: .83rem}
+.result-row summary {min-height: 36px; align-content: center}
+.setup-heading {display: flex; align-items: center; gap: 8px; justify-content: space-between}
+.setup-settings {width: 44px; min-height: 44px; border-radius: 12px; border-color: var(--app-line); background: #e7ede1}
+.setup-settings:hover {background: #dce9dc}
+.map-chooser-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
+.map-chooser-heading > span {color: var(--app-muted); font-size: .78rem}
+.setup-layout > .local-names {grid-column: 1 / -1}
 @media (max-width: 720px) {
   .app-header-inner {height: 56px; padding-inline: max(15px, env(safe-area-inset-left)) max(15px, env(safe-area-inset-right))}
   .app-wordmark {font-size: 24px}
   .app-wordmark .brand-mark {width: 34px; height: 34px}
   .app-content {padding: 15px max(14px, env(safe-area-inset-right)) 19px max(14px, env(safe-area-inset-left))}
   .home-grid, .setup-layout {grid-template-columns: minmax(0, 1fr)}
-  .home-grid {gap: 15px}
-  .app-hero {min-height: clamp(252px, 44dvh, 365px); border-radius: 20px; background-position: center, center 44%}
+  .home-grid {gap: 10px}
+  .app-hero {min-height: clamp(235px, 42dvh, 365px); border-radius: 20px; background-position: center, center 44%}
   .hero-copy {padding: 19px}
   .hero-copy h1 {font-size: clamp(2.23rem, 10.5vw, 3.4rem)}
   .hero-copy p {font-size: .84rem}
@@ -291,8 +300,9 @@ body.app-mode {
   .feature-art svg {width: 67px; height: 57px}
   .feature-copy {padding: 8px 10px}
   .feature-copy strong {font-size: 19px}
-  .setup-layout {gap: 13px; margin-top: 13px}
-  .preview-canvas {height: clamp(150px, 26dvh, 250px)}
+  .setup-layout {gap: 10px; margin-top: 13px}
+  .map-caption {padding: 9px 12px}
+  .preview-canvas {height: clamp(105px, 23dvh, 210px)}
   .setup-controls {padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right))}
   .app-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom)); max-height: min(86dvh, 740px)}
   .game-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom))}
@@ -300,17 +310,7 @@ body.app-mode {
   .game-mode .camera-actions .icon-button {width: 44px; min-height: 44px}
   .game-mode .placement {max-width: calc(100% - 65px)}
   .game-mode .placement .button {min-height: 44px}
-}
-@media (max-height: 525px) and (orientation: landscape) {
-  .app-header-inner {height: 47px}
-  .bottom-tab {min-height: 49px; padding-block: 2px}
-  .setup-controls {padding-block: 3px}
-  .setup-controls .button {min-height: 40px}
-}
-.ranking {padding-inline-start: 22px; margin-top: 6px; color: var(--app-muted); line-height: 1.5}
-.result-row details {grid-column: 1 / -1; font-size: .83rem}
-.result-row summary {min-height: 36px; align-content: center}
-@media (max-width: 720px) {
+  .game-mode > .toast {top: calc(97px + env(safe-area-inset-top)); bottom: auto}
   .home-aside .mode-list {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px}
   .home-aside .app-tile {grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 9px; align-content: start}
   .home-aside .tile-icon {width: 35px; height: 35px; border-radius: 9px}
@@ -318,25 +318,9 @@ body.app-mode {
   .home-aside .tile-copy {grid-column: 1 / -1}
   .home-aside .app-tile > svg:last-child {grid-area: 1 / 2; width: 17px}
   .home-aside .tile-copy strong {font-size: .88rem}
-}
-@media (max-width: 720px) {
-  .home-grid {gap: 10px}
-  .app-hero {min-height: clamp(235px, 42dvh, 365px)}
-  .setup-layout {gap: 10px}
-  .map-caption {padding: 9px 12px}
-  .preview-canvas {height: clamp(105px, 23dvh, 210px)}
-}
-
-.setup-heading {display: flex; align-items: center; gap: 8px; justify-content: space-between}
-.setup-settings {width: 44px; min-height: 44px; border-radius: 12px; border-color: var(--app-line); background: #e7ede1}
-.setup-settings:hover {background: #dce9dc}
-.map-chooser-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
-.map-chooser-heading > span {color: var(--app-muted); font-size: .78rem}
-.setup-layout > .local-names {grid-column: 1 / -1}
-@media (max-width: 720px) {
   .map-choices {
     grid-template-columns: none;
-    grid-template-rows: repeat(2, auto);
+    grid-template-rows: auto;
     grid-auto-columns: minmax(78px, 28%);
     grid-auto-flow: column;
     overflow-x: auto;
@@ -345,4 +329,10 @@ body.app-mode {
     padding: 3px 3px 5px;
   }
   .map-option {scroll-snap-align: start; min-height: 60px}
+}
+@media (max-height: 525px) and (orientation: landscape) {
+  .app-header-inner {height: 47px}
+  .bottom-tab {min-height: 49px; padding-block: 2px}
+  .setup-controls {padding-block: 3px}
+  .setup-controls .button {min-height: 40px}
 }

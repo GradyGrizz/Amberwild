@@ -2718,6 +2718,7 @@ function showTab(next){
 
 function shell(nextScreen){
   clearTimeout(timer);camera?.dispose();
+  clearTimeout(toastTimer);toast.hidden=true;
   screen=nextScreen;
   document.body.classList.toggle('game-mode',screen==='game');
   document.body.classList.toggle('app-mode',screen==='home');
@@ -2731,6 +2732,7 @@ function shell(nextScreen){
     '<div class="camera-actions" aria-label="Map camera">'+iconButton('plus','zoom-in','Zoom in')+iconButton('minus','zoom-out','Zoom out')+
     iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
     '<div class="dock" id="dock"></div></main>';
+  // Handle control taps even when the browser suppresses a click after a board gesture.
   const cameraActions=$('.camera-actions');
   let controlTouch=null;
   cameraActions.addEventListener('touchstart',event=>{
