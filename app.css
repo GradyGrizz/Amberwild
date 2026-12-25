@@ -530,3 +530,137 @@ body.app-mode {
   .dialog[data-panel="trade"] .empty-trade-side {min-height: 35px}
   .dialog[data-panel="trade"] .trade-confirm {margin-top: 6px}
 }
+
+/* Match controls and turn cues */
+.screen-reader-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+button:where(.button,.icon-button,.action-button,.bottom-tab,.mode-card) {
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .12s;
+}
+button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disabled) {
+  transform: translateY(1px);
+}
+.game-mode button:focus-visible {
+  outline-color: #f3cd83;
+  outline-offset: 2px;
+}
+.game-mode .action-button {
+  --control-accent: #c6dbc7;
+  grid-template-columns: auto minmax(0,1fr);
+  column-gap: 7px;
+  border-radius: 11px;
+  border-color: #526f62;
+  background: #264439;
+  color: #fff7e5;
+  box-shadow: inset 0 1px #ffffff10, 0 2px 0 #112921;
+}
+.game-mode .action-button > svg {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 4px;
+  border-radius: 7px;
+  color: var(--control-accent);
+  background: #122f275c;
+}
+.game-mode .action-road {--control-accent: #f2cf91}
+.game-mode .action-settlement {--control-accent: #badcaa}
+.game-mode .action-city {--control-accent: #b8d3e6}
+.game-mode .action-trade {--control-accent: #abdcd1}
+.game-mode .development-buy {--control-accent: #dcc6ef}
+.game-mode .action-button:hover {background: #345648}
+.game-mode .action-button.unavailable {
+  color: #bfcec2;
+  border-color: #435d50;
+  background: #1b352c;
+}
+.game-mode .action-button.unavailable > svg {color: #a4b9aa; background: #101f1938}
+.game-mode .action-button.selected,.game-mode .action-button.new-offer {
+  color: #fff0bc;
+  border-color: #deb570;
+  background: #475c43;
+  box-shadow: inset 0 0 0 1px #deb5703a, 0 2px 0 #112921;
+}
+.game-mode .action-name {line-height: 1.1}
+.game-mode .action-cost {color: #d5e1d5}
+.game-mode .turn-actions {align-items: stretch; gap: 5px}
+.game-mode .turn-actions .icon-button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border-color: #4b695c;
+  background: #26463a;
+  color: #dbeada;
+}
+.game-mode .turn-actions .icon-button:hover,.game-mode .camera-actions .icon-button:hover {background: #3a5d4e}
+.game-mode .turn-actions .mobile-only {display: none}
+.game-mode .camera-actions .icon-button {
+  width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #1d3c33;
+  border-color: #7d9b8ab3;
+}
+.game-mode .turn-dock .turn-button {border-radius: 11px; min-height: 44px}
+.game-mode .turn-dock .roll-action {
+  background: #f5cd79;
+  border-color: #ffe5a5;
+  color: #222d20;
+  font-weight: 800;
+  box-shadow: inset 0 1px #fff3cb, 0 2px 0 #9d6a37;
+}
+.game-mode .turn-dock .end-action {
+  background: #345847;
+  border-color: #668a73;
+  color: #fcf1d7;
+  box-shadow: inset 0 1px #ffffff12, 0 2px 0 #142f25;
+}
+.game-mode .turn-dock .end-action:hover {background: #426c55}
+.turn-tag.turn-ready {
+  border-color: #e3bd70;
+  background: #f5d48a;
+  color: #253a2b;
+  font-weight: 800;
+  box-shadow: 0 3px 9px #112e2780;
+}
+.turn-called {animation: turn-call-glow .85s ease-out}
+@keyframes turn-call-glow {
+  20% {box-shadow: 0 0 0 4px #f5d48a5c, 0 0 22px #ffdc8480}
+}
+@media (max-width: 840px) {
+  .game-mode .topbar-inner {min-height: 45px}
+  .game-mode .topbar .nav-button {min-height: 44px}
+  .game-mode .action-row .action-button {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: 24px minmax(15px,auto) minmax(10px,auto);
+    min-height: 57px;
+    gap: 1px;
+    padding: 3px 1px;
+  }
+  .game-mode .action-row .action-button > svg {grid-row: 1; width: 16px; height: 16px; padding: 3px}
+  .game-mode .action-row .action-name {grid-row: 2; font-size: 10.5px}
+  .game-mode .action-row .action-cost {grid-row: 3; gap: 0}
+  .game-mode .turn-actions .mobile-only {display: inline-flex}
+  .game-mode .turn-dock .turn-button {min-width: 82px; padding-inline: 10px}
+  .game-mode .turn-dock .dock-label {font-size: 10px; gap: 4px}
+  .game-mode .turn-dock .waiting-turn {
+    min-width: 0;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
+    font-size: 11px;
+  }
+}
+@media (orientation:landscape) and (max-height:580px) and (min-width:630px) {
+  .game-mode .action-row .action-button {display: flex; min-height: 35px; padding: 2px}
+  .game-mode .action-row .action-button > svg {display: none}
+  .game-mode .action-row .action-name {font-size: 9px}
+  .game-mode .turn-actions .mobile-only {display: none}
+}

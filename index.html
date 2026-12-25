@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="5">
-<meta name="amber&#119;ild-build" content="5">
+<meta name="pioneers-build" content="6">
+<meta name="amber&#119;ild-build" content="6">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Pioneers · Hex strategy</title>
@@ -472,7 +472,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
 <div id="app"></div>
@@ -1986,6 +1986,7 @@ return {PALETTE,terrain,piece,token,compass,resourceColor};
 modules["icons.mjs"] = (() => {
 const SHAPES = {
   brand:'<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="m6 15 4-6 3 4 2-3 3 5M12 5v2M7 17h10"/>',
+  bell:'<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0M12 2v2"/>',
   wood:'<path d="m3 9 12-5a3 3 0 0 1 4 2l2 4a3 3 0 0 1-1 4l-12 6"/><ellipse cx="6.6" cy="14.7" rx="3.8" ry="5.6" transform="rotate(-22 6.6 14.7)"/><ellipse cx="6.6" cy="14.7" rx="1.55" ry="2.7" transform="rotate(-22 6.6 14.7)"/><path d="m11 9 6-2m-5 6 7-3"/>',
   brick:'<path d="m3 12 9-4 9 4v6l-9 4-9-4zM3 12l9 4 9-4m-9 4v6M7 9V6l7-3 6 2.5v3.8L17 11M7 6l6 2.5 7-3"/>',
   grain:'<path d="M6 21 17 5m-6 9C6 14 6 10 7 8c3 0 5 3 4 6Zm3-4C10 9 11 5 12 3c3 1 4 4 2 7Zm-6 8c-3 0-4-2-4-5 3 0 5 2 4 5Zm5-5c2-4 5-4 8-3-1 3-4 5-8 3Zm-3 4c3-3 6-3 8-1-2 3-5 4-8 1Zm6-9c0-4 2-6 5-6 0 3-2 6-5 6Z"/>',
@@ -2520,7 +2521,7 @@ const CUES={
   card:{takes:['card'],volume:.53},
   harvest:{takes:['harvest'],volume:.42},
   theft:{takes:['theft'],volume:.58},
-  turn:{takes:['turn'],volume:.52},
+  turn:{takes:['turn-call'],volume:.78},
   win:{takes:['victory'],volume:.65},
 };
 const PLACEMENTS=new Set(['road','settlement','city']);
@@ -2767,6 +2768,7 @@ let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer
 let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, handoffTimer=0, victoryTimer=0;
 const localThefts=new Map();
+const turnNotifications=new Map();
 const tableAudio=createTableAudio();
 const previews=Object.fromEntries(Object.keys(MAPS).map(key=>[key,makePreviewBoard(key)]));
 
@@ -2806,7 +2808,10 @@ reducedMotion.addEventListener('change',()=>{
   setMotion();
   if(screen==='game')renderBoard({locked:!!handoffTimer});
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flights?.clear();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)flights?.clear();
+  else announceTurn();
+});
 
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
@@ -3021,6 +3026,7 @@ function shell(nextScreen){
   root.innerHTML=header()+
     '<main class="match"><div class="mobile-standing" id="mobile-standing"></div>'+
     '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap highlighted locations or use arrow keys to select a location. Use plus, minus, or zero to adjust zoom."></canvas>'+
+    '<div id="turn-announcement" class="screen-reader-only" role="status" aria-atomic="true"></div>'+
     '<div class="table-hud"><div class="match-heading" id="match-heading"></div><div id="dice-ui" class="dice-ui"></div></div>'+
     '<div id="placement-hint" class="placement-hint" role="status" hidden></div>'+
     '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
@@ -3249,19 +3255,19 @@ function renderDock(){
   const build=['road','settlement','city'].map(type=>{
     const reason=constructionBlock(state,seat,type);
     return btn('<span class="action-name">'+label(type)+'</span><span class="action-cost">'+(type==='road'&&mine.freeRoads?mine.freeRoads+' free':shortCost(type))+'</span>','build-'+type,
-      {className:'action-button '+(reason?'unavailable ':'')+(mode===type?'selected':''),icon:type,size:19,
+      {className:'action-button action-'+type+' '+(reason?'unavailable ':'')+(mode===type?'selected':''),icon:type,size:19,
         attrs:'aria-pressed="'+(mode===type)+'" title="'+attr(reason||'Build '+label(type))+'"'});
   }).join('');
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
-    active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button',icon:'dice'}):
-    active&&actions?btn('End turn','end',{className:'button primary turn-button',icon:'arrow'}):
+    active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
+    active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
     '<span class="waiting-turn">'+(state.phase==='discard'?'Discarding cards':
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
   $('#dock').style.visibility='';
   $('#dock').innerHTML='<div class="hand" aria-label="Your resources"><div class="dock-label">Your resources</div><div class="stock-row">'+resources+'</div></div>'+
     '<div class="build-dock"><div class="dock-label">Build &amp; trade</div><div class="action-row">'+build+
     btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
-      {className:'action-button utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
+      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
     btn('<span class="action-name">Development card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
       {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
         attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+'</div></div>'+
@@ -3273,6 +3279,19 @@ function renderDock(){
     btn('', 'activity',{className:'icon-button mobile-only',icon:'log',attrs:'aria-label="Activity log" title="Activity log"'})+primary+'</div></div>';
 }
 
+function announceTurn(){
+  if(screen!=='game'||document.hidden||handoffTimer||state.phase!=='roll'||state.active!==seat||
+    (state.local&&revealedSeat!==seat))return;
+  const key=state.startedAt+'/'+state.settings.seed+'/'+state.turn+'/'+seat;
+  const slot=state.local?LOCAL_SLOT:SLOT;
+  if(turnNotifications.get(slot)===key)return;
+  turnNotifications.set(slot,key);
+  $('#turn-announcement').textContent='Your turn. Roll the dice.';
+  $('#match-heading .turn-tag')?.classList.add('turn-called');
+  $('#dock .roll-action')?.classList.add('turn-called');
+  sound('turn');
+}
+
 function refresh({rolled=false,turnChanged=false}={}){
   if(screen!=='game'||!prepareLocalTurn())return;
   setMotion();
@@ -3280,13 +3299,17 @@ function refresh({rolled=false,turnChanged=false}={}){
   const phase=state.phase==='won'?'Match complete':state.turn===0?
     (state.active===seat?'Your placement':participant(state,state.active)+' is placing'):
     state.active===seat?'Your turn':participant(state,state.active)+'’s turn';
+  const ready=state.phase==='roll'&&state.active===seat;
   $('#match-heading').innerHTML='<div class="table-title"><h1>'+name+'</h1>'+
     '<span class="seed-label" title="Match seed">'+icon('shuffle',13)+escape(state.settings.seed)+'</span></div>'+
-    '<span class="turn-tag'+(turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+dot()+escape(phase)+'</span>';
+    '<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
+    (ready?icon('bell',13):dot())+escape(phase)+'</span>';
   renderDice(rolled);renderPlacement();renderBoard({rolled});renderSidebar();renderDock();
+  if(!ready)$('#turn-announcement').textContent='';
   if(panel==='discard'&&!state.discards[seat])closePanel();
   if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
   if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
+  announceTurn();
   scheduleBot();
 }
 
@@ -3316,7 +3339,6 @@ function act(actor,action,{quiet=false}={}){
   saveMatch();
   const animate=motionEnabled()&&!document.hidden;
   const rolled=action.type==='roll';
-  if(!state.local&&state.active===0&&before.active!==0)sound('turn');
   const visibleHand=!state.local||revealedSeat===localTurn();
   const change=Object.fromEntries(RES.map(r=>[r,state.players[seat].stock[r]-before.players[seat].stock[r]]));
   const theft=result.theft;
@@ -3781,7 +3803,6 @@ document.addEventListener('click',e=>{
     const thefts=localThefts.get(seat);
     localThefts.delete(seat);
     if(thefts&&motionEnabled())flights.launch(state.board,thefts,120);
-    if(seat===state.active)sound('turn');
     refresh();
     if(!panel)$('#world').focus({preventScroll:true});
     return;
