@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Increment the build number and the stylesheet version when publishing an update. -->
+<meta name="amberwild-build" content="2">
 <title>Amberwild · Hex strategy</title>
 <style>
 :root {
@@ -456,7 +458,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <div id="app"></div>
@@ -2714,6 +2716,48 @@ function showTab(next){
   tab=next;
   if(screen==='game'){state=null;shell('home');}
   else renderHome(true);
+  if(tab==='home')checkHomeScreenUpdate();
+}
+
+const homeScreenApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const currentBuild=Number($('meta[name="amberwild-build"]').content);
+let updatePending=false, lastUpdateCheck=0;
+
+function canUpdateHomeScreen(){
+  return homeScreenApp&&!document.hidden&&screen==='home'&&tab==='home'&&!dialog.open&&!storageWarning;
+}
+
+async function checkHomeScreenUpdate(){
+  if(!canUpdateHomeScreen()||updatePending||Date.now()-lastUpdateCheck<5000)return;
+  updatePending=true;
+  lastUpdateCheck=Date.now();
+  const destination=new URL(location.href);
+  const attemptedBuild=Number(destination.searchParams.get('aw-build'));
+  destination.searchParams.delete('aw-build');
+  destination.searchParams.set('aw-check',String(lastUpdateCheck));
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch(destination,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)return;
+    const html=new DOMParser().parseFromString(await response.text(),'text/html');
+    const latestBuild=Number(html.querySelector('meta[name="amberwild-build"]')?.content);
+    if(Number.isSafeInteger(latestBuild)&&latestBuild>Math.max(currentBuild,attemptedBuild)&&canUpdateHomeScreen()){
+      // Reload the same origin so existing local saves and settings stay available.
+      destination.searchParams.set('aw-build',String(latestBuild));
+      location.replace(destination.href);
+    }
+  }catch{
+    // Offline or unavailable. Keep the current screen and check again on a later launch.
+  }finally{
+    clearTimeout(timeout);
+    updatePending=false;
+  }
+}
+
+if(homeScreenApp){
+  window.addEventListener('pageshow',checkHomeScreenUpdate);
+  document.addEventListener('visibilitychange',checkHomeScreenUpdate);
 }
 
 function shell(nextScreen){
