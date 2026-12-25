@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Increment the build number and the stylesheet version when publishing an update. -->
-<meta name="amberwild-build" content="2">
+<meta name="amberwild-build" content="3">
 <title>Amberwild · Hex strategy</title>
 <style>
 :root {
@@ -458,7 +458,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
 <div id="app"></div>
@@ -688,10 +688,24 @@ function validateBoard(board       , slots = 4)          {
 }
 
 const NUMBERS = [6,8,5,9,4,10,3,11,6,8,5,9,4,10,3,11,2,12,5,9,6,8,4,10,5,9,3,11,6,8,4,10,2,12];
+const terrainPool = board => board.tiles.map((_,i)=>RES[i%RES.length]);
+
+function makePreviewBoard(key) {
+  const board=geometry(mapCells(key));
+  const random={rng:hash('preview/'+key)};
+  const terrain=shuffle(terrainPool(board),random);
+  board.tiles.forEach((tile,i)=>{tile.resource=terrain[i];});
+  if(MAPS[key].inlandPorts){
+    board.ports=makePorts(board,'preview/'+key,MAPS[key].inlandPorts)
+      .map(({edge})=>({edge,resource:'any'}));
+  }
+  return board;
+}
+
 function makeBoard(key        , seed        )        {
   const board = geometry(mapCells(key));
   const random = {rng:hash('map/' + key + '/' + seed)};
-  const terrain = board.tiles.map((_,i)=>RES[i%RES.length]);
+  const terrain = terrainPool(board);
   const tokens = NUMBERS.slice(0,board.tiles.length);
   for (let attempt=0; attempt<256; attempt++) {
     const types = shuffle(terrain,random);
@@ -707,7 +721,7 @@ function makeBoard(key        , seed        )        {
   throw new Error('This board could not be balanced. Try a different seed.');
 }
 
-return {MAPS,geometry,shoreRings,mapCells,validateBoard,makeBoard};
+return {MAPS,geometry,shoreRings,mapCells,validateBoard,makeBoard,makePreviewBoard};
 })();
 
 modules["engine.ts"] = (() => {
@@ -2169,7 +2183,7 @@ class BoardView {
     }
     const {minX,maxX,minY,maxY}=board.bounds;
     const horizontalPad=w<550?(model.hero?42:63):(model.hero?140:145);
-    const verticalPad=model.hero?(model.showPorts?32:90):(h<375?85:125);
+    const verticalPad=model.hero?32:(h<375?85:125);
     const fit=Math.min((w-horizontalPad)/(maxX-minX),(h-verticalPad)/(maxY-minY));
     const scale=Math.max(9,fit)*this.zoom;
     const shift=model.hero&&w>600?w*.027:0;
@@ -2207,7 +2221,7 @@ class BoardView {
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const unit=Math.max(.49,Math.min(1.05,scale/70));
     const pulse=Math.max(0,(this.animation-now)/650);
-    for(const t of board.tiles){
+    if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
       const active=t.number===model.dice && model.phase==='actions'&&t.id!==model.bandit;
       if(t.id===model.bandit){
@@ -2225,7 +2239,7 @@ class BoardView {
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
     const color=id=>COLORS.find(c=>c.id===(model.players?.[id]?.color||own))||COLORS[0];
-    if(!model.hero||model.showPorts)for(const port of board.ports){
+    for(const port of board.ports){
       const {x,y}=this.project(this.portPoint(port));
       const back=this.project(this.mid(port.edge));
       const edge=board.edges[port.edge];
@@ -2235,6 +2249,13 @@ class BoardView {
       ctx.beginPath();ctx.moveTo(back.x,back.y);ctx.lineTo(x,y);ctx.strokeStyle='#9e8c63';ctx.lineWidth=4*unit;ctx.stroke();
       ctx.translate(x,y);ctx.scale(unit,unit);
       ctx.fillStyle='#203e3b';ctx.strokeStyle=rim;ctx.lineWidth=1.55;
+      if(model.hero){
+        ctx.beginPath();ctx.roundRect(-9,-9,18,18,4);ctx.fill();ctx.stroke();
+        const art=this.portIcons.any;
+        if(art?.naturalWidth)ctx.drawImage(art,-7,-7,14,14);
+        ctx.restore();
+        continue;
+      }
       ctx.beginPath();ctx.roundRect(-12,-13,24,26,5);ctx.fill();ctx.stroke();
       const art=this.portIcons[port.resource];
       if(art?.naturalWidth)ctx.drawImage(art,-8,-12,16,16);
@@ -2474,7 +2495,7 @@ return {animateHarvest};
 
 modules["app.mjs"] = (() => {
 const {RES,COST,RULES,BOT_DELAYS,CARDS,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
-const {MAPS,makeBoard,geometry,mapCells} = modules["board.ts"];
+const {MAPS,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
@@ -2529,9 +2550,9 @@ const history=matchHistory();
 let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
 let marketGive='wood', marketWant='ore', counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
 let discardDraft=empty();
-let overviewBoard=null, overviewSeed='', pendingWinner=false;
+let pendingWinner=false;
 const tableAudio=createTableAudio();
-const previews=Object.fromEntries(Object.keys(MAPS).map(key=>[key,geometry(mapCells(key))]));
+const previews=Object.fromEntries(Object.keys(MAPS).map(key=>[key,makePreviewBoard(key)]));
 
 function notice(message){
   clearTimeout(toastTimer);
@@ -2571,9 +2592,8 @@ function miniature(key){
   const b=previews[key],{minX,maxX,minY,maxY}=b.bounds;
   const scale=Math.min(28/(maxX-minX),30/(maxY-minY));
   const ox=18-(minX+maxX)*scale/2,oy=17-(minY+maxY)*scale/2;
-  const sample=['#88ac78','#bc855a','#d0ad68','#a5af77','#9ba59a'];
-  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true">'+b.tiles.map((tile,i)=>
-    '<polygon points="'+tile.vertices.map(id=>{const v=b.vertices[id];return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);}).join(' ')+'" fill="'+sample[(i*7+key.length)%sample.length]+'" stroke="#34554e" stroke-width=".55"/>').join('')+'</svg>';
+  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true">'+b.tiles.map(tile=>
+    '<polygon points="'+tile.vertices.map(id=>{const v=b.vertices[id];return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);}).join(' ')+'" fill="'+PALETTE[tile.resource].highlight+'" stroke="#34554e" stroke-width=".55"/>').join('')+'</svg>';
 }
 
 const tabs = [
@@ -2636,7 +2656,7 @@ function setupPage(){
       '<label>Player '+(i+1)+'<input maxlength="20" autocomplete="off" data-player-name="'+i+'" placeholder="'+
       (i===0?attr(settings.name):'Player '+(i+1))+'" value="'+attr(name)+'"></label>').join('')+'</fieldset>':'')+
     '<section class="map-preview" aria-label="Selected map"><div class="preview-canvas">'+
-    '<canvas id="world" aria-label="Selected board preview"></canvas></div>'+
+    '<canvas id="world" aria-label="Sample resource terrain for the selected map"></canvas></div>'+
     '<div id="atlas-caption" class="map-caption" aria-live="polite"></div></section>'+
     '<section class="map-chooser" aria-labelledby="map-heading"><div class="map-chooser-heading">'+
     '<h2 class="section-label" id="map-heading">Choose a map</h2><span>'+Object.keys(MAPS).length+' maps</span></div>'+
@@ -2646,15 +2666,10 @@ function setupPage(){
 }
 
 function updatePreview(){
-  const map=MAPS[settings.map], seed=settings.seed||'Hearth-Atlas';
-  if(overviewSeed!==settings.map+'/'+seed){
-    try{overviewBoard=makeBoard(settings.map,seed);}
-    catch{overviewBoard=makeBoard(settings.map,'atlas-fallback');}
-    overviewSeed=settings.map+'/'+seed;
-  }
-  $('#atlas-caption').innerHTML='<small class="eyebrow">'+map.kind+' · '+overviewBoard.tiles.length+
-    ' hexes</small><h2>'+map.name+'</h2><p>'+map.description+'</p>';
-  camera.setModel({board:overviewBoard,seed,hero:true,showPorts:!!map.inlandPorts});
+  const key=settings.map, map=MAPS[key], board=previews[key];
+  $('#atlas-caption').innerHTML='<small class="eyebrow">'+map.kind+' · '+board.tiles.length+
+    ' hexes · Sample terrain</small><h2>'+map.name+'</h2><p>'+map.description+'</p>';
+  camera.setModel({board,seed:'preview/'+key,hero:true});
   document.querySelectorAll('.map-option').forEach(button=>
     button.setAttribute('aria-pressed',String(button.dataset.action==='map-'+settings.map)));
 }
