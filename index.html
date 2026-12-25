@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="10">
-<meta name="amber&#119;ild-build" content="10">
+<meta name="pioneers-build" content="11">
+<meta name="amber&#119;ild-build" content="11">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pioneers · Hex strategy</title>
@@ -1942,7 +1942,7 @@ function piece(ctx,x,y,type,colorId,size=1,ghost=false) {
   ctx.restore();
 }
 
-function token(ctx,x,y,number,resource,active=false) {
+function token(ctx,x,y,number,active=false) {
   ctx.save();
   if(active) {
     ctx.shadowColor='#ffdd8c';
@@ -1955,9 +1955,9 @@ function token(ctx,x,y,number,resource,active=false) {
   ellipse(ctx,x,y-.4,16.8,16.8,active?'#fff1c6':'#eee4c8');
   ctx.strokeStyle='#887354a9';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y-.4,14.4,0,Math.PI*2);ctx.stroke();
   ctx.font='bold 19px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  ctx.fillStyle=pips(number)===5?'#9a432f':'#332e27';ctx.fillText(number,x,y+4);
-  for(let i=0;i<pips(number);i++) ellipse(ctx,x+(i-(pips(number)-1)/2)*3.15,y+10.6,1.05,1.05,
-    pips(number)===5?'#a44e38':PALETTE[resource].ink);
+  const count=pips(number), ink=count===5?'#9a432f':'#332e27';
+  ctx.fillStyle=ink;ctx.fillText(number,x,y+4);
+  for(let i=0;i<count;i++) ellipse(ctx,x+(i-(count-1)/2)*3.15,y+10.6,1.05,1.05,ink);
   ctx.restore();
 }
 
@@ -2394,7 +2394,7 @@ class BoardView {
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
         ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2*zoomRatio;ctx.stroke();
       }
-      ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,t.resource,active);ctx.restore();
+      ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
     }
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
