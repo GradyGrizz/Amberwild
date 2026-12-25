@@ -434,8 +434,6 @@ body.app-mode {
 .trade-accept {color: #fff7df; background: #285d48; border-color: #285d48}
 .trade-accept:hover {background: #398061}
 .development-buy .action-name {max-width: 94px; line-height: 1.12}
-.game-mode .development-hand {position: relative; background: var(--table-raised); color: var(--table-copy); border-color: var(--table-edge); width: 39px; min-height: 40px}
-.development-hand > span {position: absolute; top: 2px; right: 3px; background: #e4c384; color: #2b4033; border-radius: 50%; padding-inline: 3px; font-size: 9px}
 .card-drawn {animation: stock-arrival .5s ease-out}
 .chosen-development {min-height: 55px; display: flex; align-items: center; gap: 6px; padding-block: 6px}
 @media (max-width: 840px) {
@@ -445,7 +443,6 @@ body.app-mode {
 @media (orientation:landscape) and (max-height:580px) and (min-width:630px) {
   .action-row {grid-template-columns: .8fr 1.12fr .76fr .69fr 1.24fr}
   .development-buy .action-name {font-size: 9px; max-width: 54px}
-  .game-mode .development-hand {min-height: 34px}
 }
 .card-composer {display: grid; gap: 9px}
 .trade-palette,.trade-selection {
@@ -679,18 +676,6 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 .game-mode .match-actions > * {min-height: 54px}
 .game-mode .match-actions .turn-button,.game-mode .match-actions .waiting-turn {min-width: 0}
 .game-mode .match-actions .development-buy .action-name {max-width: none}
-.game-mode .topbar .development-hand {
-  position: relative;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  color: #f1dfbb;
-  padding: 0;
-}
-.game-mode .topbar .development-count:not([hidden]) {
-  display: block;
-  font-variant-numeric: tabular-nums;
-}
 .match-settings-links {display: flex; gap: 7px; flex-wrap: wrap; margin-top: 13px}
 .placement-hint {display: flex; align-items: center; gap: 8px}
 .placement-cancel {
@@ -748,4 +733,105 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   .game-mode .match-actions .action-button > svg {width: 15px; height: 15px; padding: 3px}
   .game-mode .match-actions .action-name {font-size: 10px}
   .site-caption {font-size: 10px}
+}
+
+.game-mode .topbar-inner {position: relative}
+.card-deck-source {
+  position: absolute;
+  inset: 50% auto auto 55%;
+  transform: translate(-50%,-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border: 1px solid #c09b62;
+  border-radius: 7px;
+  color: #ffedc3;
+  background: #284738;
+  box-shadow: 0 0 12px #e8bc7355;
+  pointer-events: none;
+}
+.game-mode .hand {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.game-mode .hand .stock-row {
+  display: flex;
+  gap: 4px;
+  justify-self: start;
+}
+.game-mode .hand .stock {
+  flex: 0 0 auto;
+  width: clamp(39px,11.5vw,48px);
+  height: 52px;
+  padding: 2px 1px 4px;
+  border-radius: 7px;
+}
+.game-mode .hand .stock .resource-art {--art-size: 33px; margin: 0}
+.game-mode .dock :is(.stock,.development-hand) small {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.game-mode .dock .stock-count {
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 15px;
+  padding-inline: 3px;
+  font-size: 10px;
+  border-radius: 5px;
+}
+.game-mode .development-hand {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  align-self: stretch;
+  justify-self: end;
+  gap: 4px;
+  flex: none;
+  width: 60px;
+  min-height: 44px;
+  padding: 3px 2px 5px;
+  border: 1px solid #8a7856;
+  border-radius: 7px;
+  background: #233b30;
+  color: #f5dfb2;
+  box-shadow: inset 0 1px #fff1,0 2px 5px #060d0970;
+}
+.game-mode .development-hand:hover {background-color: #345244; border-color: #c5a773}
+.game-mode .development-hand .stock-count {color: #17352a; background: #ead098}
+.harvest-card:is(.stolen-in,.stolen-away) {
+  width: 39px;
+  height: 47px;
+  border-width: 2px;
+  box-shadow: 0 5px 16px #10211ecc,0 0 12px #f8c87860;
+}
+.harvest-card.stolen-in {border-color: #bc853e}
+.harvest-card:is(.stolen-in,.stolen-away) .resource-art {--art-size: 32px}
+.harvest-card.development-flight {
+  width: 43px;
+  height: 53px;
+  border: 2px solid #d4ae69;
+  border-radius: 8px;
+  color: #ffe7b3;
+  background: #1c4033;
+  box-shadow: 0 5px 18px #10211ee0,0 0 14px #f8c87875,inset 0 0 0 3px #f6d49532;
+}
+@media (min-width: 841px) and ((orientation: portrait) or (min-height: 581px)) {
+  .game-mode .dock {grid-template-columns: minmax(0,1fr) max-content 60px}
+  .game-mode .hand {display: contents}
+  .game-mode .development-hand {grid-area: 1 / 3}
+}
+@media (orientation: landscape) and (max-height: 580px) and (min-width: 630px) {
+  .game-mode .hand {gap: 4px}
+  .game-mode .hand .stock-row {gap: 3px}
+  .game-mode .hand .stock {width: 34px; height: 46px}
+  .game-mode .hand .stock .resource-art {--art-size: 28px}
+  .game-mode .development-hand {width: 49px}
 }
