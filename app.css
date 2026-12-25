@@ -307,7 +307,7 @@ body.app-mode {
 .handoff-copy strong {font: 600 30px/1.1 var(--serif); overflow-wrap: anywhere}
 .handoff-copy p {font-size: .92rem; color: var(--app-muted)}
 .game-mode .board-card canvas {user-select: none; -webkit-user-select: none; -webkit-touch-callout: none}
-.game-mode .board-card {overscroll-behavior: none}
+.game-mode .board-card {overscroll-behavior: none; touch-action: none}
 .ranking {padding-inline-start: 22px; margin-top: 6px; color: var(--app-muted); line-height: 1.5}
 .result-row details {grid-column: 1 / -1; font-size: .83rem}
 .result-row summary {min-height: 36px; align-content: center}
