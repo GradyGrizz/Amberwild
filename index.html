@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Increment the build number and the stylesheet version when publishing an update. -->
-<meta name="amberwild-build" content="3">
+<meta name="amberwild-build" content="4">
 <title>Amberwild · Hex strategy</title>
 <style>
 :root {
@@ -108,9 +108,9 @@ h1,h2,h3,p,ol,ul {margin:0}
 .die {display:grid;width:24px;height:24px;border-radius:5px;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:1px;padding:4px;place-items:center;background:#f3e7c7;box-shadow:inset 0 -2px #c6b18a;color:#4d4d3c}
 .die i {width:3px;height:3px;border-radius:100%}
 .die .pip {background:#354c43}
-.rolling .die {animation:dice-in .3s ease-out both}
-.rolling .die:nth-child(2) {animation-delay:.05s}
-@keyframes dice-in {from{transform:translateY(-4px) rotate(-17deg);opacity:.4}to{transform:translateY(0) rotate(0);opacity:1}}
+.dice-frame>span:last-child {width:68px}
+.dice-result {animation:dice-result .43s ease-out}
+@keyframes dice-result {from{box-shadow:inset 0 0 0 1px #f8cf8b,0 0 16px #f8cf8b73}to{box-shadow:0 3px 9px #10272d55}}
 .placement {position:absolute;left:19px;bottom:18px;max-width:calc(100% - 91px);display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #e6d8b8;border-radius:9px;background:#f9f4e7;box-shadow:0 5px 18px #10282496;padding:8px 9px 8px 12px}
 .placement-copy {min-width:0;display:grid;gap:3px}
 .placement-copy strong {font:700 17px/1.05 var(--serif);color:#31483a}
@@ -197,10 +197,21 @@ h1,h2,h3,p,ol,ul {margin:0}
 .grain {--resource:#88601e;--tint:#f6ead0}
 .wool {--resource:#5a7042;--tint:#edf0d9}
 .ore {--resource:#54637d;--tint:#e5e9e8}
-.gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;animation:gain-in .5s ease both}
-.harvest-card {position:fixed;z-index:2;display:grid;place-items:center;width:29px;height:34px;border:1px solid var(--resource);border-radius:5px;color:var(--resource);background:var(--tint);box-shadow:0 3px 6px #172a2480;pointer-events:none}
-.harvest-card small {position:absolute;right:-5px;top:-4px;border-radius:9px;padding:1px 3px;background:#284337;color:#fffae9;font-size:9px;font-weight:750}
-@keyframes gain-in {from{transform:translateY(7px);opacity:0}to{transform:translateY(0);opacity:1}}
+.gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in .72s ease both}
+.gain.spent {background:#6f4736}
+.harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:32px;height:39px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 1px #fff9;pointer-events:none;will-change:transform,opacity}
+.harvest-card small {position:absolute;right:-5px;top:-4px;border-radius:9px;padding:1px 4px;background:#284337;color:#fffae9;font-size:10px;font-weight:750}
+.stock.arrived {animation:stock-arrival .38s ease-out}
+.turn-arrived {animation:turn-arrival .36s ease-out}
+.dialog.panel-arrived {animation:panel-arrival .18s ease-out}
+.card-action {animation:card-action .38s ease-out}
+.card-received {animation:card-received .38s ease-out}
+@keyframes gain-in {0%{transform:translateY(5px);opacity:0}22%,74%{opacity:1}100%{transform:translateY(-4px);opacity:0}}
+@keyframes stock-arrival {35%{box-shadow:0 0 0 2px #f8d790,0 0 18px #f8d79069}}
+@keyframes turn-arrival {from{opacity:.62;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes panel-arrival {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes card-action {35%{background:#e8debd}}
+@keyframes card-received {from{opacity:.4;transform:translateY(8px);border-color:#a27b42}to{opacity:1;transform:translateY(0)}}
 .action-button {min-width:0;min-height:62px;background:var(--table-raised);border:1px solid var(--table-edge);border-radius:8px;padding:6px 9px;display:grid;grid-template-columns:19px 1fr;align-items:center;gap:0 5px;text-align:left;color:var(--table-copy);flex:0 1 auto}
 .action-button>svg {grid-row:span 2}
 .action-button:hover {background:#314d42}
@@ -458,7 +469,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <div id="app"></div>
@@ -1981,12 +1992,37 @@ function ocean(ctx,w,h) {
   ctx.restore();
 }
 
+const clampUnit=value=>Math.max(0,Math.min(1,value));
+const progress=(start,now,duration)=>clampUnit((now-start)/duration);
+const easeOut=value=>1-(1-value)**3;
+const MOTION={road:340,settlement:420,city:440,bandit:480,roll:650};
+
+function landingDust(ctx,x,y,unit,progress){
+  if(progress>=1)return;
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(unit,unit);
+  ctx.globalAlpha=(1-progress)*.68;
+  ctx.beginPath();
+  ctx.ellipse(0,1,9+14*progress,4+7*progress,0,0,Math.PI*2);
+  ctx.lineWidth=1.4;ctx.strokeStyle='#f9dfab';ctx.stroke();
+  ctx.fillStyle='#f3d7a0';
+  for(let i=0;i<6;i++){
+    const angle=i*Math.PI/3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(angle)*(9+16*progress),Math.sin(angle)*(5+7*progress)-7*progress,1.55-progress,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 class BoardView {
   constructor(canvas,onPick,onInspect){
     this.canvas=canvas;this.ctx=canvas.getContext('2d');
     this.onPick=onPick;this.onInspect=onInspect;
     this.zoom=1;this.dx=0;this.dy=0;this.points=new Map();
-    this.legal=[];this.selected=null;this.hover=null;this.animation=0;this.hoverLock=false;
+    this.legal=[];this.selected=null;this.hover=null;
+    this.buildingMotion=new Map();this.roadMotion=new Map();this.banditMotion=null;this.rollStarted=-Infinity;
+    this.selectionStarted=-Infinity;
     this.pending=0;this.mode=null;this.seed='';
     this.portIcons=Object.fromEntries([...RES,'any'].map(resource=>{
       const art=new Image();
@@ -2010,7 +2046,9 @@ class BoardView {
     },{passive:false});
     canvas.addEventListener('keydown',e=>this.key(e));
   }
-  dispose(){this.resize.disconnect();cancelAnimationFrame(this.pending);}
+  dispose(){
+    this.resize.disconnect();cancelAnimationFrame(this.pending);this.disposed=true;
+  }
   setModel(model){
     const changed=this.model?.board!==model.board;
     if(changed){
@@ -2019,18 +2057,52 @@ class BoardView {
       this.images=model.board.tiles.map(t=>terrain(t.resource,model.seed+'/'+t.id));
       this.staticMap=null;
     }
-    if(!changed && model.animations && (model.event?.id!==this.model?.event?.id) && !model.hero)
-      this.animation=performance.now()+650;
+    if(changed||!model.animations){
+      this.buildingMotion.clear();this.roadMotion.clear();
+      this.banditMotion=null;this.rollStarted=-Infinity;this.selectionStarted=-Infinity;
+    }else{
+      this.recordMotion(this.model,model);
+    }
     this.model=model;
     if(this.mode!==model.mode) this.hover=null;
     this.mode=model.mode;
     this.legal=model.legal||[];this.selected=model.selected??null;
     this.renderSoon();
   }
+  recordMotion(previous,model){
+    const start=performance.now();
+    if(model.rolled)this.rollStarted=start;
+    if(model.selected!==null&&model.selected!==previous.selected)this.selectionStarted=start;
+    if(model.bandit!==previous.bandit&&Number.isInteger(model.bandit)){
+      this.banditMotion={start,from:previous.bandit};
+    }
+    if(model.buildings!==previous.buildings){
+      for(const [id,building] of Object.entries(model.buildings)){
+        const before=previous.buildings[id];
+        if(before?.kind!==building.kind)this.buildingMotion.set(id,{start,before,duration:MOTION[building.kind]});
+      }
+    }
+    if(model.roads!==previous.roads){
+      for(const [id,owner] of Object.entries(model.roads)){
+        if(previous.roads[id]===owner)continue;
+        const {a,b}=model.board.edges[id];
+        const connected=vertex=>previous.buildings[vertex]?.owner===owner||
+          model.board.vertices[vertex].edges.some(edge=>previous.roads[edge]===owner);
+        this.roadMotion.set(id,{start,reversed:!connected(a)&&connected(b),duration:MOTION.road});
+      }
+    }
+  }
   renderSoon(){
-    if(!this.pending) this.pending=requestAnimationFrame(now=>{
-      this.pending=0;this.paint(now);
-      if(now<this.animation)this.renderSoon();
+    if(this.disposed||this.pending)return;
+    this.pending=requestAnimationFrame(now=>{
+      this.pending=0;
+      for(const effects of [this.roadMotion,this.buildingMotion]){
+        for(const [key,effect] of effects)if(now>=effect.start+effect.duration)effects.delete(key);
+      }
+      if(this.banditMotion&&now>=this.banditMotion.start+MOTION.bandit)this.banditMotion=null;
+      this.paint(now);
+      if(this.roadMotion.size||this.buildingMotion.size||this.banditMotion||
+        now<this.rollStarted+MOTION.roll||now<this.selectionStarted+220)this.renderSoon();
     });
   }
   reset(){this.zoom=1;this.dx=0;this.dy=0;this.renderSoon();}
@@ -2220,7 +2292,7 @@ class BoardView {
     ctx.drawImage(this.staticMap.surface,0,0);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const unit=Math.max(.49,Math.min(1.05,scale/70));
-    const pulse=Math.max(0,(this.animation-now)/650);
+    const pulse=1-progress(this.rollStarted,now,MOTION.roll);
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
       const active=t.number===model.dice && model.phase==='actions'&&t.id!==model.bandit;
@@ -2265,12 +2337,22 @@ class BoardView {
       ctx.restore();
     }
     const drawRoad=(id,palette,preview=false)=>{
-      const edge=board.edges[id],a=this.project(board.vertices[edge.a]),b=this.project(board.vertices[edge.b]);
-      const dx=(b.x-a.x)*.16,dy=(b.y-a.y)*.16;
-      ctx.save();ctx.lineCap='round';ctx.globalAlpha=preview?.68:1;
+      const edge=board.edges[id],motion=preview?null:this.roadMotion.get(String(id));
+      const a=this.project(board.vertices[motion?.reversed?edge.b:edge.a]);
+      const b=this.project(board.vertices[motion?.reversed?edge.a:edge.b]);
+      const phase=motion?progress(motion.start,now,motion.duration):1;
+      const build=easeOut(phase);
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const x=a.x+dx*.16,y=a.y+dy*.16;
+      const tipX=x+dx*.68*build,tipY=y+dy*.68*build;
+      ctx.save();ctx.lineCap='round';ctx.globalAlpha=preview?.68:Math.min(1,build*4);
       for(const [size,stroke,offset] of [[10,'#233b32b9',1.5],[7.7,palette.dark,0],[5.2,palette.hex,-1],[1.1,'#fff0ba92',-2.3]]){
-        ctx.beginPath();ctx.moveTo(a.x+dx,a.y+dy+offset*unit);ctx.lineTo(b.x-dx,b.y-dy+offset*unit);
+        ctx.beginPath();ctx.moveTo(x,y+offset*unit);ctx.lineTo(tipX,tipY+offset*unit);
         ctx.strokeStyle=stroke;ctx.lineWidth=size*unit;ctx.stroke();
+      }
+      if(motion){
+        ctx.globalAlpha=Math.sin(phase*Math.PI)*.85;
+        ctx.fillStyle='#ffe2ab';ctx.beginPath();ctx.arc(tipX,tipY,2.8*unit,0,Math.PI*2);ctx.fill();
       }
       ctx.restore();
     };
@@ -2288,7 +2370,8 @@ class BoardView {
         ctx.strokeStyle=id===ghost?'#ffdf95':'#f4cd7e8c';ctx.lineWidth=id===ghost?2.8:1.3;ctx.stroke();
         continue;
       }
-      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+5:radius,0,Math.PI*2);
+      const focus=id===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
+      ctx.beginPath();ctx.arc(x,y,ghost===id?radius+5*focus:radius,0,Math.PI*2);
       ctx.fillStyle=ghost===id?'#ffe0a2bf':'#263c38c9';ctx.fill();
       ctx.strokeStyle='#ffe7a9';ctx.lineWidth=ghost===id?2.4:1.6;ctx.stroke();
       ctx.beginPath();ctx.arc(x,y,1.55,0,Math.PI*2);ctx.fillStyle='#ffdea0';ctx.fill();
@@ -2296,7 +2379,19 @@ class BoardView {
     if(ghost!==null&&this.legal.includes(ghost)&&edgeMode)drawRoad(ghost,color(seat),true);
     for(const [id,building] of Object.entries(model.buildings||{})){
       const {x,y}=this.project(board.vertices[id]);
-      piece(ctx,x,y,building.kind,model.players?.[building.owner]?.color||own,unit*(model.event?.kind==='build'&&pulse&&building.owner===model.event.actor?1+pulse*.09:1));
+      const motion=this.buildingMotion.get(id);
+      const phase=motion?progress(motion.start,now,motion.duration):1;
+      const tint=model.players?.[building.owner]?.color||own;
+      const fall=clampUnit(phase/.62);
+      const lift=Math.min(43,scale*.9)*(1-fall)**2;
+      const settle=Math.sin(clampUnit((phase-.62)/.38)*Math.PI);
+      if(motion?.before&&fall<1){
+        ctx.save();ctx.globalAlpha=1-fall;piece(ctx,x,y,motion.before.kind,tint,unit);ctx.restore();
+      }
+      if(phase>.56)landingDust(ctx,x,y,unit,(phase-.56)/.44);
+      ctx.save();ctx.globalAlpha=Math.min(1,phase*7);
+      piece(ctx,x,y-lift-settle*2*unit,building.kind,tint,unit*(.82+.18*fall+.08*settle));
+      ctx.restore();
     }
     if(ghost!==null&&this.legal.includes(ghost)&&!edgeMode&&!banditMode){
       const {x,y}=this.project(board.vertices[ghost]);
@@ -2304,8 +2399,16 @@ class BoardView {
     }
     const bandit=banditMode&&ghost!==null&&this.legal.includes(ghost)?ghost:model.bandit;
     if(Number.isInteger(bandit)){
-      const {x,y}=this.project(board.tiles[bandit]);
-      ctx.save();ctx.translate(x,y-scale*.34);ctx.scale(unit,unit);
+      const target=this.project(board.tiles[bandit]);
+      const motion=banditMode?null:this.banditMotion;
+      const phase=motion?progress(motion.start,now,MOTION.bandit):1;
+      const from=Number.isInteger(motion?.from)?this.project(board.tiles[motion.from]):target;
+      const fraction=easeOut(phase);
+      const x=from.x+(target.x-from.x)*fraction;
+      const y=from.y+(target.y-from.y)*fraction-Math.sin(phase*Math.PI)*Math.min(30,scale*.7);
+      if(motion&&phase>.72)landingDust(ctx,target.x,target.y-scale*.34,unit,(phase-.72)/.28);
+      ctx.save();ctx.globalAlpha=motion&&from===target?Math.min(1,phase*6):1;
+      ctx.translate(x,y-scale*.34);ctx.scale(unit,unit);
       ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fillStyle='#612f30';ctx.fill();
       ctx.lineWidth=1.5;ctx.strokeStyle='#f2c391';ctx.stroke();
       ctx.beginPath();ctx.moveTo(-8,5);ctx.lineTo(-5,-1);ctx.lineTo(-4,-6);ctx.lineTo(0,-9);
@@ -2315,7 +2418,7 @@ class BoardView {
   }
 }
 
-return {BoardView};
+return {BoardView,MOTION};
 })();
 
 modules["sound.mjs"] = (() => {
@@ -2450,47 +2553,106 @@ return {renderCue,createTableAudio};
 
 modules["harvest.mjs"] = (() => {
 const {resourceArt} = modules["resource-art.mjs"];
-function animateHarvest(view,board,harvests){
-  if(!harvests.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  requestAnimationFrame(()=>{
-    if(!view.canvas.isConnected||!view.transform||!Element.prototype.animate)return;
-    const bounds=view.canvas.getBoundingClientRect();
-    let stagger=0;
-    for(const {tile,resource,count} of harvests){
-      const vault=document.querySelector('.stock.'+resource);
-      if(!vault)continue;
-      const target=vault.getBoundingClientRect();
-      const origin=view.project(board.tiles[tile]);
-      const cards=Math.min(2,count);
-      for(let i=0;i<cards;i++){
-        const startX=bounds.left+origin.x+(i-(cards-1)/2)*11;
-        const startY=bounds.top+origin.y;
-        const endX=target.left+target.width/2;
-        const endY=target.top+target.height/2;
-        const dx=endX-startX,dy=endY-startY;
-        const card=document.createElement('span');
-        card.className='harvest-card '+resource;
-        card.dataset.tile=String(tile);
-        card.dataset.resource=resource;
-        card.setAttribute('aria-hidden','true');
-        card.style.left=startX+'px';
-        card.style.top=startY+'px';
-        card.innerHTML=resourceArt(resource)+(count>2&&i===cards-1?'<small>+'+(count-1)+'</small>':'');
-        document.body.append(card);
-        const animation=card.animate([
-          {transform:'translate(-50%,-50%) translate(0px,0px) scale(.65)',opacity:0},
-          {transform:'translate(-50%,-50%) translate(0px,-13px) scale(1)',opacity:1,offset:.17},
-          {transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.46)',opacity:.1},
-        ],{duration:440,delay:Math.min(stagger++,5)*43,easing:'cubic-bezier(.26,.64,.4,1)',fill:'both'});
-        animation.finished.then(()=>{
-          if(vault.isConnected)vault.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:160});
-        }).catch(()=>{}).finally(()=>card.remove());
-      }
-    }
-  });
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+
+function stockFeedback(vault,delta){
+  if(!vault||!delta)return;
+  vault.classList.remove('arrived');
+  vault.querySelector('.gain')?.remove();
+  const badge=document.createElement('span');
+  badge.className='gain'+(delta<0?' spent':'');
+  badge.textContent=delta>0?'+'+delta:String(delta);
+  badge.setAttribute('aria-hidden','true');
+  vault.append(badge);
+  vault.classList.add('arrived');
+  badge.addEventListener('animationend',()=>badge.remove(),{once:true});
 }
 
-return {animateHarvest};
+class ResourceFlights {
+  constructor(view,dock){
+    this.view=view;
+    this.dock=dock;
+    this.cards=[];
+    this.pending=0;
+  }
+  held(resource){
+    return this.cards.reduce((total,card)=>total+(card.resource===resource?card.count:0),0);
+  }
+  count(vault){
+    const badge=vault?.querySelector('.stock-count');
+    if(badge)badge.textContent=Math.max(0,Number(badge.dataset.total)-this.held(vault.dataset.resource));
+  }
+  clear(){
+    cancelAnimationFrame(this.pending);
+    this.pending=0;
+    for(const card of this.cards)card.node.remove();
+    this.cards=[];
+    this.dock.querySelectorAll('.stock').forEach(vault=>this.count(vault));
+  }
+  launch(board,harvests,delay=90){
+    if(!harvests.length)return;
+    const start=performance.now()+delay;
+    harvests.forEach(({tile,resource,count},index)=>{
+      const node=document.createElement('span');
+      node.className='harvest-card '+resource;
+      node.dataset.tile=String(tile);
+      node.dataset.resource=resource;
+      node.setAttribute('aria-hidden','true');
+      node.style.opacity='0';
+      node.innerHTML=resourceArt(resource)+(count>1?'<small>+'+count+'</small>':'');
+      document.body.append(node);
+      this.cards.push({tile:board.tiles[tile],resource,count,node,start:start+Math.min(index,8)*56});
+    });
+    if(!this.pending)this.pending=requestAnimationFrame(now=>this.paint(now));
+  }
+  paint(now){
+    this.pending=0;
+    if(!this.view.canvas.isConnected||document.hidden||!this.view.transform){
+      this.clear();
+      return;
+    }
+    const bounds=this.view.canvas.getBoundingClientRect();
+    const targets=new Map();
+    for(const vault of this.dock.querySelectorAll('.stock')){
+      targets.set(vault.dataset.resource,{vault,rect:vault.getBoundingClientRect()});
+    }
+    const landed=new Map();
+    this.cards=this.cards.filter(card=>{
+      const target=targets.get(card.resource);
+      const phase=(now-card.start)/540;
+      if(!target||phase>=1){
+        card.node.remove();
+        if(target)landed.set(card.resource,(landed.get(card.resource)||0)+card.count);
+        return false;
+      }
+      if(phase<0)return true;
+      const tile=this.view.project(card.tile);
+      // Start from the number token and track the board when the camera is moved.
+      const x=clamp(tile.x,16,Math.max(16,bounds.width-16))+bounds.left;
+      const y=clamp(tile.y+this.view.transform.scale*.12,22,Math.max(22,bounds.height-22))+bounds.top;
+      const lift=Math.min(23,Math.max(8,bounds.height*.13));
+      const flight=clamp((phase-.24)/.76,0,1);
+      const travel=flight*flight*(3-2*flight);
+      const endX=target.rect.left+target.rect.width*.53;
+      const endY=target.rect.top+target.rect.height*.42;
+      const dx=(endX-x)*travel;
+      const dy=(endY-y+lift)*travel-lift*Math.min(1,phase/.24)-Math.sin(travel*Math.PI)*16;
+      const scale=.55+.45*Math.min(1,phase/.20)-.52*travel;
+      const tilt=(endX<x?-1:1)*8*Math.sin(phase*Math.PI);
+      card.node.style.transform='translate3d('+(x+dx)+'px,'+(y+dy)+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')';
+      card.node.style.opacity=String(Math.min(1,phase*10,(1-phase)*9));
+      return true;
+    });
+    for(const [resource,count] of landed){
+      const vault=targets.get(resource).vault;
+      this.count(vault);
+      stockFeedback(vault,count);
+    }
+    if(this.cards.length)this.pending=requestAnimationFrame(time=>this.paint(time));
+  }
+}
+
+return {ResourceFlights,stockFeedback};
 })();
 
 modules["app.mjs"] = (() => {
@@ -2499,12 +2661,12 @@ const {MAPS,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
-const {BoardView} = modules["camera.mjs"];
+const {BoardView,MOTION} = modules["camera.mjs"];
 const {PALETTE} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
 const {resourceArt} = modules["resource-art.mjs"];
 const {createTableAudio} = modules["sound.mjs"];
-const {animateHarvest} = modules["harvest.mjs"];
+const {ResourceFlights,stockFeedback} = modules["harvest.mjs"];
 const root=document.querySelector('#app');
 const dialog=document.querySelector('#dialog');
 const toast=document.querySelector('#toast');
@@ -2544,13 +2706,13 @@ function matchHistory(){
 }
 
 let settings=prefs(), saved=decode(read(SLOT)), localSaved=decode(read(LOCAL_SLOT));
-let state=null, screen='home', tab='home', camera=null, seat=0, revealedSeat=null;
+let state=null, screen='home', tab='home', camera=null, flights=null, seat=0, revealedSeat=null;
 let localNames=localSaved?.players.map(player=>player.name)??['','','',''];
 const history=matchHistory();
 let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
 let marketGive='wood', marketWant='ore', counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
 let discardDraft=empty();
-let pendingWinner=false;
+let pendingWinner=false, handoffTimer=0, victoryTimer=0;
 const tableAudio=createTableAudio();
 const previews=Object.fromEntries(Object.keys(MAPS).map(key=>[key,makePreviewBoard(key)]));
 
@@ -2575,9 +2737,22 @@ function saveMatch(){
   }
 }
 
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motionEnabled=()=>!reducedMotion.matches&&(state?.settings.animations??settings.animations);
+
 function setMotion(){
-  document.documentElement.classList.toggle('quiet-motion',!(state?.settings.animations??settings.animations));
+  document.documentElement.classList.toggle('quiet-motion',!motionEnabled());
+  if(!motionEnabled()){
+    flights?.clear();
+    root.querySelectorAll('.gain').forEach(badge=>badge.remove());
+  }
 }
+
+reducedMotion.addEventListener('change',()=>{
+  setMotion();
+  if(screen==='game')renderBoard({locked:!!handoffTimer});
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flights?.clear();});
 
 function header(){
   const playing=screen==='game';
@@ -2777,6 +2952,9 @@ if(homeScreenApp){
 
 function shell(nextScreen){
   clearTimeout(timer);camera?.dispose();
+  clearTimeout(handoffTimer);handoffTimer=0;
+  clearTimeout(victoryTimer);victoryTimer=0;
+  flights?.clear();flights=null;
   clearTimeout(toastTimer);toast.hidden=true;
   screen=nextScreen;
   document.body.classList.toggle('game-mode',screen==='game');
@@ -2817,6 +2995,7 @@ function shell(nextScreen){
         (mine?' · Your access':' · Build on either end of the dock'));
     }else notice(terrainText(item.resource)+' · '+item.number+' · '+(item.id===state.bandit?'Bandit blocks harvests':pips(item.number)+'/36 rolls'));
   });
+  flights=new ResourceFlights(camera,$('#dock'));
   refresh();
 }
 
@@ -2854,6 +3033,7 @@ function prepareLocalTurn(){
   const next=localTurn();
   if(revealedSeat===next)return true;
   if(panel!=='handoff'){
+    flights?.clear();
     closePanel();
     seat=next;revealedSeat=null;mode=null;selected=null;charterId=null;
     tradeTab='offers';tradeTarget=(seat+1)%RULES.players;counterId=null;
@@ -2885,11 +3065,11 @@ function pickSite(id){
   renderPlacement();renderBoard();
 }
 
-function renderBoard(){
+function renderBoard({rolled=false,locked=false}={}){
   const dice=state.dice ? state.dice[0]+state.dice[1] : null;
   camera.setModel({board:state.board,seed:state.settings.seed,buildings:state.buildings,roads:state.roads,players:state.players,seat,
-    mode:humanMode(),selected,legal:legalSites(),dice,bandit:state.bandit,phase:state.phase,interactive:true,
-    event:state.journal.at(-1),animations:state.settings.animations});
+    mode:locked?null:humanMode(),selected:locked?null:selected,legal:locked?[]:legalSites(),dice,bandit:state.bandit,
+    phase:state.phase,interactive:!locked,rolled,animations:motionEnabled()});
 }
 
 const DICE_SPOTS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
@@ -2898,14 +3078,14 @@ function die(value){
     '<i class="'+(value&&DICE_SPOTS[value].includes(i)?'pip':'')+'"></i>').join('')+'</span>';
 }
 
-function renderDice(){
+function renderDice(rolled=false){
   const node=$('#dice-ui');
   const values=state.dice;
   const previous=state.phase==='roll'&&values;
   const caption=!values?(state.turn===0&&state.opening?'Round '+setupRound(state)+' of '+RULES.setupRounds:'Dice'):
     previous?'Last roll':state.phase==='discard'?'Discard':state.phase==='bandit'?'Bandit':values[0]+values[1]+' rolled';
   node.innerHTML='<div class="dice-frame '+(['discard','bandit'].includes(state.phase)?'market-dice ':'')+
-    (state.journal.at(-1)?.kind==='roll'?'rolling':'')+'">'+die(values?.[0])+die(values?.[1])+
+    (rolled?'dice-result':'')+'">'+die(values?.[0])+die(values?.[1])+
     '<span>'+caption+'</span></div>'+iconButton(state.settings.sound?'sound':'mute','toggle-sound',state.settings.sound?'Mute tabletop sounds':'Enable tabletop sounds','sound-toggle');
 }
 
@@ -2999,11 +3179,9 @@ function renderDock(){
   const hot=state.offers.some(o=>o.status==='open'&&o.to===seat);
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
-  const gain=state.phase==='actions'?state.produced[seat]:empty();
-  const currentRoll=state.journal.at(-1)?.kind==='roll';
-  const resources=RES.map(r=>'<div class="stock '+r+'" aria-label="'+attr(mine.stock[r]+' '+label(r))+'">'+
-    resourceArt(r)+'<small>'+label(r)+'</small><strong class="stock-count">'+mine.stock[r]+'</strong>'+
-    (currentRoll&&gain[r]?'<span class="gain">+'+gain[r]+'</span>':'')+'</div>').join('');
+  const resources=RES.map(r=>'<div class="stock '+r+'" data-resource="'+r+'" aria-label="'+attr(mine.stock[r]+' '+label(r))+'">'+
+    resourceArt(r)+'<small>'+label(r)+'</small><strong class="stock-count" data-total="'+mine.stock[r]+'">'+
+    Math.max(0,mine.stock[r]-(flights?.held(r)??0))+'</strong></div>').join('');
   const build=['road','settlement','city'].map(type=>{
     const reason=constructionBlock(state,seat,type);
     return btn('<span class="action-name">'+label(type)+'</span><span class="action-cost">'+shortCost(type)+'</span>','build-'+type,
@@ -3015,6 +3193,7 @@ function renderDock(){
     active&&actions?btn('End turn','end',{className:'button primary turn-button',icon:'arrow'}):
     '<span class="waiting-turn">'+(state.phase==='discard'?'Discarding cards':
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
+  $('#dock').style.visibility='';
   $('#dock').innerHTML='<div class="hand" aria-label="Your resources"><div class="dock-label">Your resources</div><div class="stock-row">'+resources+'</div></div>'+
     '<div class="build-dock"><div class="dock-label">Build &amp; trade</div><div class="action-row">'+build+
     btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
@@ -3027,7 +3206,7 @@ function renderDock(){
     btn('', 'activity',{className:'icon-button mobile-only',icon:'log',attrs:'aria-label="Activity log" title="Activity log"'})+primary+'</div></div>';
 }
 
-function refresh(){
+function refresh({rolled=false,turnChanged=false}={}){
   if(screen!=='game'||!prepareLocalTurn())return;
   setMotion();
   const name=MAPS[state.settings.map].name;
@@ -3036,8 +3215,8 @@ function refresh(){
     state.active===seat?'Your turn':participant(state,state.active)+'’s turn';
   $('#match-heading').innerHTML='<div class="table-title"><h1>'+name+'</h1>'+
     '<span class="seed-label" title="Match seed">'+icon('shuffle',13)+escape(state.settings.seed)+'</span></div>'+
-    '<span class="turn-tag" style="'+colorStyle(state.players[state.active].color)+'">'+dot()+escape(phase)+'</span>';
-  renderDice();renderPlacement();renderBoard();renderSidebar();renderDock();
+    '<span class="turn-tag'+(turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+dot()+escape(phase)+'</span>';
+  renderDice(rolled);renderPlacement();renderBoard({rolled});renderSidebar();renderDock();
   if(panel==='discard'&&!state.discards[seat])closePanel();
   if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
   if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
@@ -3046,7 +3225,8 @@ function refresh(){
 }
 
 function act(actor,action,{quiet=false}={}){
-  const result=apply(state,actor,action);
+  const before=state, previousSeat=seat;
+  const result=apply(before,actor,action);
   if(!result.ok){
     if(!quiet)notice(result.error);
     return false;
@@ -3062,12 +3242,48 @@ function act(actor,action,{quiet=false}={}){
     sound('trade',humanExchange?1:.52);
     if(humanExchange)notice('Trade completed.');
   }
-  saveMatch();refresh();
-  if(action.type==='roll'&&state.settings.animations&&(!state.local||revealedSeat!==null)){
-    animateHarvest(camera,state.board,state.harvests.filter(event=>event.owner===seat));
+  saveMatch();
+  const animate=motionEnabled()&&!document.hidden;
+  const rolled=action.type==='roll';
+  const visibleHand=!state.local||revealedSeat===localTurn();
+  const change=Object.fromEntries(RES.map(r=>[r,state.players[seat].stock[r]-before.players[seat].stock[r]]));
+  const harvests=rolled?state.harvests.filter(entry=>entry.owner===seat):
+    action.type==='startSettlement'&&actor===seat?state.board.vertices[action.at].tiles.flatMap(tile=>{
+      const resource=state.board.tiles[tile].resource;
+      return change[resource]>0?[{tile,resource,count:1}]:[];
+    }):[];
+  if(animate&&visibleHand&&!dialog.open)flights.launch(state.board,harvests,rolled?105:230);
+  if(animate&&state.local&&action.type==='startRoad'&&!visibleHand){
+    // Finish the public road animation before covering the board for the next player.
+    flights.clear();
+    $('#dock').style.visibility='hidden';
+    $('#placement-ui').hidden=true;
+    renderBoard({locked:true});
+    handoffTimer=setTimeout(()=>{
+      handoffTimer=0;
+      refresh({turnChanged:true});
+    },MOTION.road+35);
+  }else{
+    refresh({rolled,turnChanged:before.active!==state.active});
+  }
+  if(animate&&visibleHand&&seat===previousSeat){
+    for(const r of RES){
+      if(!harvests.some(entry=>entry.resource===r)||!flights.held(r))stockFeedback($('#dock .stock.'+r),change[r]);
+    }
+    if(dialog.open&&['accept','market','buyCard','playCard','discard'].includes(action.type)){
+      dialog.querySelector('.dialog-heading')?.classList.add('card-action');
+    }
+    if(action.type==='buyCard'){
+      dialog.querySelector('[data-action="play-card-'+before.development.nextId+'"]')
+        ?.closest('.development-card')?.classList.add('card-received');
+    }
   }
   if(state.phase==='won'&&!pendingWinner){
-    pendingWinner=true;sound('win');openPanel('results');
+    pendingWinner=true;sound('win');
+    const presentResult=()=>{if(panel!=='results')openPanel('results');};
+    const placementDuration=action.type==='playCard'&&action.at!==undefined?MOTION.road:MOTION[action.type];
+    if(animate&&placementDuration)victoryTimer=setTimeout(presentResult,placementDuration);
+    else presentResult();
   }
   return true;
 }
@@ -3313,8 +3529,12 @@ function renderPanel(){
 }
 
 function openPanel(next){
+  flights?.clear();
   panel=next;renderPanel();
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open){
+    dialog.classList.add('panel-arrived');
+    dialog.showModal();
+  }
 }
 
 function closePanel(){
@@ -3373,6 +3593,7 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]');
   if(!button||button.disabled)return;
   const action=button.dataset.action;
+  if(handoffTimer&&action!=='home')return;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
   if(action==='home'||action==='choose-map'){
     const next=action==='choose-map'?(state?.local?'multi':'solo'):'home';
