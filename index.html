@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="12">
-<meta name="amber&#119;ild-build" content="12">
+<meta name="pioneers-build" content="13">
+<meta name="amber&#119;ild-build" content="13">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pioneers · Hex strategy</title>
@@ -1942,6 +1942,30 @@ function piece(ctx,x,y,type,colorId,size=1,ghost=false) {
   ctx.restore();
 }
 
+function banditPiece(ctx,x,y,size,opacity=1) {
+  ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+  ctx.globalAlpha*=opacity;
+  ellipse(ctx,1.5,1,12.6,4.2,'#211d2777',.08);
+
+  // The lip of the plinth gives the pawn a visible edge against the token.
+  polygon(ctx,[[-11,-5],[-8,-8],[7,-8],[11,-5],[11,-1],[7,2],[-7,2],[-11,-1]],'#302831','#241d27',1.1);
+  polygon(ctx,[[-11,-5],[-7,-3],[7,-3],[11,-5],[7,-8],[-8,-8]],'#776268');
+  polygon(ctx,[[-11,-5],[-7,-3],[7,-3],[7,2],[-7,2],[-11,-1]],'#514049');
+  line(ctx,[[-10,-4],[-7,-2],[5,-2]],'#d5ad867b',.9);
+
+  // A broad cloak, upswept hood and recessed face read as one carved piece.
+  polygon(ctx,[[-9,-7],[-7,-14],[-5,-18],[-6,-22],[-4,-28],[0,-32],[4,-29],[6,-24],[5,-18],[8,-14],[9,-7],[5,-5],[-4,-5]],
+    '#3d303b','#241d27',1.2);
+  polygon(ctx,[[-9,-7],[-7,-14],[-3,-19],[0,-16],[-1,-11],[-4,-5]],'#76616f');
+  polygon(ctx,[[0,-16],[5,-18],[8,-14],[9,-7],[5,-5],[-4,-5],[1,-11]],'#43343f');
+  polygon(ctx,[[-6,-22],[-4,-28],[0,-32],[4,-29],[6,-24],[3,-22],[0,-24],[-3,-22],[-5,-18]],'#826975');
+  polygon(ctx,[[-3,-22],[0,-25],[3,-23],[4,-19],[1,-16],[-3,-18]],'#211c27');
+  line(ctx,[[-3,-20],[2,-20]],'#bf986c',1.15);
+  line(ctx,[[-5,-23],[-3.5,-27.5],[-.5,-30]],'#e2be9cba',1.1);
+  line(ctx,[[-7.5,-8],[-5.7,-13],[-3.2,-16]],'#d6a78c96',1);
+  ctx.restore();
+}
+
 function token(ctx,x,y,number,active=false) {
   ctx.save();
   if(active) {
@@ -1978,7 +2002,7 @@ function compass(ctx,x,y,r) {
 
 function resourceColor(index) {return PALETTE[RES[index]].ink;}
 
-return {PALETTE,terrain,piece,token,compass,resourceColor};
+return {PALETTE,terrain,piece,banditPiece,token,compass,resourceColor};
 })();
 
 modules["icons.mjs"] = (() => {
@@ -2044,7 +2068,7 @@ return {resourceArt};
 })();
 
 modules["camera.mjs"] = (() => {
-const {terrain,piece,token,compass,PALETTE} = modules["art.mjs"];
+const {terrain,piece,banditPiece,token,compass,PALETTE} = modules["art.mjs"];
 const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const {icon} = modules["icons.mjs"];
@@ -2072,6 +2096,7 @@ const clampUnit=value=>Math.max(0,Math.min(1,value));
 const progress=(start,now,duration)=>clampUnit((now-start)/duration);
 const easeOut=value=>1-(1-value)**3;
 const MOTION={road:340,settlement:420,city:440,bandit:480,roll:650};
+const TOKEN_OFFSET=.12, BANDIT_PERCH=12;
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
 const isEdgeSite=type=>type==='road'||type==='startRoad'||type==='charter';
@@ -2394,7 +2419,7 @@ class BoardView {
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
         ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2*zoomRatio;ctx.stroke();
       }
-      ctx.save();ctx.translate(x,y+scale*.12);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
+      ctx.save();ctx.translate(x,y+scale*TOKEN_OFFSET);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
     }
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
@@ -2505,15 +2530,12 @@ class BoardView {
       const from=Number.isInteger(motion?.from)?this.project(board.tiles[motion.from]):target;
       const fraction=easeOut(phase);
       const x=from.x+(target.x-from.x)*fraction;
-      const y=from.y+(target.y-from.y)*fraction-Math.sin(phase*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
-      if(motion&&phase>.72)landingDust(ctx,target.x,target.y-scale*.34,unit,(phase-.72)/.28);
-      ctx.save();ctx.globalAlpha=motion&&from===target?Math.min(1,phase*6):1;
-      ctx.translate(x,y-scale*.34);ctx.scale(unit,unit);
-      ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fillStyle='#612f30';ctx.fill();
-      ctx.lineWidth=1.5;ctx.strokeStyle='#f2c391';ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-8,5);ctx.lineTo(-5,-1);ctx.lineTo(-4,-6);ctx.lineTo(0,-9);
-      ctx.lineTo(4,-6);ctx.lineTo(5,-1);ctx.lineTo(8,5);ctx.lineTo(-8,5);ctx.fillStyle='#f0d3a3';ctx.fill();
-      ctx.fillStyle='#612f30';ctx.fillRect(-3,-1,6,2);ctx.restore();
+      const perch=scale*TOKEN_OFFSET-tokenUnit*BANDIT_PERCH;
+      const lift=Math.sin(phase*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
+      const y=from.y+(target.y-from.y)*fraction+perch-lift;
+      if(motion&&phase>.72)landingDust(ctx,target.x,target.y+perch,tokenUnit,(phase-.72)/.28);
+      const opacity=banditPreview ? .76 : motion&&from===target ? Math.min(1,phase*6) : 1;
+      banditPiece(ctx,x,y,tokenUnit,opacity);
     }
   }
 }
