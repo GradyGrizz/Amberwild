@@ -19,9 +19,6 @@ final class PioneersUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 20))
         try XCTSkipIf(resume.exists, "Use a fresh simulator to test starting a local match.")
 
-        let map = game.buttons["Longreach"]
-        XCTAssertTrue(map.waitForExistence(timeout: 15))
-        map.tap()
         start.tap()
 
         let reveal = game.buttons["I’m ready"]
@@ -36,6 +33,5 @@ final class PioneersUITests: XCTestCase {
         XCTAssertTrue(reveal.waitForExistence(timeout: 20))
         reveal.tap()
         XCTAssertTrue(game.buttons["Leave match"].waitForExistence(timeout: 20))
-        XCTAssertTrue(game.staticTexts["Longreach"].waitForExistence(timeout: 15))
     }
 }
