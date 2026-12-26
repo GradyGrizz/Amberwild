@@ -22,47 +22,102 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-15
-    timeout-minutes: 24
+    timeout-minutes: 26
     steps:
       - uses: actions/checkout@v4
 
+      - name: Select Xcode
+        run: |
+          xcode_path="$(python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          installs = []
+          for app in Path('/Applications').glob('Xcode_*.app'):
+              match = re.fullmatch(r'Xcode_(\d+(?:\.\d+)*)', app.stem)
+              if match and (app / 'Contents/Developer').is_dir():
+                  installs.append((tuple(map(int, match[1].split('.'))), app))
+          if installs:
+              print(max(installs)[1] / 'Contents/Developer')
+          PY
+          )"
+          if [ -n "$xcode_path" ]; then
+            sudo xcode-select --switch "$xcode_path"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Archive for iPhone and iPad
+        timeout-minutes: 7
+        run: |
+          xcodebuild archive \
+            -project ios/Pioneers.xcodeproj \
+            -scheme Pioneers \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Pioneers.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/PioneersBuild" \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Select an iPhone simulator
         id: simulator
+        timeout-minutes: 4
         run: |
-          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           device="$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          devices = [device for runtime, entries in runtimes.items() if ".iOS-" in runtime for device in entries if device["name"].startswith("iPhone")]
+          sdk = tuple(map(int, sys.argv[1].split(".")[:2]))
+          devices = []
+          for runtime, entries in json.load(sys.stdin)["devices"].items():
+              if ".iOS-" not in runtime:
+                  continue
+              version = tuple(map(int, runtime.split(".iOS-")[1].split("-")[:2]))
+              if version[0] == sdk[0] and version <= sdk:
+                  devices.extend((version, device) for device in entries if device["name"].startswith("iPhone"))
           if not devices:
-              sys.exit("No iPhone simulators are installed")
-          print(next((device for device in devices if device["name"] == "iPhone 17"), devices[0])["udid"])
-          ')"
-          xcrun simctl boot "$device" || test "$(xcrun simctl list devices booted | grep -c "$device")" -eq 1
+              sys.exit("No iPhone simulator matches the selected Xcode SDK")
+          _, device = max(devices, key=lambda item: (item[0], item[1]["name"] in ("iPhone 17", "iPhone 16")))
+          print(device["udid"])
+          ' "$sdk")"
+          xcrun simctl bootstatus "$device" -b
           echo "device=$device" >> "$GITHUB_OUTPUT"
 
-      - name: Build and test Pioneers
+      - name: Build the simulator app and test runner
+        timeout-minutes: 6
         env:
           SIMULATOR_DEVICE: ${{ steps.simulator.outputs.device }}
         run: |
-          set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
+            -project ios/Pioneers.xcodeproj \
+            -scheme Pioneers \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_DEVICE" \
+            -derivedDataPath "$RUNNER_TEMP/PioneersBuild"
+
+      - name: Verify the bundled game
+        run: |
+          for app in \
+            "$RUNNER_TEMP/Pioneers.xcarchive/Products/Applications/Pioneers.app" \
+            "$RUNNER_TEMP/PioneersBuild/Build/Products/Debug-iphonesimulator/Pioneers.app"; do
+            for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png sounds/*.mp3; do
+              cmp "$file" "$app/Web/$file"
+            done
+            test -s "$app/NativeBridge.js"
+            test -s "$app/PrivacyInfo.xcprivacy"
+          done
+
+      - name: Test launch and saved games in the simulator
+        timeout-minutes: 7
+        env:
+          SIMULATOR_DEVICE: ${{ steps.simulator.outputs.device }}
+        run: |
+          xcodebuild test-without-building \
             -project ios/Pioneers.xcodeproj \
             -scheme Pioneers \
             -destination "platform=iOS Simulator,id=$SIMULATOR_DEVICE" \
             -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild" \
-            -resultBundlePath "$RUNNER_TEMP/PioneersTests.xcresult" \
-            -quiet
-
-      - name: Verify the bundled game
-        run: |
-          find "$RUNNER_TEMP/PioneersBuild/Build/Products" -name Pioneers.app -print
-          app="$RUNNER_TEMP/PioneersBuild/Build/Products/Debug-iphonesimulator/Pioneers.app"
-          for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png sounds/*.mp3; do
-            cmp "$file" "$app/Web/$file"
-          done
-          test -s "$app/PrivacyInfo.xcprivacy"
+            -resultBundlePath "$RUNNER_TEMP/PioneersTests.xcresult"
 
       - name: Attach simulator results
         if: always()
