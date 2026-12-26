@@ -10,7 +10,27 @@ Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packag
 
 ## Send a build to TestFlight
 
-TestFlight is included with Apple Developer Program membership. Create the app in App Store Connect using the bundle ID from Xcode. In a current Xcode version accepted by App Store Connect, select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. After Apple processes the upload, add the build to a TestFlight testing group. External testing may require Beta App Review. Increment the Xcode build number for subsequent uploads.
+### Upload from GitHub Actions
+
+1. Register `io.github.gradygrizz.pioneers` in Apple Developer and create the iOS app record with that bundle ID in App Store Connect. Use your chosen public name for the app record.
+2. In App Store Connect, open **Users and Access → Integrations → App Store Connect API → Team Keys**. Request API access if prompted. Generate a team key with the **Admin** role for distribution signing. Download the `.p8` file and keep it private.
+3. On GitHub, open **Settings → Secrets and variables → Actions** for this repository. Under **Secrets**, add these as four separate repository secrets.
+
+   | Name | Value |
+   | --- | --- |
+   | `APPLE_TEAM_ID` | The ten-character Team ID in your Apple Developer membership details. |
+   | `ASC_KEY_ID` | The Key ID for the team API key you generated. |
+   | `ASC_ISSUER_ID` | The Issuer ID shown on the Team Keys page. |
+   | `ASC_PRIVATE_KEY` | The complete text of the `.p8` file, including both `BEGIN PRIVATE KEY` and `END PRIVATE KEY` lines. |
+
+4. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload**. The hosted Mac archives the app, asks Xcode to sign for distribution, and uploads to Apple. Selecting **verify** checks the archive without an upload. Each run and rerun has its own build number.
+5. Wait for the build to finish processing in **App Store Connect → Apps → your app → TestFlight**. Complete any Apple prompts, then add the build to a testing group. For friends outside your App Store Connect team, submit the first build for Beta App Review and share the invite link or send email invites after approval.
+
+For an online beta, deploy the [room server](../multiplayer/README.md) first and set `PIONEERS_ROOM_HOST` under GitHub’s **Actions → Variables** to its HTTPS hostname, without the scheme. Solo and pass-and-play can ship with this variable empty.
+
+### Upload from Xcode on a Mac
+
+In a current version of Xcode accepted by App Store Connect, select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. Increment the build number for subsequent uploads.
 
 GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. Solo and pass-and-play run without a room server.
 
