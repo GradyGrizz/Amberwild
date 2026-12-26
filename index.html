@@ -2560,9 +2560,11 @@ const clipUrl=name=>new URL('sounds/'+name+'.mp3',document.baseURI).href;
 
 function createTableAudio(){
   const buffers=new Map(), loading=new Set(), lastTake=new Map(), lastPlayed=new Map();
+  const nativeAudio=window.PioneersNative;
   let context=null;
 
   function unlock(){
+    if(nativeAudio)return;
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     if(!context&&AudioContext){
       try{context=new AudioContext();}
@@ -2597,6 +2599,7 @@ function createTableAudio(){
     lastTake.set(key,index);
     const take=cue.takes[index],buffer=buffers.get(take);
     const volume=Math.min(1,Math.max(0,cue.volume*gain));
+    if(nativeAudio){nativeAudio.playSound(take,volume);return;}
     if(context?.state==='running'&&buffer){
       const source=context.createBufferSource(),level=context.createGain();
       source.buffer=buffer;level.gain.value=volume;
@@ -2796,6 +2799,7 @@ const toast=document.querySelector('#toast');
 const PREFS='pioneers.preferences.v1';
 const LOCAL_SLOT='pioneers.local-match.v1';
 const HISTORY='pioneers.history.v1';
+const nativeStorage=window.PioneersNative;
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const attr=escape;
@@ -2817,13 +2821,14 @@ const portRatio=port=>port.resource==='any'?RULES.freeportRate:RULES.portRate;
 
 function read(key){
   try{
+    if(nativeStorage)return nativeStorage.getItem(key);
     const current=localStorage.getItem(key);
     if(current!==null)return current;
     // Read pre-rename data on the same origin until the new key is saved.
     return localStorage.getItem(['amber','wild'].join('')+key.slice('pioneers'.length));
   }catch{return null;}
 }
-function write(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
+function write(key,value){try{(nativeStorage??localStorage).setItem(key,value);return true;}catch{return false;}}
 function prefs(){
   try{return settingsOf(JSON.parse(read(PREFS))??{});}catch{return {...DEFAULTS};}
 }
@@ -2855,6 +2860,11 @@ function notice(message){
   toast.textContent=message;toast.hidden=false;
   toastTimer=setTimeout(()=>{toast.hidden=true;},3300);
 }
+
+window.addEventListener('pioneers-storage-error',()=>{
+  storageWarning=true;
+  notice('Pioneers couldn’t save to this device. Your game is still open.');
+});
 
 function sound(type,gain=1){
   if(state?.settings.sound??settings.sound)tableAudio.play(type,gain);
@@ -3048,7 +3058,7 @@ function showTab(next){
   if(tab==='home')checkHomeScreenUpdate();
 }
 
-const homeScreenApp=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const homeScreenApp=!nativeStorage&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const currentBuild=Number($('meta[name="pioneers-build"]').content);
 let updatePending=false, lastUpdateCheck=0;
 

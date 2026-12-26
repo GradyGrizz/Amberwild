@@ -1,0 +1,321 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000101 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000201; };
+		AA0000000000000000000102 /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000202; };
+		AA0000000000000000000103 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000203; };
+		AA0000000000000000000104 /* NativeBridge.js in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204; };
+		AA0000000000000000000105 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000206; };
+		AA0000000000000000000106 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000207; };
+		AA0000000000000000000107 /* index.html in Game Assets */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000208; };
+		AA0000000000000000000108 /* app.css in Game Assets */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000209; };
+		AA0000000000000000000109 /* evermere.webp in Game Assets */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020A; };
+		AA000000000000000000010A /* pioneers-icon.png in Game Assets */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020B; };
+		AA000000000000000000010B /* resource-sheet.png in Game Assets */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020C; };
+		AA000000000000000000010C /* sounds in Game Assets */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020D; };
+		AA000000000000000000010D /* PioneersUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020E; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0000000000000000000901 /* App dependency proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000501;
+			remoteInfo = Pioneers;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000404 /* Game Assets */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Web;
+			dstSubfolderSpec = 7;
+			files = (
+				AA0000000000000000000107 /* index.html in Game Assets */,
+				AA0000000000000000000108 /* app.css in Game Assets */,
+				AA0000000000000000000109 /* evermere.webp in Game Assets */,
+				AA000000000000000000010A /* pioneers-icon.png in Game Assets */,
+				AA000000000000000000010B /* resource-sheet.png in Game Assets */,
+				AA000000000000000000010C /* sounds in Game Assets */,
+			);
+			name = "Game Assets";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000201 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AA0000000000000000000202 /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
+		AA0000000000000000000203 /* NativeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBridge.swift; sourceTree = "<group>"; };
+		AA0000000000000000000204 /* NativeBridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = NativeBridge.js; sourceTree = "<group>"; };
+		AA0000000000000000000205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0000000000000000000206 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA0000000000000000000207 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AA0000000000000000000208 /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = index.html; sourceTree = "<group>"; };
+		AA0000000000000000000209 /* app.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = app.css; sourceTree = "<group>"; };
+		AA000000000000000000020A /* evermere.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = evermere.webp; sourceTree = "<group>"; };
+		AA000000000000000000020B /* pioneers-icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pioneers-icon.png"; sourceTree = "<group>"; };
+		AA000000000000000000020C /* resource-sheet.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "resource-sheet.png"; sourceTree = "<group>"; };
+		AA000000000000000000020D /* sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; path = sounds; sourceTree = "<group>"; };
+		AA000000000000000000020E /* PioneersUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PioneersUITests.swift; sourceTree = "<group>"; };
+		AA000000000000000000020F /* Pioneers.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pioneers.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000210 /* PioneersUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PioneersUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000211 /* Pioneers.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pioneers.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000301 = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000302 /* Pioneers */,
+				AA0000000000000000000303 /* Game Source */,
+				AA0000000000000000000304 /* PioneersUITests */,
+				AA0000000000000000000305 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000302 /* Pioneers */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000201 /* AppDelegate.swift */,
+				AA0000000000000000000202 /* GameViewController.swift */,
+				AA0000000000000000000203 /* NativeBridge.swift */,
+				AA0000000000000000000204 /* NativeBridge.js */,
+				AA0000000000000000000205 /* Info.plist */,
+				AA0000000000000000000211 /* Pioneers.xcconfig */,
+				AA0000000000000000000206 /* Assets.xcassets */,
+				AA0000000000000000000207 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Pioneers;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000303 /* Game Source */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000208 /* index.html */,
+				AA0000000000000000000209 /* app.css */,
+				AA000000000000000000020A /* evermere.webp */,
+				AA000000000000000000020B /* pioneers-icon.png */,
+				AA000000000000000000020C /* resource-sheet.png */,
+				AA000000000000000000020D /* sounds */,
+			);
+			name = "Game Source";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000304 /* PioneersUITests */ = {
+			isa = PBXGroup;
+			children = (AA000000000000000000020E /* PioneersUITests.swift */,);
+			path = PioneersUITests;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000305 /* Products */ = {
+			isa = PBXGroup;
+			children = (AA000000000000000000020F /* Pioneers.app */, AA0000000000000000000210 /* PioneersUITests.xctest */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000501 /* Pioneers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000602;
+			buildPhases = (
+				AA0000000000000000000401 /* Sources */,
+				AA0000000000000000000402 /* Frameworks */,
+				AA0000000000000000000403 /* Resources */,
+				AA0000000000000000000404 /* Game Assets */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Pioneers;
+			productName = Pioneers;
+			productReference = AA000000000000000000020F /* Pioneers.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000502 /* PioneersUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000603;
+			buildPhases = (
+				AA0000000000000000000405 /* Sources */,
+				AA0000000000000000000406 /* Frameworks */,
+				AA0000000000000000000407 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (AA0000000000000000000902 /* Pioneers dependency */,);
+			name = PioneersUITests;
+			productName = PioneersUITests;
+			productReference = AA0000000000000000000210 /* PioneersUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					AA0000000000000000000501 = {CreatedOnToolsVersion = 26.0; };
+					AA0000000000000000000502 = {CreatedOnToolsVersion = 26.0; TestTargetID = AA0000000000000000000501; };
+				};
+			};
+			buildConfigurationList = AA0000000000000000000601;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = AA0000000000000000000301;
+			productRefGroup = AA0000000000000000000305;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AA0000000000000000000501 /* Pioneers */, AA0000000000000000000502 /* PioneersUITests */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000402 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000406 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000403 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000104 /* NativeBridge.js in Resources */,
+				AA0000000000000000000105 /* Assets.xcassets in Resources */,
+				AA0000000000000000000106 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000407 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000401 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000101 /* AppDelegate.swift in Sources */,
+				AA0000000000000000000102 /* GameViewController.swift in Sources */,
+				AA0000000000000000000103 /* NativeBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000405 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AA000000000000000000010D /* PioneersUITests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0000000000000000000902 /* Pioneers dependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000501 /* Pioneers */;
+			targetProxy = AA0000000000000000000901 /* App dependency proxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000701 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000702 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000000000000000000703 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA0000000000000000000211 /* Pioneers.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		AA0000000000000000000704 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA0000000000000000000211 /* Pioneers.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		AA0000000000000000000705 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.gradygrizz.pioneers.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Pioneers;
+			};
+			name = Debug;
+		};
+		AA0000000000000000000706 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.gradygrizz.pioneers.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Pioneers;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000601 /* Project configuration */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA0000000000000000000701 /* Debug */, AA0000000000000000000702 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000602 /* App configuration */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA0000000000000000000703 /* Debug */, AA0000000000000000000704 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000603 /* Test configuration */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA0000000000000000000705 /* Debug */, AA0000000000000000000706 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}
