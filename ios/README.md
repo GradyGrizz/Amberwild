@@ -5,7 +5,7 @@ Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packag
 ## Run it in Xcode
 
 1. Clone the whole repository on a Mac and open `ios/Pioneers.xcodeproj`.
-2. Select the **Pioneers** scheme and an iPhone simulator. Press **Run** to play or **Test** to check the profile and match restore flow.
+2. Select the **Pioneers** scheme and an iPhone simulator. Press **Run** to play. On a fresh simulator, press **Test** to check that a new match survives reopening the app.
 3. To install on your own iPhone, choose your team in the **Pioneers** target’s **Signing & Capabilities**, enable automatic signing, and choose the connected device as the run destination. The default bundle ID is `io.github.gradygrizz.pioneers`. Use an identifier that your team can register and keep it consistent across releases.
 
 ## Send a build to TestFlight

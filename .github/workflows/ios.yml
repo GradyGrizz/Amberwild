@@ -118,6 +118,19 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild" \
             -resultBundlePath "$RUNNER_TEMP/PioneersTests.xcresult"
 
+          container="$(xcrun simctl get_app_container "$SIMULATOR_DEVICE" io.github.gradygrizz.pioneers data)"
+          python3 - "$container/Library/Application Support/Pioneers/game-data.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+
+          saved = json.loads(Path(sys.argv[1]).read_bytes())
+          preferences = json.loads(saved['pioneers.preferences.v1'])
+          match = json.loads(saved['pioneers.local-match.v1'])
+          assert preferences['map'] == 'frontier', preferences['map']
+          assert match['local'] and match['settings']['map'] == 'frontier', match['settings']['map']
+          print('Verified the selected map and local match in the native save file.')
+          PY
+
       - name: Attach simulator results
         if: always()
         uses: actions/upload-artifact@v4
