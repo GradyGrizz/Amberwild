@@ -16,12 +16,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.event.pull_request.number || github.ref }}
+  group: ios-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 26
     steps:
       - uses: actions/checkout@v4
