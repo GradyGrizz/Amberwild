@@ -18,7 +18,7 @@ if [[ "$action" == upload ]]; then
   : "${ASC_KEY_ID:?Add the ASC_KEY_ID secret in GitHub Actions.}"
   : "${ASC_ISSUER_ID:?Add the ASC_ISSUER_ID secret in GitHub Actions.}"
   : "${ASC_PRIVATE_KEY:?Add the ASC_PRIVATE_KEY secret in GitHub Actions.}"
-  if [[ ! "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ || ! "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ||
+  if [[ ! "$APPLE_TEAM_ID" =~ ^[A-Z0-9]+$ || ! "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ||
         ! "$ASC_ISSUER_ID" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ||
         "$ASC_PRIVATE_KEY" != *"-----BEGIN PRIVATE KEY-----"* ||
         "$ASC_PRIVATE_KEY" != *"-----END PRIVATE KEY-----"* ]]; then
