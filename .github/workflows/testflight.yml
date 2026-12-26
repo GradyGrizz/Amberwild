@@ -20,13 +20,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: testflight-${{ github.event.pull_request.number || github.ref }}
+  group: testflight-release-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Build or upload iOS
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
