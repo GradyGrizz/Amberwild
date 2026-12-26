@@ -1,4 +1,4 @@
-function installPioneersBridge(snapshot) {
+function installPioneersBridge(snapshot, roomHost) {
   'use strict';
   const handlers = window.webkit.messageHandlers;
   const bytes = Uint8Array.from(atob(snapshot), character => character.charCodeAt(0));
@@ -6,6 +6,7 @@ function installPioneersBridge(snapshot) {
 
   Object.defineProperty(window, 'PioneersNative', {
     value: Object.freeze({
+      roomHost: atob(roomHost ?? ''),
       getItem(key) {
         return values.get(key) ?? null;
       },
@@ -17,6 +18,9 @@ function installPioneersBridge(snapshot) {
       },
       playSound(name, volume) {
         handlers.pioneersAudio.postMessage({name, volume}).catch(() => {});
+      },
+      copyRoomCode(code) {
+        return handlers.pioneersCopyRoomCode.postMessage({code});
       }
     })
   });

@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="13">
-<meta name="amber&#119;ild-build" content="13">
+<meta name="pioneers-build" content="14">
+<meta name="amber&#119;ild-build" content="14">
+<meta name="pioneers-room-server" content="">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pioneers · Hex strategy</title>
@@ -373,7 +374,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
   .match {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"standing" "board" "dock"}
   .mobile-standing {display:block;grid-area:standing;color:var(--table-copy);padding:5px 7px;border-bottom:1px solid var(--table-edge)}
   .sidebar {display:none}
-  .players-compact {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .players-compact {grid-template-columns:repeat(var(--player-columns,4),minmax(0,1fr));gap:4px}
   .players-compact .player {grid-template-columns:8px minmax(0,1fr) auto;min-height:32px;gap:4px;padding:2px 5px}
   .players-compact .player-icon {width:8px;height:8px;border:0;border-radius:50%;background:var(--owner)}
   .players-compact .player-icon svg {display:none}
@@ -472,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
 <div id="app"></div>
@@ -783,9 +784,9 @@ function settingsOf(value                    = {})           {
   };
 }
 
-function rollForFirstSeat(seed       )                                  {
+function rollForFirstSeat(seed,players) {
   const random={rng:hash('opening/'+seed)};
-  const rolls=Array.from({length:RULES.players},()=>[]            );
+  const rolls=Array.from({length:players},()=>[]);
   let tied=rolls.map((_,seat)=>seat);
   while(tied.length>1){
     const totals=tied.map(seat=>{
@@ -801,9 +802,9 @@ function rollForFirstSeat(seed       )                                  {
 
 const openingLength = RULES.players * RULES.setupRounds;
 
-function openingSeat(first       , completed       )         {
-  const offset = completed < RULES.players ? completed : openingLength - 1 - completed;
-  return (first+offset)%RULES.players;
+function openingSeat(first,completed,players=RULES.players) {
+  const offset=completed<players?completed:players*RULES.setupRounds-1-completed;
+  return (first+offset)%players;
 }
 
 function newDevelopment(seed       )              {
@@ -817,12 +818,12 @@ function newMatch(overrides                  , seed       , at = Date.now())    
   const board = makeBoard(settings.map,settings.seed);
   const colors = [settings.color,...COLORS.filter(c=>c.id!==settings.color).map(c=>c.id)];
   const localPlayers = overrides.localPlayers;
-  const names = localPlayers ?? [settings.name,'Mira','Rowan','Vale'];
+  const names = overrides.onlinePlayers ?? localPlayers ?? [settings.name,'Mira','Rowan','Vale'];
   const players = names.map((name,id)=>({id,name,color:colors[id],stock:empty(),militia:0,developmentPoints:0,freeRoads:0,cards:[],
     stats:{collected:0,roads:0,settlements:0,cities:0,trades:0}}));
-  const {first,rolls}=rollForFirstSeat(settings.seed);
+  const {first,rolls}=rollForFirstSeat(settings.seed,players.length);
   const tally=rolls.map((totals,seat)=>names[seat]+' '+totals.join(' → ')).join(' · ');
-  return {version:3,local:!!localPlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
+  return {version:3,local:!!localPlayers,online:!!overrides.onlinePlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
     ap:0,setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
     produced:players.map(()=>empty()),harvests:[],discards:players.map(()=>0),rng:hash('dice/'+settings.seed),
     offers:[],nextOffer:1,journal:[{id:1,kind:'setup',actor:first,text:'Opening rolls · '+tally+'. '+names[first]+' won the opening roll.'}],
@@ -830,7 +831,7 @@ function newMatch(overrides                  , seed       , at = Date.now())    
 }
 
 function setupRound(state      )         {
-  return state.opening ? Math.min(RULES.setupRounds,1+Math.floor(state.opening.completed/RULES.players)) : 1;
+  return state.opening ? Math.min(RULES.setupRounds,1+Math.floor(state.opening.completed/state.players.length)) : 1;
 }
 
 function startingResources(board      ,at       )      {
@@ -1051,7 +1052,7 @@ function moveBandit(state,next,actor,action){
     next.players[actor].stock[resource]++;
     theft={actor,victim,tile:tile.id,resource,count:1};
   }
-  const publicResource=theft&&!state.local&&(actor===0||victim===0)?label(theft.resource):'resource';
+  const publicResource=theft&&!state.local&&!state.online&&(actor===0||victim===0)?label(theft.resource):'resource';
   const note=theft?' and stole 1 '+publicResource+' from '+next.players[victim].name:'';
   return {theft,description:'moved the bandit to '+tile.number+' '+label(tile.resource)+note};
 }
@@ -1081,7 +1082,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         if (state.opening && setupRound(state)===2) {
           const resources = startingResources(state.board,action.at);
           player.stock = combine(player.stock,resources);
-          event(next,actor,'setup',name+' received '+describe(resources)+' from their second settlement.');
+          if(!state.online)event(next,actor,'setup',name+' received '+describe(resources)+' from their second settlement.');
         }
       } else {
         next.roads[action.at] = actor;
@@ -1091,8 +1092,8 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         if (state.opening) {
           const {first,completed} = state.opening;
           next.opening = {first,completed:completed+1};
-          finished = next.opening.completed===openingLength;
-          next.active = finished ? first : openingSeat(first,next.opening.completed);
+          finished = next.opening.completed===state.players.length*RULES.setupRounds;
+          next.active = finished ? first : openingSeat(first,next.opening.completed,state.players.length);
         } else {
           next.active = (actor+1)%RULES.players;
           finished = next.active===0;
@@ -1143,7 +1144,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
     case 'end':
       if (state.phase!=='actions') return fail('Roll the dice before ending your turn.');
       expire(next);
-      next.active = (actor+1)%RULES.players;
+      next.active = (actor+1)%state.players.length;
       next.turn++;
       next.phase = 'roll';
       next.ap = 0;
@@ -2783,7 +2784,7 @@ return {CardFlights,stockFeedback};
 modules["app.mjs"] = (() => {
 const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
 const BOT_DELAY_MS=850;
-const {MAPS,makePreviewBoard} = modules["board.ts"];
+const {MAPS,makeBoard,makePreviewBoard} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
@@ -2799,6 +2800,7 @@ const toast=document.querySelector('#toast');
 const PREFS='pioneers.preferences.v1';
 const LOCAL_SLOT='pioneers.local-match.v1';
 const HISTORY='pioneers.history.v1';
+const ROOM_SLOT='pioneers.online-room.v1';
 const nativeStorage=window.PioneersNative;
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -2849,6 +2851,15 @@ let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', trade
 let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
 let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, handoffTimer=0, victoryTimer=0;
+const roomSetting=nativeStorage?.roomHost?'https://'+nativeStorage.roomHost:$('meta[name="pioneers-room-server"]').content;
+const roomServer=roomSetting==='same-origin'&&location.protocol!=='file:'?location.origin:
+  /^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(roomSetting)?roomSetting.replace(/\/$/,''):'';
+let roomSession=null, roomView=null, roomTimer=0, roomWaiting=false, roomBusy=false, roomPolling=false, roomError='';
+try{
+  const savedRoom=JSON.parse(read(ROOM_SLOT));
+  if(roomServer&&savedRoom?.server===roomServer&&/^[2-9A-HJ-NP-Z]{6}$/.test(savedRoom.code)&&
+    /^[a-f0-9-]{36}$/.test(savedRoom.token))roomSession=savedRoom;
+}catch{}
 const localThefts=new Map();
 const turnNotifications=new Map();
 const tableAudio=createTableAudio();
@@ -2871,7 +2882,7 @@ function sound(type,gain=1){
 }
 
 function saveMatch(){
-  if(!state)return;
+  if(!state||state.online)return;
   if(state.local)localSaved=state;
   else saved=state;
   recordResult(state);
@@ -2905,6 +2916,7 @@ function header(){
     '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneers</span></div>'+
     '<span class="card-deck-source" aria-hidden="true" hidden>'+icon('cards',19)+'</span>'+
     '<nav aria-label="Match controls">'+
+    (state?.online?'<span class="room-status" role="status"></span>':'')+
     btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
     btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="Leave match"'})+
     '</nav></div></header>';
@@ -2938,7 +2950,7 @@ function appBottom(){
   const inSetup=tab==='solo'||tab==='multi';
   const local=tab==='multi';
   const match=local?localSaved:saved;
-  const actions=inSetup?'<div class="setup-controls">'+(match?btn(match.phase==='won'?'Last result':'Resume',
+  const actions=inSetup?'<div class="setup-controls" '+(local&&roomWaiting&&roomSession?'hidden':'')+'>'+(match?btn(match.phase==='won'?'Last result':'Resume',
     'continue',{className:'button secondary',icon:'arrow'}):'')+
     btn(local?'Start local match':'Start solo match','play',{className:'button primary',icon:'play'})+'</div>':'';
   return '<div class="app-bottom">'+actions+'<nav class="bottom-nav" aria-label="Main navigation">'+
@@ -2967,16 +2979,18 @@ function homePage(){
     '<p class="coming-soon">Coming soon</p></section>'+
     '<section class="home-modes" aria-label="Game modes">'+
     mode('Solo','Play against three AI rivals.','solo','play')+
-    mode('Multiplayer','Four players on one device.','multi','group')+'</section></div>';
+    mode('Multiplayer',roomServer?'Play online or pass one device.':'Four players on one device.','multi','group')+'</section></div>';
 }
 
 function setupPage(){
   const local=tab==='multi';
   return '<div class="setup-heading">'+intro(local?'Multiplayer':'Solo',local?
-    'Pass the device between four players.':'Three '+settings.difficulty+' AI rivals · '+settings.target+' VP to win')+
+    (roomServer?'Join friends on other devices or pass this one around.':'Pass the device between four players.'):
+    'Three '+settings.difficulty+' AI rivals · '+settings.target+' VP to win')+
     iconButton('settings','settings','Match settings','setup-settings')+'</div>'+
-    '<div class="setup-layout">'+(local?
-    '<fieldset class="local-names"><legend>Players</legend>'+localNames.map((name,i)=>
+    (local&&roomServer?'<section class="online-room" id="online-room" aria-labelledby="online-room-title">'+onlinePanel()+'</section>':'')+
+    '<div class="setup-layout" '+(local&&roomWaiting&&roomSession?'hidden':'')+'>'+(local?
+    '<fieldset class="local-names"><legend>Pass-and-play</legend>'+localNames.map((name,i)=>
       '<label>Player '+(i+1)+'<input maxlength="20" autocomplete="off" data-player-name="'+i+'" placeholder="'+
       (i===0?attr(settings.name):'Player '+(i+1))+'" value="'+attr(name)+'"></label>').join('')+'</fieldset>':'')+
     '<section class="map-preview" aria-label="Selected map"><div class="preview-canvas">'+
@@ -3052,11 +3066,152 @@ function renderHome(focus=false){
 }
 
 function showTab(next){
+  roomWaiting=false;
+  clearTimeout(roomTimer);
   tab=next;
   if(screen==='game'){state=null;shell('home');}
   else renderHome(true);
   if(tab==='home')checkHomeScreenUpdate();
 }
+
+function onlinePanel(){
+  const title='<h2 id="online-room-title">Online rooms</h2>';
+  const error=roomError?'<p class="room-error" role="status">'+escape(roomError)+'</p>':'';
+  if(roomSession&&!roomWaiting)return title+error+'<p>Room <strong>'+roomSession.code+'</strong> is saved on this device.</p>'+
+    btn('Reconnect','online-reconnect',{className:'button primary',icon:'group'});
+  if(roomSession&&roomWaiting){
+    const room=roomView;
+    if(!room)return title+error+'<p role="status">Connecting to '+roomSession.code+'…</p>';
+    const canStart=room.seat===0&&room.names.length>=3;
+    return title+'<div class="room-invite"><div><small>Room code</small><strong class="room-code">'+room.code+'</strong></div>'+
+      btn('Copy code','online-copy',{className:'button secondary'})+'</div>'+error+
+      '<p>'+escape(MAPS[room.map].name)+' · '+room.names.length+' of 4 players</p>'+
+      '<ol class="room-players">'+room.names.map((name,index)=>'<li><span>'+escape(name)+'</span><small>'+
+        [index===0?'Host':'',index===room.seat?'You':''].filter(Boolean).join(' · ')+'</small></li>').join('')+'</ol>'+
+      (!canStart?'<p role="status">'+(room.names.length<3?'Waiting for at least three players.':'Waiting for the host to start.')+'</p>':'')+
+      '<div class="room-buttons">'+btn('Leave lobby','online-leave',{className:'button secondary',attrs:roomBusy?'disabled':''})+
+      (canStart?btn('Start online match','online-start',{className:'button primary',attrs:roomBusy?'disabled':''}):'')+'</div>';
+  }
+  return title+'<p>Play with 3 or 4 people on separate devices.</p>'+error+
+    '<form id="online-room-form"><label>Your name<input name="name" maxlength="20" autocomplete="nickname" required value="'+attr(settings.name==='You'?'':settings.name)+'"></label>'+
+    '<label>Room code<input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'+
+    '<div class="room-buttons"><button class="button secondary" name="intent" value="join" '+(roomBusy?'disabled':'')+'>Join room</button>'+
+    '<button class="button primary" name="intent" value="create" '+(roomBusy?'disabled':'')+'>Create room</button></div>'+
+    '<small>New rooms use the selected map below.</small></form>';
+}
+
+function refreshRoomPanel(){
+  const node=$('#online-room');
+  if(node){
+    node.innerHTML=onlinePanel();
+    const lobbyOpen=!!roomSession&&roomWaiting;
+    $('.setup-controls').hidden=lobbyOpen;
+    $('.setup-layout').hidden=lobbyOpen;
+  }
+}
+
+function watchingRoom(){
+  return !!roomSession&&((screen==='game'&&state?.online)||(screen==='home'&&tab==='multi'&&roomWaiting));
+}
+
+async function roomRequest(path,body,token){
+  let response;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),8000);
+  try{
+    response=await fetch(roomServer+'/api/v1/rooms'+path,{
+      method:body===undefined?'GET':'POST',credentials:'omit',cache:'no-store',signal:controller.signal,
+      headers:{...(body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{'Authorization':'Bearer '+token}:{})},
+      body:body===undefined?undefined:JSON.stringify(body)
+    });
+  }catch{throw new Error('Could not reach the room server. Check your connection and try again.');}
+  finally{clearTimeout(timeout);}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data){
+    const error=new Error(data?.error||'The room server did not respond.');
+    error.status=response.status;
+    throw error;
+  }
+  return data;
+}
+
+function rememberRoom(code,token){
+  roomSession=code?{server:roomServer,code,token}:null;
+  write(ROOM_SLOT,JSON.stringify(roomSession));
+}
+
+function updateRoom(snapshot){
+  if(snapshot.unchanged||(roomView&&snapshot.revision<roomView.revision))return;
+  const previous=roomView;
+  roomView=snapshot;roomError='';
+  if(!snapshot.game){refreshRoomPanel();return;}
+  const game=snapshot.game;
+  const alreadyPlaying=screen==='game'&&state?.online;
+  game.board=alreadyPlaying?state.board:makeBoard(game.settings.map,game.settings.seed);
+  game.settings={...game.settings,sound:settings.sound,animations:settings.animations};
+  if(!alreadyPlaying){enterMatch(game,snapshot.seat);return;}
+  if(previous?.revision===snapshot.revision)return;
+  if(snapshot.event&&snapshot.revision===previous?.revision+1){
+    const {actor,action,theft,drawn}=snapshot.event;
+    presentAction(actor,action,{state:game,theft,drawn});
+  }else{
+    const turnChanged=state.active!==game.active||state.turn!==game.turn||state.phase!==game.phase;
+    state=game;
+    if(turnChanged){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
+    refresh({turnChanged});
+    if(state.phase==='won'&&!pendingWinner){pendingWinner=true;openPanel('results');}
+  }
+}
+
+function queueRoomPoll(delay=1100){
+  clearTimeout(roomTimer);
+  if(watchingRoom()&&!document.hidden)roomTimer=setTimeout(pollRoom,delay);
+}
+
+async function pollRoom(){
+  if(!watchingRoom()||document.hidden)return;
+  if(roomBusy||roomPolling){queueRoomPoll();return;}
+  const session=roomSession;
+  roomPolling=true;
+  let delay=1100;
+  try{
+    const after=roomView?'?after='+roomView.revision:'';
+    const result=await roomRequest('/'+session.code+after,undefined,session.token);
+    if(session!==roomSession||!watchingRoom())return;
+    if(roomError&&result.unchanged){roomError='';refreshRoomPanel();updateRoomConnection();}
+    updateRoom(result);
+  }catch(error){
+    if(session!==roomSession||!watchingRoom())return;
+    if(error.status===401||error.status===404){
+      rememberRoom(null);roomView=null;roomWaiting=false;
+      if(screen==='game')showTab('multi');
+    }
+    roomError=error.message;updateRoomConnection();refreshRoomPanel();delay=2700;
+  }finally{roomPolling=false;queueRoomPoll(delay);}
+}
+
+function updateRoomConnection(){
+  const node=$('.room-status');
+  if(node){node.textContent=roomError?'Reconnecting…':roomSession.code;node.title=roomError||'Online room '+roomSession.code;}
+}
+
+async function changeRoom(operation,action,onSuccess){
+  if(roomBusy||!roomSession||!roomView)return;
+  const session=roomSession;
+  roomBusy=true;refreshRoomPanel();
+  try{
+    const result=await roomRequest('/'+session.code+'/'+operation,{revision:roomView.revision,action},session.token);
+    if(session!==roomSession||!watchingRoom())return;
+    if(result.left){rememberRoom(null);roomWaiting=false;roomView=null;roomError='';}
+    else updateRoom(result);
+    onSuccess?.();
+  }catch(error){
+    if(session!==roomSession||!watchingRoom())return;
+    if(screen==='game')notice(error.message);else roomError=error.message;
+  }finally{roomBusy=false;refreshRoomPanel();queueRoomPoll(250);}
+}
+
+document.addEventListener('visibilitychange',()=>queueRoomPoll(0));
 
 const homeScreenApp=!nativeStorage&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
 const currentBuild=Number($('meta[name="pioneers-build"]').content);
@@ -3153,10 +3308,10 @@ function shell(nextScreen){
   refresh();
 }
 
-function enterMatch(match){
+function enterMatch(match,playerSeat=0){
   localThefts.clear();
-  state=match;seat=0;revealedSeat=null;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
-  tradeTab='offers';tradeTarget=1;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
+  state=match;seat=playerSeat;revealedSeat=null;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
+  tradeTab='offers';tradeTarget=(seat+1)%match.players.length;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
   cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
   closePanel();shell('game');
   if(state.phase==='won')openPanel('results');
@@ -3300,11 +3455,11 @@ function renderPlacement(sites=legalSites()){
 }
 
 function players(compact=false){
-  return '<div class="players '+(compact?'players-compact':'')+'">'+state.players.map(p=>{
+  return '<div class="players '+(compact?'players-compact':'')+'" style="--player-columns:'+state.players.length+'">'+state.players.map(p=>{
     const active=state.active===p.id&&state.phase!=='won';
     return '<div class="player '+(active?'active':'')+'" style="'+colorStyle(p.color)+'">'+
-      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.local&&p.id?'bot':'flag',compact?17:19)+'</span>'+
-      '<span class="player-meta"><strong>'+escape(p.name)+'</strong><small>'+(state.winner===p.id?'Winner':p.id===seat?(active?'Your turn':'You'):(active?'Taking turn':state.local?'Local player':'AI rival'))+'</small></span>'+
+      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.local&&!state.online&&p.id?'bot':'flag',compact?17:19)+'</span>'+
+      '<span class="player-meta"><strong>'+escape(p.name)+'</strong><small>'+(state.winner===p.id?'Winner':p.id===seat?(active?'Your turn':'You'):(active?'Taking turn':state.online?'Online player':state.local?'Local player':'AI rival'))+'</small></span>'+
       '<span class="player-score">'+score(state,p.id)+' <small>VP</small></span></div>';
   }).join('')+'</div>';
 }
@@ -3397,6 +3552,7 @@ function refresh({rolled=false,turnChanged=false}={}){
     (ready?icon('bell',13):dot())+escape(phase)+'</span>';
   const sites=legalSites();
   renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
+  if(state.online)updateRoomConnection();
   if(!ready)$('#turn-announcement').textContent='';
   if(panel==='discard'&&!state.discards[seat])closePanel();
   if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
@@ -3405,14 +3561,22 @@ function refresh({rolled=false,turnChanged=false}={}){
   scheduleBot();
 }
 
-function act(actor,action,{quiet=false}={}){
-  const before=state, previousSeat=seat;
-  const result=apply(before,actor,action);
+function act(actor,action,{quiet=false,onSuccess}={}){
+  if(state.online){changeRoom('move',action,onSuccess);return;}
+  const result=apply(state,actor,action);
   if(!result.ok){
     if(!quiet)notice(result.error);
     return false;
   }
+  presentAction(actor,action,result);
+  onSuccess?.();
+  return true;
+}
+
+function presentAction(actor,action,result){
+  const before=state, previousSeat=seat;
   state=result.state;
+  if(state.online&&state.active!==before.active&&actor!==seat){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
   if(actor===seat&&!['offer','reject','cancel','counter'].includes(action.type)){mode=null;selected=null;charterId=null;}
   const cue={startSettlement:'settlement',startRoad:'road',road:'road',settlement:'settlement',city:'city',roll:'roll',
     bandit:result.theft?'theft':'claim',discard:'card',buyCard:'card',
@@ -3449,10 +3613,12 @@ function act(actor,action,{quiet=false}={}){
   const flightDuration=animate&&visibleHand&&!dialog.open?flights.launch(state.board,harvests,rolled?105:theft?165:230):0;
   let drawDuration=0;
   if(actor===seat&&action.type==='buyCard'&&visibleHand){
-    const kind=before.development.deck[0];
+    const kind=result.drawn??before.development.deck?.[0];
     const announce=()=>notice('Drew '+CARDS[kind].name+(kind==='victory'?' · +1 VP':' · Play from your hand next turn'));
-    if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(kind,announce);
-    else announce();
+    if(kind){
+      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(kind,announce);
+      else announce();
+    }
   }
   if(visibleHand&&rolled&&harvests.length&&!animate)sound('harvest',.55);
   if(animate&&state.local&&action.type==='startRoad'&&!visibleHand){
@@ -3489,7 +3655,7 @@ function act(actor,action,{quiet=false}={}){
 
 function scheduleBot(){
   clearTimeout(timer);
-  if(screen!=='game'||!state||state.local||state.phase==='won')return;
+  if(screen!=='game'||!state||state.local||state.online||state.phase==='won')return;
   const response=state.offers.find(o=>o.status==='open'&&o.to!==0);
   const waiting=state.offers.find(o=>o.status==='open'&&o.to===0&&state.active!==0);
   if(state.phase==='discard'){
@@ -3774,15 +3940,16 @@ function results(){
   const duration=elapsed>=3600?
     Math.floor(elapsed/3600)+'h '+Math.floor((elapsed%3600)/60)+'m':Math.floor(elapsed/60)+'m '+elapsed%60+'s';
   return '<div class="victory"><span class="victory-medal">'+icon('trophy',34)+'</span><h3>'+
-    (!state.local&&state.winner===0?'Victory is yours':escape(participant(state,state.winner))+' wins')+'</h3><p>'+
+    (!state.local&&state.winner===seat?'Victory is yours':escape(participant(state,state.winner))+' wins')+'</h3><p>'+
     escape(MAPS[state.settings.map].name)+' · '+state.turn+' turns · '+duration+'</p></div>'+
     '<div class="results-wrap"><table class="results"><thead><tr><th scope="col">Player</th><th scope="col">VP</th>'+
     '<th scope="col">Collected</th><th scope="col">Built</th><th scope="col">Trades</th></tr></thead><tbody>'+
     ordered.map(p=>'<tr><th scope="row"><i style="'+colorStyle(p.color)+'"></i>'+escape(p.name)+'</th><td>'+score(state,p.id)+'</td><td>'+
       p.stats.collected+'</td><td title="'+p.stats.roads+' roads · '+p.stats.settlements+' settlements · '+p.stats.cities+' cities">'+
       (p.stats.roads+p.stats.settlements+p.stats.cities)+'</td><td>'+p.stats.trades+'</td></tr>').join('')+'</tbody></table></div>'+
-    '<div class="dialog-actions">'+btn('Choose a map','choose-map',{className:'button secondary',icon:'back'})+
-    btn('Rematch','rematch',{className:'button primary',icon:'play'})+'</div>';
+    '<div class="dialog-actions">'+(state.online?btn('Close room','online-finish',{className:'button primary',icon:'back'}):
+    btn('Choose a map','choose-map',{className:'button secondary',icon:'back'})+
+    btn('Rematch','rematch',{className:'button primary',icon:'play'}))+'</div>';
 }
 
 function renderPanel(){
@@ -3843,7 +4010,36 @@ dialog.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePanel();
 });
 
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='online-room-form'){
+    e.preventDefault();
+    if(roomBusy||roomSession||!roomServer)return;
+    const data=new FormData(e.target);
+    const name=String(data.get('name')??'').trim();
+    const code=String(data.get('code')??'').trim().toUpperCase();
+    const joining=e.submitter?.value!=='create';
+    if(!name||joining&&!/^[2-9A-HJ-NP-Z]{6}$/.test(code)){
+      const nameValid=!!name;
+      notice(nameValid?'Enter the six-character room code.':'Enter your name.');
+      e.target.elements[nameValid?'code':'name'].focus();return;
+    }
+    roomBusy=true;roomError='';
+    for(const control of e.target.querySelectorAll('button'))control.disabled=true;
+    try{
+      const result=await roomRequest(joining?'/'+code+'/join':'',{name,map:settings.map});
+      rememberRoom(result.code,result.token);
+      roomWaiting=screen==='home'&&tab==='multi';
+      if(roomWaiting)updateRoom(result);
+    }catch(error){roomError=error.message;}
+    finally{
+      roomBusy=false;refreshRoomPanel();queueRoomPoll();
+      if(!roomSession&&$('#online-room-form')){
+        $('#online-room-form').elements.name.value=name;
+        $('#online-room-form').elements.code.value=code;
+      }
+    }
+    return;
+  }
   if(e.target.id!=='settings-form')return;
   e.preventDefault();
   const data=new FormData(e.target);
@@ -3880,8 +4076,21 @@ document.addEventListener('click',e=>{
   const action=button.dataset.action;
   if(handoffTimer&&!['home','leave-match'].includes(action))return;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
+  if(action==='online-reconnect'){
+    roomWaiting=true;roomView=null;roomError='';refreshRoomPanel();queueRoomPoll(0);return;
+  }
+  if(action==='online-start'){changeRoom('start');return;}
+  if(action==='online-leave'){changeRoom('leave');return;}
+  if(action==='online-finish'){changeRoom('leave',undefined,()=>{closePanel();showTab('multi');});return;}
+  if(action==='online-copy'){
+    const code=roomSession.code;
+    const copy=nativeStorage?.copyRoomCode?nativeStorage.copyRoomCode(code):navigator.clipboard?.writeText(code);
+    if(copy)copy.then(()=>notice('Room code copied.'),()=>notice('Room code '+code));
+    else notice('Room code '+code);
+    return;
+  }
   if(['home','choose-map','leave-match'].includes(action)){
-    const next=action==='choose-map'?(state?.local?'multi':'solo'):'home';
+    const next=state?.online?'multi':action==='choose-map'?(state?.local?'multi':'solo'):'home';
     closePanel();showTab(next);return;
   }
   const nextTab=tabs.find(([key])=>action==='tab-'+key);
@@ -3983,16 +4192,14 @@ document.addEventListener('click',e=>{
     }else if(action.startsWith('dev-remove-'))cardResources.splice(Number(action.slice(11)),1);
     else{
       const order=card.kind==='monopoly'?{resource:cardResources[0]}:{resources:cardResources};
-      if(act(seat,{type:'playCard',id:card.id,...order})){cardChoice=null;cardResources=[];closePanel();}
+      act(seat,{type:'playCard',id:card.id,...order},{onSuccess:()=>{cardChoice=null;cardResources=[];if(panel==='cards')closePanel();}});
       return;
     }
     renderPanel();return;
   }
   if(action==='exchange'){
-    if(marketGive&&marketWant&&marketAmount===exchangeTerms(state,marketGive,seat).rate&&
-      act(seat,{type:'market',give:marketGive,want:marketWant})){
-      marketGive=null;marketWant=null;marketAmount=0;renderPanel();
-    }
+    if(marketGive&&marketWant&&marketAmount===exchangeTerms(state,marketGive,seat).rate)
+      act(seat,{type:'market',give:marketGive,want:marketWant},{onSuccess:()=>{marketGive=null;marketWant=null;marketAmount=0;if(panel==='trade')renderPanel();}});
     return;
   }
   if(action.startsWith('trade-add-')||action.startsWith('trade-remove-')){
@@ -4007,7 +4214,7 @@ document.addEventListener('click',e=>{
   if(action==='send-offer'){
     const order=counterId!==null?{type:'counter',id:counterId,give:tradeGive,want:tradeWant}:
       {type:'offer',to:tradeTarget,give:tradeGive,want:tradeWant};
-    if(act(seat,order)){counterId=null;tradeGive=empty();tradeWant=empty();if(panel==='trade')renderPanel();}
+    act(seat,order,{onSuccess:()=>{counterId=null;tradeGive=empty();tradeWant=empty();if(panel==='trade')renderPanel();}});
     return;
   }
   if(action==='discard-counter'){counterId=null;tradeGive=empty();tradeWant=empty();renderPanel();return;}
