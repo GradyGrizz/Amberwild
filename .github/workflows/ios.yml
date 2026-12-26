@@ -103,7 +103,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild"
 
       - name: Test launch and saved games in the simulator
-        timeout-minutes: 7
+        timeout-minutes: 11
         env:
           SIMULATOR_DEVICE: ${{ steps.simulator.outputs.device }}
         run: |

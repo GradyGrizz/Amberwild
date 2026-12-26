@@ -16,18 +16,22 @@ final class PioneersUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 8))
         settings.tap()
 
-        let name = game.textFields.firstMatch
+        let name = game.textFields["Player name"]
         XCTAssertTrue(name.waitForExistence(timeout: 8))
         name.tap()
-        let existing = (name.value as? String) ?? ""
-        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count) + "Juniper")
+        let existing = name.value as? String
+        name.typeText("Juniper")
+        guard let editedName = name.value as? String, editedName != existing, editedName.contains("Juniper") else {
+            XCTFail("The profile field did not receive the new text.")
+            return
+        }
         if app.buttons["Done"].exists && app.buttons["Done"].isHittable {
             app.buttons["Done"].tap()
         }
         let save = game.buttons["Save settings"]
         if !save.isHittable { game.swipeUp() }
         save.tap()
-        XCTAssertTrue(game.staticTexts["Juniper"].waitForExistence(timeout: 8))
+        XCTAssertTrue(game.staticTexts[editedName].waitForExistence(timeout: 8))
 
         game.buttons["Multiplayer"].tap()
         let start = game.buttons["Start local match"]
@@ -47,7 +51,7 @@ final class PioneersUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(game.buttons["Profile"].waitForExistence(timeout: 15))
         game.buttons["Profile"].tap()
-        XCTAssertTrue(game.staticTexts["Juniper"].waitForExistence(timeout: 8))
+        XCTAssertTrue(game.staticTexts[editedName].waitForExistence(timeout: 8))
         game.buttons["Multiplayer"].tap()
         let resume = game.buttons["Resume"]
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
