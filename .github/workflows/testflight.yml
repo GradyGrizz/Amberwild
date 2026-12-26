@@ -1,0 +1,70 @@
+name: TestFlight
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/testflight.yml'
+      - 'ios/scripts/testflight.sh'
+  workflow_dispatch:
+    inputs:
+      release_action:
+        description: Choose whether to verify the archive or upload it to Apple.
+        required: true
+        default: verify
+        type: choice
+        options:
+          - verify
+          - upload
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build or upload iOS
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Select an App Store Connect supported Xcode
+        run: |
+          xcode_path="$(python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          installs = []
+          for app in Path('/Applications').glob('Xcode_*.app'):
+              match = re.fullmatch(r'Xcode_(\d+(?:\.\d+)*)', app.stem)
+              if match and (app / 'Contents/Developer').is_dir():
+                  installs.append((tuple(map(int, match[1].split('.'))), app))
+          if not installs or max(installs)[0][0] < 26:
+              raise SystemExit("Xcode 26 or later is needed to upload this build.")
+          print(max(installs)[1] / 'Contents/Developer')
+          PY
+          )"
+          sudo xcode-select --switch "$xcode_path"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Verify an unsigned archive
+        if: github.event_name != 'workflow_dispatch' || inputs.release_action == 'verify'
+        env:
+          PIONEERS_ROOM_HOST: ${{ vars.PIONEERS_ROOM_HOST }}
+        run: bash ios/scripts/testflight.sh verify
+
+      - name: Sign and upload to App Store Connect
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'upload'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          PIONEERS_ROOM_HOST: ${{ vars.PIONEERS_ROOM_HOST }}
+        run: bash ios/scripts/testflight.sh upload
