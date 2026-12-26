@@ -835,3 +835,57 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   .game-mode .hand .stock .resource-art {--art-size: 28px}
   .game-mode .development-hand {width: 49px}
 }
+
+.online-room {
+  margin-top: 14px;
+  padding: 15px;
+  display: grid;
+  gap: 9px;
+  color: var(--app-ink);
+  background: var(--app-surface);
+  border: 1px solid var(--app-line);
+  border-radius: 14px;
+}
+.online-room h2 {font: 700 21px/1.15 var(--serif)}
+.online-room p,.online-room small {color: var(--app-muted); line-height: 1.35}
+.online-room .room-error {color: #8a3d35}
+.online-room form {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.online-room label {display: grid; min-width: 0; gap: 4px; font-weight: 650}
+.online-room input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid var(--app-line);
+  border-radius: 7px;
+  background: #f4f7ef;
+  color: var(--app-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.online-room input[name="code"] {text-transform: uppercase; letter-spacing: .12em}
+.online-room .room-buttons,.online-room form > small {grid-column: 1 / -1}
+.room-invite,.room-buttons {display: flex; align-items: center; gap: 7px; flex-wrap: wrap}
+.room-invite {justify-content: space-between}
+.room-invite > div {display: grid; gap: 1px}
+.room-code {font: 800 23px/1.2 ui-monospace,monospace; letter-spacing: .14em; user-select: all}
+.room-players {list-style: none; padding: 0; display: grid; gap: 4px}
+.room-players li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+  background: #eef3e8;
+  border-radius: 6px;
+}
+.room-players small {flex: none}
+.game-mode .room-status {color: var(--table-accent); font-size: 10px; font-weight: 760; white-space: nowrap}
+@media (max-width: 360px) {
+  .online-room {padding: 10px}
+  .online-room label {font-size: 13px}
+}

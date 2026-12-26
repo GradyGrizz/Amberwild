@@ -12,9 +12,11 @@ Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packag
 
 TestFlight is included with Apple Developer Program membership. Create the app in App Store Connect using the bundle ID from Xcode. In a current Xcode version accepted by App Store Connect, select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. After Apple processes the upload, add the build to a TestFlight testing group. External testing may require Beta App Review. Increment the Xcode build number for subsequent uploads.
 
-GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. There is no separate server to run for the current game.
+GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. Solo and pass-and-play run without a room server.
 
-The iOS app saves your profile, preferences, solo match, local multiplayer match, and match history in its Application Support folder. Updates with the same app identity retain that data. An iOS install starts with its own profile and save files. Safari and Home Screen saves are separate. Online matches between phones or cross-device save sync would require a separate service.
+The iOS app saves your profile, preferences, solo match, pass-and-play match, and match history in its Application Support folder. Updates with the same app identity retain that data. Safari and Home Screen saves are separate. Online rooms keep their state on a separate server and save a room credential on each device so players can reconnect.
+
+To enable online rooms in a TestFlight build, [deploy the room server](../multiplayer/README.md) and set `PIONEERS_ROOM_HOST` in `Pioneers/Pioneers.xcconfig` to its HTTPS hostname. The archive includes a privacy manifest for the display name shared with other players in a room.
 
 - [Apple’s TestFlight guide](https://developer.apple.com/testflight/)
 - [Apple’s App Store Connect upload guide](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds)

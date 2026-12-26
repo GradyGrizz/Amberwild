@@ -28,6 +28,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
             config.websiteDataStore = .nonPersistent()
             config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "pioneersSave")
             config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "pioneersAudio")
+            config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: "pioneersCopyRoomCode")
             config.userContentController.addUserScript(
                 WKUserScript(source: try bridge.bootstrapScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true)
             )

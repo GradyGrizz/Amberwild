@@ -1,0 +1,156 @@
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import './build.mjs';
+
+const {engine, boards, rules} = await import('./generated/engine.mjs');
+
+async function server(database) {
+  const child = spawn(process.execPath, ['multiplayer/serve.mjs'], {
+    env: {...process.env, PORT:'0', PIONEERS_DB:database}, stdio:['ignore','pipe','pipe']
+  });
+  let error = '';
+  child.stderr.setEncoding('utf8').on('data', data => {error += data;});
+  const port = await new Promise((resolve,reject) => {
+    child.once('error',reject);
+    child.once('exit',() => reject(new Error('Room server exited: '+error)));
+    child.stdout.setEncoding('utf8').on('data', data => {
+      const match = data.match(/port (\d+)/);
+      if (match) resolve(match[1]);
+    });
+  });
+  return {
+    async stop(){child.kill();await once(child,'exit');},
+    async request(path, {token,body,origin}={}) {
+      const response = await fetch('http://127.0.0.1:'+port+'/api/v1'+path, {
+        method:body===undefined?'GET':'POST',
+        headers:{...(token?{Authorization:'Bearer '+token}:{}),...(origin?{Origin:origin}:{}),
+          ...(body===undefined?{}:{'Content-Type':'application/json'})},
+        body:body===undefined?undefined:JSON.stringify(body)
+      });
+      return {status:response.status,data:await response.json(),headers:response.headers};
+    }
+  };
+}
+
+test('Three devices can start, play, and reconnect to a private room across a server restart', {timeout: 25_000}, async () => {
+  const folder = await mkdtemp(join(tmpdir(),'pioneers-rooms-'));
+  let api;
+  try {
+    const file = join(folder,'rooms.sqlite');
+    api = await server(file);
+    assert.equal((await api.request('/health')).status,200);
+    const created = await api.request('/rooms',{body:{map:'hearth',name:'Host'},origin:'null'});
+    assert.equal(created.status,201);
+    assert.equal(created.headers.get('Access-Control-Allow-Origin'),'null');
+    const {code,token} = created.data;
+    assert.match(code,/^[2-9A-HJ-NP-Z]{6}$/);
+    const path='/rooms/'+code;
+    assert.equal((await api.request(path)).status,401);
+    assert.equal((await api.request(path+'/start',{token,body:{revision:1}})).status,409);
+    const joinRoom = name => api.request(path+'/join',{body:{name}});
+    const entries = [created.data,...(await Promise.all([joinRoom('Dad'),joinRoom('Brother')])).map(result => {
+      assert.equal(result.status,200);
+      assert(result.data.token);
+      return result.data;
+    })];
+    const tokens = new Map(entries.map(entry => [entry.seat,entry.token]));
+    const read = async seat => {
+      const result = await api.request(path,{token:tokens.get(seat)});
+      assert.equal(result.status,200);
+      return result.data;
+    };
+    const start = seat => read(seat).then(data => api.request(path+'/start',{token:tokens.get(seat),body:{revision:data.revision}}));
+    assert.equal((await start(1)).status,403);
+    const began = await start(0);
+    assert.equal(began.status,200);
+    assert.equal(began.data.game.players.length,3);
+    assert.equal((await joinRoom('Late arrival')).status,409);
+
+    const move = (seat,revision,action) => api.request(path+'/move',{token:tokens.get(seat),body:{revision,action}});
+    let snapshot = began.data;
+    const opening = [];
+    for(let i=0;i<12;i++){
+      const game=snapshot.game, actor=game.active;
+      const type=game.phase==='setup-settlement'?'startSettlement':'startRoad';
+      const board=boards.makeBoard(game.settings.map,game.settings.seed);
+      const locations=engine.locations({...game,board},actor,type);
+      const variety=at=>new Set(board.vertices[at].tiles.map(tile=>board.tiles[tile].resource)).size;
+      const at=type==='startSettlement'?locations.sort((a,b)=>variety(b)-variety(a))[0]:locations[0];
+      assert(Number.isInteger(at));
+      if(type==='startSettlement')opening.push(actor);
+      if(i===0){
+        const denied=await move((actor+1)%3,snapshot.revision,{type,at});
+        assert.equal(denied.status,422);
+        const races=await Promise.all([move(actor,snapshot.revision,{type,at}),move(actor,snapshot.revision,{type,at})]);
+        assert.deepEqual(races.map(result=>result.status).sort(),[200,409]);
+        snapshot=races.find(result=>result.status===200).data;
+      }else{
+        const result=await move(actor,snapshot.revision,{type,at});
+        assert.equal(result.status,200);
+        snapshot=result.data;
+      }
+    }
+
+    assert.deepEqual(opening.slice(3),opening.slice(0,3).reverse());
+    assert.equal(snapshot.game.phase,'roll');
+    assert.equal(snapshot.game.active,opening[0]);
+    for (let seat=0;seat<3;seat++){
+      const view=await read(seat);
+      assert.equal(view.game.rng,undefined);
+      assert.equal(view.game.produced,undefined);
+      assert.equal(view.game.development.deck,undefined);
+      assert(rules.sum(view.game.players[seat].stock)>0);
+      assert(view.game.players.every(player=>player.id===seat||rules.sum(player.stock)===0&&player.cards.length===0&&player.visibleCount>0));
+      assert(view.game.journal.every(event=>!event.text.includes('received')));
+    }
+
+    const actor=snapshot.game.active;
+    let rolled=await move(actor,snapshot.revision,{type:'roll'});
+    assert.equal(rolled.status,200);
+    if(rolled.data.game.phase==='bandit'){
+      const game={...rolled.data.game,board:boards.makeBoard(rolled.data.game.settings.map,rolled.data.game.settings.seed)};
+      const at=engine.banditSites(game).find(tile=>engine.banditVictims(game,actor,tile).length===0);
+      assert(Number.isInteger(at));
+      rolled=await move(actor,rolled.data.revision,{type:'bandit',at});
+      assert.equal(rolled.status,200);
+    }
+    assert.equal(rolled.data.game.phase,'actions');
+    const rival=(actor+1)%3, observer=(actor+2)%3;
+    const rivalView=await read(rival);
+    const myStock=rolled.data.game.players[actor].stock;
+    const theirStock=rivalView.game.players[rival].stock;
+    const exchange=rules.RES.flatMap(give=>rules.RES.map(want=>({give,want})))
+      .find(({give,want})=>give!==want&&myStock[give]>0&&theirStock[want]>0);
+    assert(exchange,'the opening fixture should have different resources to trade');
+    const offered=await move(actor,rolled.data.revision,{type:'offer',to:rival,
+      give:rules.bag({[exchange.give]:1}),want:rules.bag({[exchange.want]:1})});
+    assert.equal(offered.status,200);
+    assert.equal((await read(observer)).game.offers.length,0);
+    const incoming=await read(rival);
+    assert.equal(incoming.game.offers.length,1);
+    const accepted=await move(rival,incoming.revision,{type:'accept',id:incoming.game.offers[0].id});
+    assert.equal(accepted.status,200);
+    assert.equal(accepted.data.game.players[rival].stock[exchange.give],theirStock[exchange.give]+1);
+    assert.equal((await read(actor)).game.players[actor].stock[exchange.want],myStock[exchange.want]+1);
+
+    const ended=await move(actor,accepted.data.revision,{type:'end'});
+    assert.equal(ended.status,200);
+    assert.equal(ended.data.game.active,(actor+1)%3);
+    await api.stop();
+    api=await server(file);
+    const restored=await read((actor+1)%3);
+    assert.equal(restored.revision,ended.data.revision);
+    assert.equal(restored.game.turn,2);
+    assert.equal(restored.game.active,(actor+1)%3);
+    assert.deepEqual((await api.request(path+'?after='+restored.revision,{token:tokens.get(0)})).data,
+      {revision:restored.revision,unchanged:true});
+  } finally {
+    if (api) await api.stop();
+    await rm(folder,{recursive:true,force:true});
+  }
+});

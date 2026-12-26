@@ -1,10 +1,12 @@
 import AVFoundation
 import Foundation
+import UIKit
 import WebKit
 
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     private static let saveKeys: Set<String> = [
-        "pioneers.preferences.v1", "pioneers.match.v1", "pioneers.local-match.v1", "pioneers.history.v1"
+        "pioneers.preferences.v1", "pioneers.match.v1", "pioneers.local-match.v1", "pioneers.history.v1",
+        "pioneers.online-room.v1"
     ]
     private static let sounds: Set<String> = [
         "bandit", "card", "dice-1", "dice-2", "harvest", "piece-1", "piece-2",
@@ -40,7 +42,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         let source = try String(contentsOf: script, encoding: .utf8)
         let snapshot = try JSONEncoder().encode(values).base64EncodedString()
-        return "(\(source))('\(snapshot)');"
+        let roomHost = Bundle.main.object(forInfoDictionaryKey: "PioneersRoomHost") as? String ?? ""
+        let host = Data(roomHost.utf8).base64EncodedString()
+        return "(\(source))('\(snapshot)', '\(host)');"
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
@@ -73,6 +77,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
                let volume = payload["volume"] as? Double, volume.isFinite {
                 play(name, volume: Float(min(1, max(0, volume))))
             }
+            replyHandler(true, nil)
+        case "pioneersCopyRoomCode":
+            guard let code = payload["code"] as? String, code.range(of: "^[2-9A-HJ-NP-Z]{6}$", options: .regularExpression) != nil else {
+                replyHandler(nil, "Invalid room code.")
+                return
+            }
+            UIPasteboard.general.string = code
             replyHandler(true, nil)
         default:
             replyHandler(nil, "Unrecognized game message.")
