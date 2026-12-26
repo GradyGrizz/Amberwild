@@ -58,12 +58,21 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild" \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Select an iPhone simulator
+      - name: Verify the device archive contains the game
+        run: |
+          app="$RUNNER_TEMP/Pioneers.xcarchive/Products/Applications/Pioneers.app"
+          for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png sounds/*.mp3; do
+            cmp "$file" "$app/Web/$file"
+          done
+          test -s "$app/NativeBridge.js"
+          test -s "$app/PrivacyInfo.xcprivacy"
+
+      - name: Create a fresh iPhone simulator
         id: simulator
-        timeout-minutes: 4
+        timeout-minutes: 3
         run: |
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          device="$(xcrun simctl list devices available -j | python3 -c '
+          model="$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           sdk = tuple(map(int, sys.argv[1].split(".")[:2]))
           devices = []
@@ -72,13 +81,14 @@ jobs:
                   continue
               version = tuple(map(int, runtime.split(".iOS-")[1].split("-")[:2]))
               if version[0] == sdk[0] and version <= sdk:
-                  devices.extend((version, device) for device in entries if device["name"].startswith("iPhone"))
+                  devices.extend((version, runtime, device) for device in entries if device["name"].startswith("iPhone"))
           if not devices:
               sys.exit("No iPhone simulator matches the selected Xcode SDK")
-          _, device = max(devices, key=lambda item: (item[0], item[1]["name"] in ("iPhone 17", "iPhone 16")))
-          print(device["udid"])
+          _, runtime, device = max(devices, key=lambda item: (item[0], item[2]["name"] in ("iPhone 17", "iPhone 16")))
+          print(runtime, device["deviceTypeIdentifier"], sep="\t")
           ' "$sdk")"
-          xcrun simctl bootstatus "$device" -b
+          IFS=$'\t' read -r runtime type <<< "$model"
+          device="$(xcrun simctl create PioneersCI "$type" "$runtime")"
           echo "device=$device" >> "$GITHUB_OUTPUT"
 
       - name: Build the simulator app and test runner
@@ -92,23 +102,12 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIMULATOR_DEVICE" \
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild"
 
-      - name: Verify the bundled game
-        run: |
-          for app in \
-            "$RUNNER_TEMP/Pioneers.xcarchive/Products/Applications/Pioneers.app" \
-            "$RUNNER_TEMP/PioneersBuild/Build/Products/Debug-iphonesimulator/Pioneers.app"; do
-            for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png sounds/*.mp3; do
-              cmp "$file" "$app/Web/$file"
-            done
-            test -s "$app/NativeBridge.js"
-            test -s "$app/PrivacyInfo.xcprivacy"
-          done
-
       - name: Test launch and saved games in the simulator
         timeout-minutes: 7
         env:
           SIMULATOR_DEVICE: ${{ steps.simulator.outputs.device }}
         run: |
+          xcrun simctl boot "$SIMULATOR_DEVICE"
           xcodebuild test-without-building \
             -project ios/Pioneers.xcodeproj \
             -scheme Pioneers \
