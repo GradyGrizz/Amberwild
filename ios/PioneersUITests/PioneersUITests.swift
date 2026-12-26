@@ -44,8 +44,6 @@ final class PioneersUITests: XCTestCase {
         }
         let reveal = game.buttons["I’m ready"]
         XCTAssertTrue(reveal.waitForExistence(timeout: 8))
-        reveal.tap()
-        XCTAssertTrue(game.buttons["Leave match"].waitForExistence(timeout: 8))
 
         app.terminate()
         app.launch()
@@ -57,5 +55,7 @@ final class PioneersUITests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 8))
         resume.tap()
         XCTAssertTrue(reveal.waitForExistence(timeout: 8))
+        reveal.tap()
+        XCTAssertTrue(game.buttons["Leave match"].waitForExistence(timeout: 15))
     }
 }

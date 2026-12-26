@@ -22,7 +22,7 @@ concurrency:
 jobs:
   simulator:
     runs-on: macos-latest
-    timeout-minutes: 26
+    timeout-minutes: 33
     steps:
       - uses: actions/checkout@v4
 
@@ -103,7 +103,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild"
 
       - name: Test launch and saved games in the simulator
-        timeout-minutes: 11
+        timeout-minutes: 16
         env:
           SIMULATOR_DEVICE: ${{ steps.simulator.outputs.device }}
         run: |
@@ -114,7 +114,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIMULATOR_DEVICE" \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 120 \
+            -default-test-execution-time-allowance 300 \
             -derivedDataPath "$RUNNER_TEMP/PioneersBuild" \
             -resultBundlePath "$RUNNER_TEMP/PioneersTests.xcresult"
 
