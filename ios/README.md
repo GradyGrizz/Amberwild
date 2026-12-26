@@ -18,7 +18,7 @@ Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packag
 
    | Name | Value |
    | --- | --- |
-   | `APPLE_TEAM_ID` | The ten-character Team ID in your Apple Developer membership details. |
+   | `APPLE_TEAM_ID` | The Team ID copied exactly from your Apple Developer membership details. |
    | `ASC_KEY_ID` | The Key ID for the team API key you generated. |
    | `ASC_ISSUER_ID` | The Issuer ID shown on the Team Keys page. |
    | `ASC_PRIVATE_KEY` | The complete text of the `.p8` file, including both `BEGIN PRIVATE KEY` and `END PRIVATE KEY` lines. |
