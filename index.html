@@ -3200,7 +3200,7 @@ function updatePreview(){
 }
 
 const tileLabel=type=>type==='random'?'Random':type==='hidden'?'Hidden':label(type);
-const BUILDER_UNIT=38, BUILDER_X=550, BUILDER_Y=490;
+const BUILDER_UNIT=38, BUILDER_X=590, BUILDER_Y=520;
 const editorPosition=(x,y)=>'style="--x:'+(BUILDER_X+x*BUILDER_UNIT).toFixed(1)+'px;--y:'+(BUILDER_Y+y*BUILDER_UNIT).toFixed(1)+'px"';
 const editorArt=type=>RES.includes(type)?resourceArt(type):icon(type==='random'?'shuffle':type==='hidden'?'shield':type==='erase'?'close':'market',19);
 
@@ -3216,7 +3216,8 @@ function builderPage(){
     '<p id="builder-guide" class="custom-note"></p></section>'+
     '<section class="builder-field" aria-label="Map canvas"><div class="builder-board-bar"><strong id="builder-count"></strong><div>'+
     iconButton('center','builder-center','Center map')+iconButton('back','builder-undo','Undo map edit')+'</div></div>'+
-    '<div class="builder-scroller" id="builder-scroller"><div class="builder-stage" id="builder-stage"></div></div></section></div>'+
+    '<div class="builder-scroller" id="builder-scroller"><div class="builder-stage" id="builder-stage" style="--stage-width:'+
+    BUILDER_X*2+'px;--stage-height:'+BUILDER_Y*2+'px"></div></div></section></div>'+
     btn('19 random tiles','builder-starter',{className:'button secondary',icon:'shuffle'})+
     '</div>';
 }
