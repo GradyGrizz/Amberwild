@@ -30,7 +30,7 @@ For an online beta, set the [Cloudflare account variable and API token](../multi
 
 ### Upload from Xcode on a Mac
 
-In a current version of Xcode accepted by App Store Connect, select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. Increment the build number for subsequent uploads.
+Use Xcode 27 or later with the iOS 27 SDK or later. Select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. Increment the build number for subsequent uploads.
 
 GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. Solo and pass-and-play run without a room server.
 

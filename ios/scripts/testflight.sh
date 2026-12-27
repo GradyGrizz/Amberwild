@@ -9,6 +9,13 @@ fi
 
 cd "$(dirname "$0")/../.."
 
+sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+sdk_major=${sdk_version%%.*}
+if [[ ! "$sdk_major" =~ ^[0-9]+$ ]] || (( sdk_major < 27 )); then
+  echo "Select Xcode 27 or later. The iPhoneOS SDK is $sdk_version, but this release requires iOS SDK 27 or later." >&2
+  exit 2
+fi
+
 if [[ "$action" == upload ]]; then
   if [[ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch || "${GITHUB_REF:-}" != refs/heads/main ]]; then
     echo "Start an upload manually from the main branch in GitHub Actions." >&2
@@ -70,12 +77,17 @@ for asset in index.html app.css evermere.webp pioneers-icon.png resource-sheet.p
 done
 test -s "$app/NativeBridge.js"
 test -s "$app/PrivacyInfo.xcprivacy"
+archive_sdk="$(/usr/libexec/PlistBuddy -c 'Print DTSDKName' "$app/Info.plist")"
+if [[ "$archive_sdk" != "iphoneos$sdk_version" ]]; then
+  echo "Expected archive SDK iphoneos$sdk_version, found $archive_sdk." >&2
+  exit 1
+fi
 build_number_in_archive="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")"
 if [[ "$build_number_in_archive" != "$build_number" ]]; then
   echo "The archived app has an unexpected build number." >&2
   exit 1
 fi
-echo "Verified iPhone and iPad archive for build $build_number."
+echo "Verified iPhone and iPad archive for build $build_number with iOS SDK $sdk_version."
 if [[ -n "$room_host" ]]; then
   archive_room_host="$(/usr/libexec/PlistBuddy -c 'Print PioneersRoomHost' "$app/Info.plist")"
   if [[ "$archive_room_host" != "$room_host" ]]; then
