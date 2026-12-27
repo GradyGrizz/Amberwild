@@ -9,6 +9,20 @@ import './build.mjs';
 
 const {engine, boards, rules} = await import('./generated/engine.mjs');
 
+function client(origin) {
+  return {
+    async request(path, {token,body,origin: requestOrigin}={}) {
+      const response = await fetch(origin+'/api/v1'+path, {
+        method:body===undefined?'GET':'POST',
+        headers:{...(token?{Authorization:'Bearer '+token}:{}),...(requestOrigin?{Origin:requestOrigin}:{}),
+          ...(body===undefined?{}:{'Content-Type':'application/json'})},
+        body:body===undefined?undefined:JSON.stringify(body)
+      });
+      return {status:response.status,data:await response.json(),headers:response.headers};
+    }
+  };
+}
+
 async function server(database) {
   const child = spawn(process.execPath, ['multiplayer/serve.mjs'], {
     env: {...process.env, PORT:'0', PIONEERS_DB:database}, stdio:['ignore','pipe','pipe']
@@ -24,25 +38,20 @@ async function server(database) {
     });
   });
   return {
-    async stop(){child.kill();await once(child,'exit');},
-    async request(path, {token,body,origin}={}) {
-      const response = await fetch('http://127.0.0.1:'+port+'/api/v1'+path, {
-        method:body===undefined?'GET':'POST',
-        headers:{...(token?{Authorization:'Bearer '+token}:{}),...(origin?{Origin:origin}:{}),
-          ...(body===undefined?{}:{'Content-Type':'application/json'})},
-        body:body===undefined?undefined:JSON.stringify(body)
-      });
-      return {status:response.status,data:await response.json(),headers:response.headers};
-    }
+    ...client('http://127.0.0.1:'+port),
+    async stop(){child.kill();await once(child,'exit');}
   };
 }
 
-test('Three devices can start, play, and reconnect to a private room across a server restart', {timeout: 25_000}, async () => {
-  const folder = await mkdtemp(join(tmpdir(),'pioneers-rooms-'));
+const live = process.env.PIONEERS_ROOM_TEST_URL ? new URL(process.env.PIONEERS_ROOM_TEST_URL) : null;
+test(live ? 'Three players can play and reconnect on the hosted room server' :
+  'Three devices can start, play, and reconnect to a private room across a server restart', {timeout: live ? 90_000 : 25_000}, async () => {
+  if (live) assert.equal(live.protocol,'https:');
+  const folder = live ? null : await mkdtemp(join(tmpdir(),'pioneers-rooms-'));
   let api;
   try {
-    const file = join(folder,'rooms.sqlite');
-    api = await server(file);
+    const file = folder ? join(folder,'rooms.sqlite') : null;
+    api = live ? client(live.origin) : await server(file);
     assert.equal((await api.request('/health')).status,200);
     const created = await api.request('/rooms',{body:{map:'hearth',name:'Host'},origin:'null'});
     assert.equal(created.status,201);
@@ -141,8 +150,10 @@ test('Three devices can start, play, and reconnect to a private room across a se
     const ended=await move(actor,accepted.data.revision,{type:'end'});
     assert.equal(ended.status,200);
     assert.equal(ended.data.game.active,(actor+1)%3);
-    await api.stop();
-    api=await server(file);
+    if (!live) {
+      await api.stop();
+      api=await server(file);
+    }
     const restored=await read((actor+1)%3);
     assert.equal(restored.revision,ended.data.revision);
     assert.equal(restored.game.turn,2);
@@ -150,7 +161,7 @@ test('Three devices can start, play, and reconnect to a private room across a se
     assert.deepEqual((await api.request(path+'?after='+restored.revision,{token:tokens.get(0)})).data,
       {revision:restored.revision,unchanged:true});
   } finally {
-    if (api) await api.stop();
-    await rm(folder,{recursive:true,force:true});
+    if (api?.stop) await api.stop();
+    if (folder) await rm(folder,{recursive:true,force:true});
   }
 });

@@ -17,6 +17,14 @@ Open `http://127.0.0.1:3000` in three separate browser profiles or devices that 
 
 ## Host the room server
 
+### Deploy an online TestFlight build with GitHub Actions
+
+1. Set the `CLOUDFLARE_ACCOUNT_ID` repository variable and the `CLOUDFLARE_API_TOKEN` repository secret. The token needs **Workers Scripts → Edit** and **D1 → Edit** for that account.
+2. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload_online**. The workflow reuses the account’s `workers.dev` subdomain and room database when they exist. It applies the D1 migrations, deploys the Worker, and verifies a live three-player room.
+3. The same workflow packages the verified host into the iOS app and uploads it using the [existing Apple signing setup](../ios/README.md). Add the new build to your TestFlight group after Apple processes it.
+
+### Deploy manually from a terminal
+
 1. Open the `multiplayer` directory in a terminal and run `npx wrangler@4 login` to authorize your Cloudflare account.
 2. Run `npx wrangler@4 d1 create pioneers-rooms`. Add the returned database ID to `wrangler.toml`.
 3. Run `npx wrangler@4 d1 migrations apply pioneers-rooms --remote` and then `npx wrangler@4 deploy`. Check that `/api/v1/health` on the deployed HTTPS URL returns `{"online":true}`.
