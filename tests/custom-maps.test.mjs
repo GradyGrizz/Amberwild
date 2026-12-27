@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {runInNewContext} from 'node:vm';
+
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const modules=runInNewContext(html.slice(html.indexOf('const modules ='),html.indexOf('modules["art.mjs"] ='))+'\nmodules');
+const {MAP_TILE_LIMIT,customGeometry,customMapIssue,mapCells,tileRevealed}=modules['board.ts'];
+const {RES,rollDice}=modules['rules.ts'];
+const {newMatch,apply,locations,botView}=modules['engine.ts'];
+const {encode,decode}=modules['save.ts'];
+const {choose}=modules['ai.ts'];
+
+function layout(type='random'){
+  return {name:'Juniper Reach',cells:Array.from(mapCells('hearth'),([q,r])=>[q,r,type]),ports:[]};
+}
+
+function coastFor(map){
+  const board=customGeometry(map), used=new Set();
+  return Array.from(board.coast).flatMap(id=>{
+    const edge=board.edges[id], tile=board.tiles[edge.tiles[0]];
+    if(used.has(edge.a)||used.has(edge.b))return [];
+    used.add(edge.a);used.add(edge.b);
+    return [[tile.q,tile.r,tile.edges.indexOf(id)]];
+  });
+}
+
+function play(state,action){
+  const actor=state.phase==='discard'?state.discards.findIndex(Boolean):state.active;
+  const result=apply(state,actor,action);
+  assert(result.ok,result.error);
+  return result.state;
+}
+
+test('the builder validates resources, size, connected land and unique coastal docks',()=>{
+  const map=layout('grain');
+  assert.match(customMapIssue(map),/each resource/);
+  map.cells.slice(0,4).forEach((_,i)=>{map.cells[i][2]='random';});
+  assert.equal(customMapIssue(map),'');
+  assert.match(customMapIssue({...map,cells:[...map.cells,[8,0,'random']]}),/Connect/);
+  assert.match(customMapIssue({...map,cells:Array(MAP_TILE_LIMIT+1).fill(map.cells[0])}),/50/);
+  const [a,b,c,d,e]=coastFor(map);
+  assert.match(customMapIssue({...map,ports:[[...a,'any']]}),/2:1/);
+  assert.match(customMapIssue({...map,ports:[[...a,'wood'],[...b,'wood']]}),/per resource/);
+  assert.match(customMapIssue({...map,ports:[a,b,c,d].map(port=>[...port,'any']).concat([[...e,'grain']])}),/three/);
+  assert.match(customMapIssue({...map,ports:[[0,0,0,'wood']]}),/facing water/);
+  assert.match(customMapIssue({...map,ports:[[...a,'wood'],[...a,'any']]}),/junction/);
+  const lake=layout();
+  lake.cells=lake.cells.filter(([q,r])=>q||r);
+  // The west edge of the hex at (1,0) faces the inland tile removed above.
+  lake.ports=[[1,0,2,'wood']];
+  assert.equal(customMapIssue(lake),'');
+  assert.equal(newMatch({customMap:lake},'lake').board.ports.length,1);
+});
+
+test('new seeds reroll random terrain and numbers, and saved matches keep the same board',()=>{
+  const map=layout();
+  map.cells[0][2]='hidden';
+  map.cells[1][2]='ore';
+  const [a,b,c,d]=coastFor(map);
+  map.ports=[[...a,'ore'],[...b,'any'],[...c,'any'],[...d,'any']];
+  const first=newMatch({customMap:map},'alder');
+  const second=newMatch({customMap:map},'aspen');
+  assert.equal(first.board.tiles[1].resource,'ore');
+  assert.notDeepEqual(first.board.tiles.map(tile=>tile.resource),second.board.tiles.map(tile=>tile.resource));
+  assert.notDeepEqual(first.board.tiles.map(tile=>tile.number),second.board.tiles.map(tile=>tile.number));
+  assert(RES.every(resource=>first.board.tiles.some(tile=>tile.resource===resource)));
+  assert.equal(JSON.stringify(decode(encode(first)).board),JSON.stringify(first.board));
+  const max={name:'Grain Basin',cells:[],ports:[]};
+  for(let r=-3;r<4;r++)for(let q=-3;q<5&&max.cells.length<50;q++)max.cells.push([q,r,'grain']);
+  for(let i=0;i<4;i++)max.cells[i][2]=i<2?'hidden':'random';
+  const full=newMatch({customMap:max},'full');
+  assert.equal(full.board.tiles.length,50);
+  assert.equal(full.board.tiles.filter(tile=>tile.resource==='grain').length,46);
+  assert(full.board.tiles.every(tile=>tile.number>=2&&tile.number<=12&&tile.number!==7));
+});
+
+test('hidden terrain stays concealed until a piece touches a corner',()=>{
+  const map=layout('hidden');
+  const start=newMatch({customMap:map},'fog');
+  const {active,board}=start;
+  assert(board.tiles.every(tile=>!tileRevealed(start,tile)));
+  const site=locations(start,active,'startSettlement').find(id=>board.vertices[id].edges.some(edge=>{
+    const {a,b}=board.edges[edge], other=board.vertices[a===id?b:a];
+    return other.tiles.some(tile=>!board.vertices[id].tiles.includes(tile));
+  }));
+  const settled=play(start,{type:'startSettlement',at:site});
+  const corner=board.vertices[site];
+  assert(corner.tiles.every(id=>tileRevealed(settled,board.tiles[id])));
+  const road=locations(settled,active,'startRoad').find(id=>{
+    const {a,b}=board.edges[id];
+    return board.vertices[a===site?b:a].tiles.some(tile=>!corner.tiles.includes(tile));
+  });
+  const {a,b}=board.edges[road];
+  const tileId=board.vertices[a===site?b:a].tiles.find(id=>!corner.tiles.includes(id));
+  const tile=board.tiles[tileId];
+  assert(!tile.edges.includes(road));
+  assert(!tileRevealed(settled,tile));
+  const connected=play(settled,{type:'startRoad',at:road});
+  assert(tileRevealed(connected,tile));
+  assert(tileRevealed(decode(encode(connected)),tile));
+  const city={...start,buildings:{[tile.vertices[0]]:{owner:active,kind:'city'}}};
+  assert(tileRevealed(city,tile));
+  let seed=1;
+  while(rollDice({rng:seed}).reduce((sum,value)=>sum+value,0)!==tile.number)seed+=173;
+  const roll=play({...city,phase:'roll',rng:seed},{type:'roll'});
+  assert(roll.harvests.some(harvest=>harvest.tile===tileId&&harvest.count===2));
+  const target=board.tiles.find(at=>!tileRevealed(connected,at));
+  const bandit=play({...connected,phase:'bandit'},{type:'bandit',at:target.id});
+  assert.match(bandit.journal.at(-1).text,/a hidden hex/);
+  assert(!tileRevealed(bandit,target));
+});
+
+test('small and mixed hidden maps run through setup and full games',()=>{
+  const small={name:'Tight Coast',cells:[[0,0,'wood'],[0,1,'brick'],[0,2,'grain'],[0,3,'wool'],[0,4,'ore']],ports:[]};
+  for(let i=0;i<12;i++){
+    let state=newMatch({customMap:small},'coast-'+i);
+    while(!state.turn){
+      const type=state.phase==='setup-road'?'startRoad':'startSettlement';
+      const sites=locations(state,state.active,type);
+      assert(sites.length);
+      state=play(state,{type,at:sites[(i+state.opening.completed)%sites.length]});
+    }
+  }
+  for(const seed of ['juniper','ash','willow']){
+    const mixed=layout();
+    mixed.cells.forEach((cell,i)=>{if(i%3===0)cell[2]='hidden';});
+    let state=newMatch({customMap:mixed,target:8},seed);
+    for(let i=0;i<2000&&state.phase!=='won';i++){
+      const actor=state.phase==='discard'?state.discards.findIndex(Boolean):state.active;
+      state=play(state,choose(botView(state,actor),actor));
+      if(i%25===0){state=decode(encode(state));assert(state,'save must resume');}
+    }
+    assert.equal(state.phase,'won',seed);
+  }
+});
