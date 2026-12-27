@@ -58,32 +58,15 @@ jobs:
     name: Build or upload iOS
     needs: rooms
     if: ${{ !cancelled() && (needs.rooms.result == 'success' || (needs.rooms.result == 'skipped' && inputs.release_action != 'upload_online')) }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Select an App Store Connect supported Xcode
-        run: |
-          xcode_path="$(python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          installs = []
-          for app in Path('/Applications').glob('Xcode_*.app'):
-              match = re.fullmatch(r'Xcode_(\d+(?:\.\d+)*)', app.stem)
-              if match and (app / 'Contents/Developer').is_dir():
-                  installs.append((tuple(map(int, match[1].split('.'))), app))
-          if not installs or max(installs)[0][0] < 26:
-              raise SystemExit("Xcode 26 or later is needed to upload this build.")
-          print(max(installs)[1] / 'Contents/Developer')
-          PY
-          )"
-          sudo xcode-select --switch "$xcode_path"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+      - name: Report Xcode version
+        run: xcodebuild -version
 
       - name: Verify an unsigned archive
         if: github.event_name != 'workflow_dispatch' || inputs.release_action == 'verify'
