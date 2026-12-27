@@ -1,4 +1,4 @@
-# Pioneers online rooms
+# Pioneer Lands online rooms
 
 Three or four people can play from separate devices. One player creates a room, shares its six-character code, and starts the match when everyone has joined. Players can leave the match screen and reconnect from **Multiplayer** on the same device. Lobby codes expire after one day without a change and live matches after seven days without a move.
 

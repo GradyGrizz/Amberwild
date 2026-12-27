@@ -82,7 +82,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         guard recoveryView == nil else { return }
         game?.isHidden = true
         let title = UILabel()
-        title.text = "Pioneers couldn’t open"
+        title.text = "Pioneer Lands couldn’t open"
         title.font = .preferredFont(forTextStyle: .title2)
         title.textColor = .white
         title.textAlignment = .center

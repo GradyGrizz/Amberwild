@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="16">
-<meta name="amber&#119;ild-build" content="16">
+<meta name="pioneers-build" content="17">
+<meta name="amber&#119;ild-build" content="17">
 <meta name="pioneers-room-server" content="">
-<meta name="apple-mobile-web-app-title" content="Pioneers">
+<meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Pioneers · Hex strategy</title>
+<title>Pioneer Lands · Hex strategy</title>
 <link rel="icon" type="image/png" href="pioneers-icon.png">
 <link rel="apple-touch-icon" href="pioneers-icon.png">
 <style>
@@ -3062,7 +3062,7 @@ function notice(message){
 
 window.addEventListener('pioneers-storage-error',()=>{
   storageWarning=true;
-  notice('Pioneers couldn’t save to this device. Your game is still open.');
+  notice('Pioneer Lands couldn’t save to this device. Your game is still open.');
 });
 
 function sound(type,gain=1){
@@ -3101,7 +3101,7 @@ document.addEventListener('visibilitychange',()=>{
 
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
-    '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneers</span></div>'+
+    '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneer Lands</span></div>'+
     '<span class="card-deck-source" aria-hidden="true" hidden>'+icon('cards',19)+'</span>'+
     '<nav aria-label="Match controls">'+
     (state?.online?'<span class="room-status" role="status"></span>':'')+
@@ -3132,7 +3132,7 @@ function tile(title, detail, symbol, action, tone=''){
 
 function appHeader(){
   return '<header class="app-header"><div class="app-header-inner"><div class="app-wordmark">'+
-    '<span class="brand-mark">'+icon('brand',24)+'</span>Pioneers</div>'+
+    '<span class="brand-mark">'+icon('brand',24)+'</span>Pioneer Lands</div>'+
     iconButton('book','rules','How to play')+'</div></header>';
 }
 

@@ -1,6 +1,6 @@
-# Pioneers for iOS
+# Pioneer Lands for iOS
 
-Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packages the repository’s game code, maps, art, and sounds into the app. Solo and four-player pass-and-play work offline. The same game source also powers the GitHub Pages version.
+Pioneer Lands is an iPhone and iPad app for iOS 17 or later. The Xcode project packages the repository’s game code, maps, art, and sounds into the app. Solo and four-player pass-and-play work offline. The same game source also powers the GitHub Pages version.
 
 ## Run it in Xcode
 
