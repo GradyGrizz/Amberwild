@@ -5,16 +5,18 @@ on:
     paths:
       - '.github/workflows/testflight.yml'
       - 'ios/scripts/testflight.sh'
+      - 'multiplayer/deploy.mjs'
   workflow_dispatch:
     inputs:
       release_action:
-        description: Choose whether to verify the archive or upload it to Apple.
+        description: Verify, upload, or deploy online rooms and upload to Apple.
         required: true
         default: verify
         type: choice
         options:
           - verify
           - upload
+          - upload_online
 
 permissions:
   contents: read
@@ -24,8 +26,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  rooms:
+    name: Deploy and verify online rooms
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_action == 'upload_online'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      host: ${{ steps.deploy.outputs.host }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Deploy the Cloudflare Worker and D1 database
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node multiplayer/deploy.mjs
+
+      - name: Verify a live three-player room
+        env:
+          PIONEERS_ROOM_TEST_URL: https://${{ steps.deploy.outputs.host }}
+        run: node --test multiplayer/rooms.test.mjs
+
   build:
     name: Build or upload iOS
+    needs: rooms
+    if: ${{ !cancelled() && (needs.rooms.result == 'success' || (needs.rooms.result == 'skipped' && inputs.release_action != 'upload_online')) }}
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -60,11 +92,11 @@ jobs:
         run: bash ios/scripts/testflight.sh verify
 
       - name: Sign and upload to App Store Connect
-        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'upload'
+        if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'upload' || inputs.release_action == 'upload_online')
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          PIONEERS_ROOM_HOST: ${{ vars.PIONEERS_ROOM_HOST }}
+          PIONEERS_ROOM_HOST: ${{ needs.rooms.outputs.host || vars.PIONEERS_ROOM_HOST }}
         run: bash ios/scripts/testflight.sh upload

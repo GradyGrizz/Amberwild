@@ -76,6 +76,14 @@ if [[ "$build_number_in_archive" != "$build_number" ]]; then
   exit 1
 fi
 echo "Verified iPhone and iPad archive for build $build_number."
+if [[ -n "$room_host" ]]; then
+  archive_room_host="$(/usr/libexec/PlistBuddy -c 'Print PioneersRoomHost' "$app/Info.plist")"
+  if [[ "$archive_room_host" != "$room_host" ]]; then
+    echo "The archived app has an unexpected online room host." >&2
+    exit 1
+  fi
+  echo "Verified the archived app is connected to the room server."
+fi
 
 if [[ "$action" == verify ]]; then
   exit 0

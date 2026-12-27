@@ -26,7 +26,7 @@ Pioneers is an iPhone and iPad app for iOS 17 or later. The Xcode project packag
 4. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload**. The hosted Mac archives the app, asks Xcode to sign for distribution, and uploads to Apple. Selecting **verify** checks the archive without an upload. Each run and rerun has its own build number.
 5. Wait for the build to finish processing in **App Store Connect → Apps → your app → TestFlight**. Complete any Apple prompts, then add the build to a testing group. For friends outside your App Store Connect team, submit the first build for Beta App Review and share the invite link or send email invites after approval.
 
-For an online beta, deploy the [room server](../multiplayer/README.md) first and set `PIONEERS_ROOM_HOST` under GitHub’s **Actions → Variables** to its HTTPS hostname, without the scheme. Solo and pass-and-play can ship with this variable empty.
+For an online beta, set the [Cloudflare account variable and API token](../multiplayer/README.md), then choose **upload_online**. The workflow deploys the room server, checks a live match, and passes the server hostname to the app. You can also point a regular **upload** at an existing server by setting the `PIONEERS_ROOM_HOST` repository variable to its HTTPS hostname, without the scheme.
 
 ### Upload from Xcode on a Mac
 
