@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="15">
-<meta name="amber&#119;ild-build" content="15">
+<meta name="pioneers-build" content="16">
+<meta name="amber&#119;ild-build" content="16">
 <meta name="pioneers-room-server" content="">
 <meta name="apple-mobile-web-app-title" content="Pioneers">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body>
 <div id="app"></div>
@@ -713,7 +713,7 @@ const NUMBERS = [6,8,5,9,4,10,3,11,6,8,5,9,4,10,3,11,2,12,5,9,6,8,4,10,5,9,3,11,
 const terrainPool = board => board.tiles.map((_,i)=>RES[i%RES.length]);
 
 const MAP_TILE_LIMIT=50, MAP_RADIUS=8, FREEPORT_LIMIT=3;
-const TILE_TYPES=[...RES,'random','hidden'];
+const TILE_TYPES=[...RES,'random','hidden','ocean'];
 const PORT_TYPES=[...RES,'any'];
 const ADJACENT=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 const validCell=(q,r)=>Number.isInteger(q)&&Number.isInteger(r)&&Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=MAP_RADIUS;
@@ -754,7 +754,19 @@ function roomForSettlements(vertices, sites, count){
 }
 
 function customGeometry(layout){
-  const board=geometry(layout.cells);
+  const land=layout.cells.filter(([, ,type])=>type!=='ocean');
+  const water=layout.cells.filter(([, ,type])=>type==='ocean');
+  const board=geometry(land);
+  board.tiles.forEach(tile=>{tile.resource=land[tile.id][2];});
+  if(water.length){
+    const ocean=geometry(water);
+    board.waterRings=shoreRings(ocean).map(ring=>ring.vertices.map(id=>{
+      const {x,y}=ocean.vertices[id];return {x,y};
+    }));
+    const {minX,maxX,minY,maxY}=ocean.bounds;
+    board.bounds={minX:Math.min(board.bounds.minX,minX),maxX:Math.max(board.bounds.maxX,maxX),
+      minY:Math.min(board.bounds.minY,minY),maxY:Math.max(board.bounds.maxY,maxY)};
+  }
   const tiles=new Map(board.tiles.map(tile=>[[tile.q,tile.r].join(','),tile]));
   const coast=new Set(board.coast);
   board.ports=layout.ports.flatMap(([q,r,side,resource])=>{
@@ -764,13 +776,8 @@ function customGeometry(layout){
   return board;
 }
 
-function customMapIssue(layout){
-  if(!layout||typeof layout.name!=='string'||!layout.name.trim()||layout.name.length>32)return 'Enter a map name (up to 32 characters).';
-  const {cells,ports}=layout;
-  if(!Array.isArray(cells)||!cells.length||cells.length>MAP_TILE_LIMIT)return 'Place up to '+MAP_TILE_LIMIT+' land tiles.';
-  if(cells.some(cell=>!Array.isArray(cell)||cell.length!==3||!validCell(cell[0],cell[1])||!TILE_TYPES.includes(cell[2])))return 'One or more tiles are invalid.';
+function connectedCells(cells){
   const occupied=new Set(cells.map(([q,r])=>[q,r].join(',')));
-  if(occupied.size!==cells.length)return 'Each hex can only hold one tile.';
   const [first]=cells, queue=[first], seen=new Set([first.slice(0,2).join(',')]);
   for(const [q,r] of queue){
     for(const [dq,dr] of ADJACENT){
@@ -778,9 +785,22 @@ function customMapIssue(layout){
       if(occupied.has(key)&&!seen.has(key)){seen.add(key);queue.push(next);}
     }
   }
-  if(seen.size!==cells.length)return 'Connect all land tiles. Leave empty hexes for bays and lakes.';
-  const fixed=new Set(cells.map(cell=>cell[2]).filter(type=>RES.includes(type)));
-  if(cells.filter(cell=>!RES.includes(cell[2])).length<RES.length-fixed.size)return 'Include each resource, or leave enough Random and Hidden tiles to fill in the missing types.';
+  return seen.size===cells.length;
+}
+
+function customMapIssue(layout){
+  if(!layout||typeof layout.name!=='string'||!layout.name.trim()||layout.name.length>32)return 'Enter a map name (up to 32 characters).';
+  const {cells,ports}=layout;
+  if(!Array.isArray(cells)||!cells.length||cells.length>MAP_TILE_LIMIT)return 'Place up to '+MAP_TILE_LIMIT+' tiles.';
+  if(cells.some(cell=>!Array.isArray(cell)||cell.length!==3||!validCell(cell[0],cell[1])||!TILE_TYPES.includes(cell[2])))return 'One or more tiles are invalid.';
+  const occupied=new Set(cells.map(([q,r])=>[q,r].join(',')));
+  if(occupied.size!==cells.length)return 'Each hex can only hold one tile.';
+  if(!connectedCells(cells))return 'Connect your land and ocean tiles to the map.';
+  const land=cells.filter(([, ,type])=>type!=='ocean');
+  if(!land.length)return 'Add land tiles for all five resources.';
+  if(!connectedCells(land))return 'Keep land connected around oceans and lakes.';
+  const fixed=land.map(cell=>cell[2]).filter(type=>RES.includes(type));
+  if(land.length-fixed.length<RES.length-new Set(fixed).size)return 'Include each resource, or leave enough Random and Hidden tiles to fill in the missing types.';
   if(!Array.isArray(ports)||ports.length>RES.length+FREEPORT_LIMIT||ports.some(port=>!Array.isArray(port)||port.length!==4||
     !validCell(port[0],port[1])||!Number.isInteger(port[2])||port[2]<0||port[2]>5||!PORT_TYPES.includes(port[3])))return 'One or more ports are invalid.';
   const freeports=ports.filter(port=>port[3]==='any').length;
@@ -803,7 +823,7 @@ function makeCustomBoard(layout,seed){
   const board=customGeometry(layout);
   board.custom=true;
   const random={rng:hash('custom-map/'+seed)};
-  const types=layout.cells.map(cell=>cell[2]);
+  const types=board.tiles.map(tile=>tile.resource);
   const fixed=new Set(types.filter(type=>RES.includes(type)));
   const missing=shuffle(RES.filter(resource=>!fixed.has(resource)),random);
   const randomTiles=shuffle(board.tiles.filter(tile=>!RES.includes(types[tile.id])),random);
@@ -3187,11 +3207,8 @@ function setupPage(){
 function updatePreview(){
   const selection=selectedCustom(), key=settings.map, map=MAPS[key];
   const board=selection?customGeometry(selection.layout):previews[key];
-  if(selection){
-    board.custom=true;
-    board.tiles.forEach(tile=>{tile.resource=selection.layout.cells[tile.id][2];});
-  }
-  $('#atlas-caption').innerHTML='<small class="eyebrow">'+(selection?'Custom map':map.kind)+' · '+board.tiles.length+
+  if(selection)board.custom=true;
+  $('#atlas-caption').innerHTML='<small class="eyebrow">'+(selection?'Custom map':map.kind)+' · '+(selection?.layout.cells.length??board.tiles.length)+
     ' hexes · '+(selection?'Local play':'Sample terrain')+'</small><h2>'+escape(selection?.layout.name??map.name)+'</h2><p>'+
     (selection?'Numbers and mystery terrain are generated at the start of each match.':map.description)+'</p>';
   camera.setModel({board,seed:'preview/'+key,hero:true});
@@ -3199,10 +3216,10 @@ function updatePreview(){
     button.setAttribute('aria-pressed',String(button.dataset.action===(selection?'custom-'+selection.id:'map-'+key))));
 }
 
-const tileLabel=type=>type==='random'?'Random':type==='hidden'?'Hidden':label(type);
 const BUILDER_UNIT=38, BUILDER_X=590, BUILDER_Y=520;
 const editorPosition=(x,y)=>'style="--x:'+(BUILDER_X+x*BUILDER_UNIT).toFixed(1)+'px;--y:'+(BUILDER_Y+y*BUILDER_UNIT).toFixed(1)+'px"';
-const editorArt=type=>RES.includes(type)?resourceArt(type):icon(type==='random'?'shuffle':type==='hidden'?'shield':type==='erase'?'close':'market',19);
+const editorIcons={random:'shuffle',hidden:'shield',ocean:'wave',erase:'close',any:'market'};
+const editorArt=type=>RES.includes(type)?resourceArt(type):icon(editorIcons[type],19);
 
 function builderPage(){
   return '<div class="builder"><div class="builder-heading"><div>'+intro('Map Builder','Create a board for solo or pass-and-play.')+'</div>'+
@@ -3217,7 +3234,8 @@ function builderPage(){
     '<section class="builder-field" aria-label="Map canvas"><div class="builder-board-bar"><strong id="builder-count"></strong><div>'+
     iconButton('center','builder-center','Center map')+iconButton('back','builder-undo','Undo map edit')+'</div></div>'+
     '<div class="builder-scroller" id="builder-scroller"><div class="builder-stage" id="builder-stage" style="--stage-width:'+
-    BUILDER_X*2+'px;--stage-height:'+BUILDER_Y*2+'px"></div></div></section></div>'+
+    BUILDER_X*2+'px;--stage-height:'+BUILDER_Y*2+'px"><canvas class="builder-ocean" aria-hidden="true" hidden></canvas>'+
+    '<div id="builder-cells"></div></div></div></section></div>'+
     btn('19 random tiles','builder-starter',{className:'button secondary',icon:'shuffle'})+
     '</div>';
 }
@@ -3246,12 +3264,15 @@ function renderBuilderGrid(focusAction){
   for(const key of ['tiles','ports'])$('[data-action=builder-'+key+']').setAttribute('aria-pressed',String(mode===key));
   const brush=mode==='tiles'?tileBrush:portBrush;
   const types=mode==='tiles'?TILE_TYPES:PORT_TYPES;
-  $('#builder-palette').innerHTML=[...types,'erase'].map(type=>{
-    const name=type==='erase'?'Erase':mode==='ports'?(type==='any'?'3:1':label(type)+' 2:1'):tileLabel(type);
+  const palette=$('#builder-palette');
+  palette.dataset.mode=mode;
+  palette.innerHTML=[...types,'erase'].map(type=>{
+    const name=type==='erase'?'Erase':mode==='ports'?(type==='any'?'3:1':label(type)+' 2:1'):label(type);
     return btn(editorArt(type)+'<span>'+name+'</span>','builder-brush-'+type,
       {className:'builder-brush',attrs:'aria-pressed="'+(brush===type)+'"'});
   }).join('');
-  const guide=mode==='tiles'?'Tap a hex to paint. Drag to move around. Hidden tiles reveal when a piece touches a corner.':
+  const guide=mode==='tiles'?(tileBrush==='ocean'?'Tap to paint ocean. Adjacent ocean tiles join into one body of water.':
+    'Tap a hex to paint. Drag to move around. Hidden tiles reveal when a piece touches a corner.'):
     'Tap a shoreline marker. Use one of each 2:1 port and up to '+FREEPORT_LIMIT+' ports at 3:1.';
   $('#builder-guide').textContent=guide;
   const occupied=new Map(layout.cells.map(([q,r,type])=>[[q,r].join(','),type]));
@@ -3263,15 +3284,15 @@ function renderBuilderGrid(focusAction){
   const cells=[...candidates].map(key=>{
     const [q,r]=key.split(',').map(Number), type=occupied.get(key);
     if(!type&&mode==='ports')return '';
-    const name=(type?tileLabel(type):'Empty')+' hex at '+q+', '+r;
+    const name=(type?label(type):'Empty')+' hex at '+q+', '+r;
     const fill=type&&RES.includes(type)?'--hex:'+PALETTE[type].highlight+';':'';
     const coords=editorPosition((q+r/2)*Math.sqrt(3),r*1.5).replace('style="','style="'+fill);
-    const art=type?editorArt(type):icon('plus',14);
+    const art=type==='ocean'?'':type?editorArt(type):icon('plus',14);
     if(mode==='ports')return '<span class="builder-hex '+type+'" '+coords+' aria-hidden="true">'+art+'</span>';
     return btn(art,'builder-cell-'+key,{className:'builder-hex '+(type??'empty'),attrs:coords+' aria-label="'+name+'"'});
   }).join('');
-  const board=mode==='ports'&&layout.cells.length?customGeometry(layout):null;
-  const ports=board?board.coast.map(id=>{
+  const board=layout.cells.length?customGeometry(layout):null;
+  const ports=mode==='ports'&&board?board.coast.map(id=>{
     const edge=board.edges[id], [tileId]=edge.tiles, tile=board.tiles[tileId];
     const a=board.vertices[edge.a], b=board.vertices[edge.b];
     const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
@@ -3281,9 +3302,28 @@ function renderBuilderGrid(focusAction){
     return btn(existing?editorArt(existing.resource)+'<span>'+ratio+'</span>':icon('plus',12),'builder-dock-'+key,
       {className:'builder-dock'+(existing?' occupied':''),attrs:editorPosition(x,y)+' aria-label="'+name+'"'});
   }).join(''):'';
-  $('#builder-stage').innerHTML=cells+ports;
+  $('#builder-cells').innerHTML=cells+ports;
+  const ocean=$('.builder-ocean');
+  ocean.hidden=!board?.waterRings;
+  if(!ocean.hidden)drawBuilderOcean(ocean,board.waterRings);
   builderStatus();
   if(focusAction)[...root.querySelectorAll('button')].find(button=>button.dataset.action===focusAction)?.focus({preventScroll:true});
+}
+
+function drawBuilderOcean(canvas,rings){
+  const density=Math.min(window.devicePixelRatio||1,2);
+  const width=Math.round(BUILDER_X*2*density),height=Math.round(BUILDER_Y*2*density);
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
+  ctx.setTransform(density,0,0,density,BUILDER_X*density,BUILDER_Y*density);
+  ctx.beginPath();
+  for(const ring of rings){
+    ring.forEach(({x,y},i)=>i?ctx.lineTo(x*BUILDER_UNIT,y*BUILDER_UNIT):ctx.moveTo(x*BUILDER_UNIT,y*BUILDER_UNIT));
+    ctx.closePath();
+  }
+  ctx.fillStyle='#396f79';ctx.fill('evenodd');
+  ctx.strokeStyle='#7fabb1';ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.stroke();
 }
 
 function centerBuilder(){

@@ -75,6 +75,28 @@ test('new seeds reroll random terrain and numbers, and saved matches keep the sa
   assert(full.board.tiles.every(tile=>tile.number>=2&&tile.number<=12&&tile.number!==7));
 });
 
+test('ocean cells join across shared edges and only land enters gameplay',()=>{
+  const map=layout();
+  const flooded=map.cells.filter(([q,r])=>r===0&&(q===0||q===1));
+  flooded.forEach(cell=>{cell[2]='ocean';});
+  map.ports=[[0,-1,0,'wood']];
+  assert.equal(customMapIssue(map),'');
+  const preview=customGeometry(map);
+  assert.equal(preview.waterRings.length,1);
+  assert.equal(preview.waterRings[0].length,10);
+  assert(!preview.tiles.some(({q,r})=>r===0&&(q===0||q===1)));
+  assert.equal(preview.tiles.length,map.cells.length-2);
+  assert(preview.coast.includes(preview.ports[0].edge));
+
+  const game=newMatch({customMap:map},'tide');
+  assert(game.board.tiles.every(tile=>RES.includes(tile.resource)&&tile.number>0));
+  assert.equal(JSON.stringify(decode(encode(game)).board),JSON.stringify(game.board));
+  assert.match(customMapIssue({...map,cells:map.cells.map(([q,r])=>[q,r,'ocean'])}),/Add land/);
+  assert.match(customMapIssue({...map,cells:[[0,0,'wood'],[1,0,'ocean'],[2,0,'random']]}),/Keep land connected/);
+  assert.match(customMapIssue({...map,cells:[[0,0,'wood'],[1,0,'grain'],[2,0,'wool'],[3,0,'brick'],[4,0,'ocean']]}),/each resource/);
+  assert.match(customMapIssue({...map,ports:[[0,0,0,'wood']]}),/facing water/);
+});
+
 test('hidden terrain stays concealed until a piece touches a corner',()=>{
   const map=layout('hidden');
   const start=newMatch({customMap:map},'fog');
