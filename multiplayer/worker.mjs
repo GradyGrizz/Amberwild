@@ -211,15 +211,27 @@ async function roomRequest(db, request, url, code, operation) {
 }
 
 async function submitTerrainVote(db, request) {
-  const {ballot, voter, choice} = await input(request);
+  const {ballot, voter, choice, suggestion = '', revision} = await input(request);
   if (ballot !== terrainBallot || !terrainChoices.includes(choice) || typeof voter !== 'string' || !/^[a-f0-9]{32}$/.test(voter)) {
     throw new RequestError(400, 'Choose one of the current terrain styles.');
   }
-  await db.prepare('INSERT OR IGNORE INTO terrain_survey_votes (ballot, voter, choice) VALUES (?, ?, ?)')
-    .bind(ballot, voter, choice).run();
-  const saved = await db.prepare('SELECT choice FROM terrain_survey_votes WHERE ballot = ? AND voter = ?')
+  if (typeof suggestion !== 'string' || suggestion.length > 500 ||
+    (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 1))) {
+    throw new RequestError(400, 'Invalid survey response.');
+  }
+  const note = suggestion.trim();
+  const updated = revision === undefined
+    ? await db.prepare('INSERT OR IGNORE INTO terrain_survey_votes (ballot, voter, choice, suggestion) VALUES (?, ?, ?, ?) RETURNING choice, suggestion, revision')
+      .bind(ballot, voter, choice, note).first()
+    : await db.prepare('UPDATE terrain_survey_votes SET choice = ?, suggestion = ?, revision = revision + 1 WHERE ballot = ? AND voter = ? AND revision = ? RETURNING choice, suggestion, revision')
+      .bind(choice, note, ballot, voter, revision).first();
+  if (updated) return {ballot, ...updated};
+
+  const saved = await db.prepare('SELECT choice, suggestion, revision FROM terrain_survey_votes WHERE ballot = ? AND voter = ?')
     .bind(ballot, voter).first();
-  return {ballot, choice: saved.choice};
+  if (!saved) throw new RequestError(409, 'There is no saved vote to change.');
+  const conflict = revision !== undefined && (saved.choice !== choice || saved.suggestion !== note);
+  return {ballot, ...saved, ...(conflict ? {conflict: true} : {})};
 }
 
 export default {
@@ -244,7 +256,7 @@ export default {
         return respond(200, {online: true});
       }
       if (url.pathname === '/api/v1/terrain-survey') {
-        if (request.method === 'GET') return respond(200, {ballot: terrainBallot, choices: terrainChoices});
+        if (request.method === 'GET') return respond(200, {ballot: terrainBallot, choices: terrainChoices, editable: true});
         if (request.method === 'POST') return respond(200, await submitTerrainVote(env.DB, request));
         return respond(405, {error:'Method not supported.'});
       }

@@ -473,11 +473,12 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=23">
+<link rel="stylesheet" href="app.css?v=24">
 </head>
 <body>
 <div id="app"></div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<span id="terrain-survey-status" class="screen-reader-only" role="status"></span>
 <dialog id="terrain-survey" class="dialog" aria-labelledby="terrain-survey-title"></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -3057,8 +3058,10 @@ function tile(title, detail, symbol, action, tone=''){
 }
 
 function appHeader(){
-  return '<header class="app-header"><div class="app-header-inner"><div class="app-wordmark">'+
-    '<span class="brand-mark">'+icon('brand',24)+'</span>Pioneer Lands</div>'+
+  const survey='<button type="button" class="icon-button survey-launch" data-action="terrain-survey" aria-label="Terrain survey" aria-haspopup="dialog"'+
+    (terrainSurveyAvailable?'':' hidden')+'>'+icon('log',21)+'</button>';
+  return '<header class="app-header"><div class="app-header-inner"><div class="app-header-brand">'+survey+'<div class="app-wordmark">'+
+    '<span class="brand-mark"'+(terrainSurveyAvailable?' hidden':'')+'>'+icon('brand',24)+'</span>Pioneer Lands</div></div>'+
     iconButton('book','rules','How to play')+'</div></header>';
 }
 
@@ -3351,8 +3354,7 @@ function profilePage(){
     escape(Array.from(settings.name)[0].toLocaleUpperCase())+'</span><div><h2>'+escape(settings.name)+
     '</h2><p>'+cp(settings.color).name+' · Local profile</p></div></div>'+
     '<div class="mode-list">'+tile('Settings','Player name, color, sound, and match defaults.','settings','settings')+
-    tile('How to play','Setup, building, trading, and victory conditions.','book','rules','blue')+
-    (terrainSurveyAvailable?tile('Terrain survey','Help pick the default look for the board.','stats','terrain-survey','blue'):'')+'</div></div>';
+    tile('How to play','Setup, building, trading, and victory conditions.','book','rules','blue')+'</div></div>';
 }
 
 function recordResult(match){
@@ -4581,8 +4583,7 @@ function startTerrainSurvey(){
     return {ballot};
   };
   let response=readResponse();
-  if(response.choice)return;
-  let selected=0, sending=false, zooming=false;
+  let selected=0, sending=false, zooming=false, folding=false, editRevision, suggestion='';
   const surveyTitle='<h2 id="terrain-survey-title">';
   const surveyButton=(name,text,className)=>'<button type="button" class="'+className+'" data-survey="'+name+'">'+text+'</button>';
   const saveResponse=changes=>{
@@ -4630,8 +4631,7 @@ function startTerrainSurvey(){
     for(const dot of terrainSurvey.querySelectorAll('[data-slide]'))dot.setAttribute('aria-pressed',Number(dot.dataset.slide)===selected);
     for(const preview of track.querySelectorAll('[data-preview]'))preview.tabIndex=Number(preview.dataset.preview)===selected?0:-1;
     const voteButton=terrainSurvey.querySelector('[data-survey="vote"]');
-    voteButton.disabled=sending;
-    voteButton.textContent=sending?'Saving your vote…':'Vote for '+choices[selected].name;
+    voteButton.textContent='Choose '+choices[selected].name;
   }
 
   function moveSlide(index){
@@ -4719,13 +4719,77 @@ function startTerrainSurvey(){
     view.focus({preventScroll:true});
   }
 
+  function showVoteReview(){
+    terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+(editRevision?'Update your vote':'Your terrain pick')+'</h2>'+
+      surveyButton('back-to-styles','Back to styles','button secondary survey-close')+'</div>'+
+      '<div class="dialog-body survey-review"><div class="survey-pick"><span class="survey-pick-icon">'+icon('check',20)+'</span><div>'+
+      '<p>Selected style</p><strong>'+choices[selected].name+'</strong></div></div>'+
+      '<label for="terrain-suggestion">Any suggestions? <span>Optional</span></label>'+
+      '<textarea id="terrain-suggestion" rows="4" maxlength="500" placeholder="Anything you’d tweak about the terrain?"></textarea>'+
+      '<p class="survey-message" role="status"></p>'+surveyButton('submit',editRevision?'Save changes':'Submit vote','button primary survey-vote')+'</div>';
+    const field=terrainSurvey.querySelector('textarea');
+    field.value=suggestion;
+    field.addEventListener('input',()=>{suggestion=field.value;});
+    const heading=terrainSurvey.querySelector('h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  }
+
+  function showChangePrompt(message=''){
+    zooming=false;
+    terrainSurvey.classList.remove('survey-fullscreen');
+    const choice=choices.find(option=>option.id===response.choice);
+    terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+'Change your vote?</h2>'+
+      '<button type="button" class="icon-button bare survey-dismiss" data-survey="close" aria-label="Close survey">'+icon('close',16)+'</button></div>'+
+      '<div class="dialog-body survey-body"><p>Your vote is for <strong>'+choice.name+'</strong>. You can pick a different style or update your suggestion.</p>'+
+      '<p class="survey-message" role="status"></p><div class="survey-intro-action">'+surveyButton('edit','Change my vote','button primary')+'</div></div>';
+    terrainSurvey.querySelector('.survey-message').textContent=message;
+    if(terrainSurvey.open)terrainSurvey.querySelector('[data-survey="edit"]').focus();
+  }
+
+  async function foldSurvey(){
+    folding=true;
+    const launch=root.querySelector('.survey-launch');
+    if(launch&&!reducedMotion.matches&&terrainSurvey.animate){
+      const panel=terrainSurvey.getBoundingClientRect(), target=launch.getBoundingClientRect();
+      const right=(panel.width-target.width)/2, bottom=(panel.height-target.height)/2;
+      const circle='inset('+bottom+'px '+right+'px round '+target.width/2+'px)';
+      const x=target.left+target.width/2-(panel.left+panel.width/2);
+      const y=target.top+target.height/2-(panel.top+panel.height/2);
+      launch.classList.add('survey-docking');
+      terrainSurvey.classList.add('survey-folding');
+      terrainSurvey.insertAdjacentHTML('beforeend','<div class="survey-fold-icon" aria-hidden="true">'+icon('log',21)+'</div>');
+      const animation=terrainSurvey.animate([
+        {clipPath:'inset(0 round 0)',transform:'translate(0,0)',easing:'cubic-bezier(.45,0,.24,1)'},
+        {clipPath:circle,transform:'translate(0,0)',offset:.56,easing:'cubic-bezier(.36,0,.22,1)'},
+        {clipPath:circle,transform:'translate('+x+'px,'+y+'px)'}
+      ],{duration:780,fill:'forwards'});
+      try{await animation.finished;}catch{}
+      terrainSurvey.close();
+      animation.cancel();
+      terrainSurvey.classList.remove('survey-folding');
+      launch.classList.remove('survey-docking');
+      launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:260});
+    }else terrainSurvey.close();
+    folding=false;
+    launch?.focus({preventScroll:true});
+    document.querySelector('#terrain-survey-status').textContent=editRevision?'Your vote was updated.':'Thanks! Your vote was saved.';
+  }
+
   async function castVote(){
-    if(sending||response.choice)return;
+    if(sending||folding)return;
     const message=terrainSurvey.querySelector('.survey-message');
+    const submit=terrainSurvey.querySelector('[data-survey="submit"]');
+    const back=terrainSurvey.querySelector('[data-survey="back-to-styles"]');
+    const field=terrainSurvey.querySelector('textarea');
     message.textContent='';
     sending=true;
-    updateSlide();
+    submit.disabled=back.disabled=true;
+    field.readOnly=true;
+    field.blur();
+    submit.textContent='Saving…';
     const choice=choices[selected].id;
+    const note=suggestion.trim();
     const prepareVoter=()=>{
       response={...response,...readResponse()};
       if(response.voter)return true;
@@ -4736,29 +4800,40 @@ function startTerrainSurvey(){
       // Tabs on the same origin must initialize the same voter ID before submitting.
       const ready=(!nativeStorage&&navigator.locks)?await navigator.locks.request(SURVEY_SLOT,prepareVoter):prepareVoter();
       if(!ready){message.textContent='Allow browser storage to save your vote.';return;}
-      const saved=response.choice?{ballot,choice:response.choice}:await gameRequest('/terrain-survey',{ballot,voter:response.voter,choice});
-      if(saved.ballot!==ballot||!choices.some(option=>option.id===saved.choice))throw new Error('Unrecognized vote response.');
-      if(!saveResponse({choice:saved.choice}))response={...response,choice:saved.choice};
-      terrainSurveyAvailable=false;
-      zooming=false;
-      if(terrainSurvey.open){
-        terrainSurvey.classList.remove('survey-fullscreen');
-        terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+'Thanks for voting!</h2></div>'+
-          '<div class="dialog-body survey-body"><p>I appreciate you helping pick the next look for Pioneer Lands.</p>'+
-          surveyButton('close','Done','button primary survey-vote')+'</div>';
-        terrainSurvey.querySelector('[data-survey="close"]').focus();
-      }else if(screen==='home'&&tab==='profile')renderHome();
+      const saved=await gameRequest('/terrain-survey',{ballot,voter:response.voter,choice,suggestion:note,revision:editRevision});
+      if(saved.ballot!==ballot||!choices.some(option=>option.id===saved.choice)||typeof saved.suggestion!=='string'||
+        !Number.isSafeInteger(saved.revision)||saved.revision<1)throw new Error('Unrecognized vote response.');
+      const current=readResponse();
+      const latest=current.revision>saved.revision?current:saved;
+      const vote={choice:latest.choice,suggestion:latest.suggestion,revision:latest.revision};
+      if(!saveResponse(vote))response={...response,...vote};
+      if(saved.conflict||latest.choice!==choice||latest.suggestion!==note){
+        showChangePrompt('You already saved a vote. You can change it here.');
+        return;
+      }
+      await foldSurvey();
     }catch{
       message.textContent='Your vote couldn’t be saved. Try again in a moment.';
     }finally{
       sending=false;
-      updateSlide();
+      submit.disabled=back.disabled=field.readOnly=false;
+      submit.textContent=editRevision?'Save changes':'Submit vote';
     }
   }
 
   function openSurvey(showIntro){
     if(!terrainSurveyAvailable||sending||terrainSurvey.open||dialog.open)return;
+    document.querySelector('#terrain-survey-status').textContent='';
+    response={...response,...readResponse()};
+    editRevision=undefined;
+    suggestion='';
     zooming=false;
+    if(response.choice){
+      showChangePrompt();
+      terrainSurvey.showModal();
+      terrainSurvey.querySelector('[data-survey="edit"]').focus();
+      return;
+    }
     terrainSurvey.classList.remove('survey-fullscreen');
     terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+'Help me pick a look for the board</h2>'+
       '<button type="button" class="icon-button bare survey-dismiss" data-survey="close" aria-label="Close survey">'+icon('close',16)+'</button></div>'+
@@ -4772,34 +4847,45 @@ function startTerrainSurvey(){
 
   terrainSurvey.addEventListener('click',event=>{
     const button=event.target.closest('[data-survey]');
-    if(!button||button.disabled)return;
+    if(!button||button.disabled||sending||folding)return;
     const action=button.dataset.survey;
     if(action==='close')terrainSurvey.close();
     else if(action==='explore')showSlides();
+    else if(action==='edit'){
+      response={...response,...readResponse()};
+      editRevision=response.revision||1;
+      suggestion=response.suggestion||'';
+      showSlides(choices.findIndex(option=>option.id===response.choice));
+    }
     else if(action==='zoom')openZoom(Number(button.dataset.preview));
     else if(action==='back-to-styles')showSlides(selected);
-    else if(action==='vote')castVote();
+    else if(action==='vote')showVoteReview();
+    else if(action==='submit')castVote();
     else if(action==='slide')moveSlide(Number(button.dataset.slide));
     else moveSlide(selected+(action==='next'?1:-1));
   });
   terrainSurvey.addEventListener('cancel',event=>{
+    if(sending||folding){event.preventDefault();return;}
     if(!zooming)return;
     event.preventDefault();
     showSlides(selected);
   });
   terrainSurvey.addEventListener('close',()=>{
     if(!response.choice)saveResponse({skipped:true});
-    else if(screen==='home'&&tab==='profile')renderHome();
+    terrainSurvey.classList.remove('survey-fullscreen');
   });
   root.addEventListener('click',event=>{
     if(event.target.closest('[data-action="terrain-survey"]'))openSurvey(false);
   });
   gameRequest('/terrain-survey').then(available=>{
     if(available.ballot!==ballot||!Array.isArray(available.choices)||
-      available.choices.length!==choices.length||!choices.every((item,index)=>item.id===available.choices[index]))return;
+      available.choices.length!==choices.length||!choices.every((item,index)=>item.id===available.choices[index])||!available.editable)return;
     terrainSurveyAvailable=true;
-    if(screen==='home'&&tab==='profile')renderHome();
-    if(!response.skipped&&screen==='home'&&tab==='home'&&!document.hidden)openSurvey(true);
+    if(screen==='home'){
+      root.querySelector('.survey-launch').hidden=false;
+      root.querySelector('.app-wordmark .brand-mark').hidden=true;
+    }
+    if(!response.choice&&!response.skipped&&screen==='home'&&tab==='home'&&!document.hidden)openSurvey(true);
   }).catch(()=>{});
 }
 
