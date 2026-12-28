@@ -2188,7 +2188,8 @@ function sailboat(ctx,resource,sprite,trim){
 const clampUnit=value=>Math.max(0,Math.min(1,value));
 const progress=(start,now,duration)=>clampUnit((now-start)/duration);
 const easeInOut=value=>value*value*(3-2*value);
-const MOTION={road:560,settlement:680,city:720,bandit:800,roll:820,selection:300};
+const MOTION={road:380,settlement:420,city:460,bandit:800,roll:820,selection:300};
+const BUILDING_CONTACT=.72;
 const TOKEN_OFFSET=.12, BANDIT_PERCH=12;
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
@@ -2599,15 +2600,16 @@ class BoardView {
       const motion=this.buildingMotion.get(id);
       const phase=motion?progress(motion.start,now,motion.duration):1;
       const tint=model.players?.[building.owner]?.color||own;
-      const fall=easeInOut(clampUnit(phase/.68));
-      const lift=Math.min(43,baseScale*.9)*zoomRatio*(1-fall);
-      const settle=Math.sin(easeInOut(clampUnit((phase-.68)/.32))*Math.PI);
+      const fall=clampUnit(phase/BUILDING_CONTACT)**2;
+      const lift=Math.min(34,baseScale*.72)*zoomRatio*(1-fall);
+      const rebound=clampUnit((phase-BUILDING_CONTACT)/(1-BUILDING_CONTACT));
+      const bounce=8*unit*rebound*(1-rebound);
       if(motion?.before&&fall<1){
         ctx.save();ctx.globalAlpha=1-fall;piece(ctx,x,y,motion.before.kind,tint,unit);ctx.restore();
       }
-      if(phase>.68)landingDust(ctx,x,y,unit,(phase-.68)/.32);
-      ctx.save();ctx.globalAlpha=Math.min(1,phase*7);
-      piece(ctx,x,y-lift-settle*2*unit,building.kind,tint,unit*(.82+.18*fall+.08*settle));
+      if(rebound>0)landingDust(ctx,x,y,unit*.85,rebound);
+      ctx.save();ctx.globalAlpha=easeInOut(clampUnit(phase/.15));
+      piece(ctx,x,y-lift-bounce,building.kind,tint,unit*(.94+.06*fall));
       ctx.restore();
     }
     if(ghost&&!isEdgeSite(ghost.type)&&!isBanditSite(ghost.type)){
