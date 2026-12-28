@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const modules=runInNewContext(html.slice(html.indexOf('const modules ='),html.indexOf('modules["art.mjs"] ='))+'\nmodules');
-const {MAP_TILE_LIMIT,customGeometry,customMapIssue,mapCells,tileRevealed}=modules['board.ts'];
+const {MAPS,MAP_TILE_LIMIT,customGeometry,customMapIssue,makePreviewBoard,mapCells,tileRevealed}=modules['board.ts'];
 const {RES,rollDice}=modules['rules.ts'];
 const {newMatch,apply,locations,botView}=modules['engine.ts'];
 const {encode,decode}=modules['save.ts'];
@@ -57,6 +57,16 @@ test('solo matches with one to three bots keep their difficulty and opening orde
   const legacy=newMatch({},'legacy-solo');
   delete legacy.settings.bots;
   assert.equal(decode(encode(legacy)).settings.bots,3);
+});
+
+test('all preset previews show both kinds of coastal and inland trade ports',()=>{
+  for(const key of Object.keys(MAPS)){
+    const preview=makePreviewBoard(key);
+    assert.deepEqual(Array.from(preview.ports,port=>port.resource).sort(),[...RES,'any','any'].sort(),key);
+    assert.equal(new Set(preview.ports.map(port=>port.edge)).size,preview.ports.length,key);
+    assert(preview.ports.every(port=>preview.coast.includes(port.edge)),key);
+    assert(preview.tiles.every(tile=>tile.number===0),key);
+  }
 });
 
 test('the builder validates resources, size, connected land and unique coastal docks',()=>{

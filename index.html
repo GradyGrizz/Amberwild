@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="18">
-<meta name="amber&#119;ild-build" content="18">
+<meta name="pioneers-build" content="19">
+<meta name="amber&#119;ild-build" content="19">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=18">
+<link rel="stylesheet" href="app.css?v=19">
 </head>
 <body>
 <div id="app"></div>
@@ -853,10 +853,7 @@ function makePreviewBoard(key) {
   const random={rng:hash('preview/'+key)};
   const terrain=shuffle(terrainPool(board),random);
   board.tiles.forEach((tile,i)=>{tile.resource=terrain[i];});
-  if(MAPS[key].inlandPorts){
-    board.ports=makePorts(board,'preview/'+key,MAPS[key].inlandPorts)
-      .map(({edge})=>({edge,resource:'any'}));
-  }
+  board.ports=makePorts(board,'preview/'+key,MAPS[key].inlandPorts);
   return board;
 }
 
@@ -2224,7 +2221,6 @@ modules["camera.mjs"] = (() => {
 const {terrain,piece,banditPiece,token,compass,PALETTE} = modules["art.mjs"];
 const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
-const {icon} = modules["icons.mjs"];
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
@@ -2243,6 +2239,48 @@ function ocean(ctx,w,h) {
   ctx.strokeStyle='#b8ba8745';
   ctx.strokeRect(12.5,12.5,w-25,h-25);
   ctx.restore();
+}
+
+function sailboat(ctx,resource,sprite,trim){
+  const freeport=resource==='any';
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  ctx.beginPath();ctx.ellipse(0,9,24,5,0,0,Math.PI*2);
+  ctx.fillStyle='#142e3691';ctx.fill();
+
+  ctx.beginPath();ctx.moveTo(-24,10);ctx.quadraticCurveTo(-8,14,15,12);
+  ctx.strokeStyle='#80b2a59c';ctx.lineWidth=1.3;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-13,4);ctx.lineTo(-13,-31);
+  ctx.strokeStyle='#613e26';ctx.lineWidth=2;ctx.stroke();
+
+  ctx.beginPath();ctx.moveTo(-15,-22);ctx.quadraticCurveTo(-18,-13,-25,-3);
+  ctx.lineTo(-15,-3);ctx.closePath();
+  ctx.fillStyle='#a1b6ae';ctx.strokeStyle='#394c45';ctx.lineWidth=1.15;
+  ctx.fill();ctx.stroke();
+
+  ctx.beginPath();ctx.moveTo(-12,-29);ctx.quadraticCurveTo(3,-32,12,-25);
+  ctx.quadraticCurveTo(10,-12,21,-2);ctx.quadraticCurveTo(2,3,-12,0);ctx.closePath();
+  ctx.fillStyle='#f6e9c9';ctx.strokeStyle='#594f3f';ctx.lineWidth=1.2;
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-11,-28);ctx.quadraticCurveTo(-9,-15,-11,-1);
+  ctx.strokeStyle='#c5ab78';ctx.lineWidth=1;ctx.stroke();
+
+  ctx.fillStyle='#302e26';ctx.textAlign='center';ctx.textBaseline='middle';
+  if(freeport){
+    ctx.font='800 15px system-ui';ctx.fillText('?',1,-20);
+  }else if(sprite.naturalWidth){
+    const frame=sprite.naturalWidth/3,index=RES.indexOf(resource);
+    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,-8,-27,17,17);
+  }
+  ctx.font='800 11px system-ui';
+  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',3,-6.5);
+
+  ctx.beginPath();ctx.moveTo(-25,2);ctx.quadraticCurveTo(-4,6,25,1);
+  ctx.quadraticCurveTo(21,8,15,10);ctx.lineTo(-17,10);ctx.quadraticCurveTo(-23,8,-25,2);ctx.closePath();
+  ctx.fillStyle='#774c36';ctx.strokeStyle='#312e26';ctx.lineWidth=1.6;
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-22,4);ctx.quadraticCurveTo(-3,8,21,3.5);
+  ctx.strokeStyle=trim;ctx.lineWidth=1.65;ctx.stroke();
 }
 
 const clampUnit=value=>Math.max(0,Math.min(1,value));
@@ -2283,11 +2321,6 @@ class BoardView {
     this.buildingMotion=new Map();this.roadMotion=new Map();this.banditMotion=null;this.rollStarted=-Infinity;
     this.selectionStarted=-Infinity;
     this.pending=0;this.seed='';
-    this.portIcon=new Image();
-    const portSVG=icon('market',20).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')
-      .replace('currentColor','#e5d5a7');
-    this.portIcon.addEventListener('load',()=>this.renderSoon(),{once:true});
-    this.portIcon.src='data:image/svg+xml,'+encodeURIComponent(portSVG);
     this.resourceSheet=new Image();
     this.resourceSheet.addEventListener('load',()=>this.renderSoon(),{once:true});
     this.resourceSheet.src='resource-sheet.png';
@@ -2372,7 +2405,7 @@ class BoardView {
     this.zoom=clampZoom(this.zoom*factor);
     const ratio=this.zoom/old;
     this.dx=(this.width/2+this.dx-x)*ratio+x-this.width/2;
-    this.dy=(this.height/2-11+this.dy-y)*ratio+y-(this.height/2-11);
+    this.dy=(this.centerY+this.dy-y)*ratio+y-this.centerY;
     this.constrain();this.renderSoon();
   }
   constrain(){
@@ -2401,7 +2434,8 @@ class BoardView {
     if(!this.transform)return;
     const port=this.model.board.ports.find(item=>{
       const at=this.project(this.portPoint(item));
-      return Math.hypot(p.x-at.x,p.y-at.y)<17*this.zoom/MIN_ZOOM;
+      const unit=this.portScale;
+      return Math.abs(p.x-at.x)<=25*unit+3 && p.y>=at.y-31*unit-3 && p.y<=at.y+13*unit+3;
     });
     if(port){this.onInspect(port,p);return;}
     const tile=this.model.board.tiles.find(t=>{
@@ -2518,11 +2552,13 @@ class BoardView {
     }
     const {minX,maxX,minY,maxY}=board.bounds;
     const horizontalPad=w<550?(model.hero?42:63):(model.hero?140:145);
-    const verticalPad=model.hero?32:(h<375?85:125);
-    const fit=Math.max(board.custom?5:9,Math.min((w-horizontalPad)/(maxX-minX),(h-verticalPad)/(maxY-minY)));
+    const verticalPad=model.hero?24:(h<375?85:125);
+    const portMargin=board.ports.length?(model.hero?2.1:.8):0;
+    const fit=Math.max(board.custom?5:9,Math.min((w-horizontalPad)/(maxX-minX+portMargin),(h-verticalPad)/(maxY-minY+portMargin)));
     const scale=fit*this.zoom;
     const shift=model.hero&&w>600?w*.027:0;
-    const origin={x:w/2+this.dx+shift-(minX+maxX)*scale/2,y:h/2+this.dy-(minY+maxY)*scale/2+(model.hero?5:-11),scale};
+    this.centerY=h/2+(model.hero?5:w<550?1:-11);
+    const origin={x:w/2+this.dx+shift-(minX+maxX)*scale/2,y:this.centerY+this.dy-(minY+maxY)*scale/2,scale};
     this.transform=origin;
     const fingerprint=[w,h,dpr,origin.x,origin.y,scale,...this.hiddenTiles].join('/');
     if(this.staticMap?.key!==fingerprint){
@@ -2568,6 +2604,7 @@ class BoardView {
     const zoomRatio=this.zoom/MIN_ZOOM;
     const baseScale=fit*MIN_ZOOM;
     const unit=Math.max(.49,Math.min(1.05,baseScale/70))*zoomRatio;
+    this.portScale=Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
     const tokenUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
     const pulse=1-progress(this.rollStarted,now,MOTION.roll);
     if(!model.hero)for(const t of board.tiles){
@@ -2595,32 +2632,11 @@ class BoardView {
       const edge=board.edges[port.edge];
       const owner=(model.buildings?.[edge.a]||model.buildings?.[edge.b])?.owner;
       ctx.save();
-      const rim=owner===undefined?'#d3c191':color(owner).hex;
-      ctx.beginPath();ctx.moveTo(back.x,back.y);ctx.lineTo(x,y);ctx.strokeStyle='#9e8c63';ctx.lineWidth=4*unit;ctx.stroke();
-      ctx.translate(x,y);ctx.scale(unit,unit);
-      ctx.fillStyle='#203e3b';ctx.strokeStyle=rim;ctx.lineWidth=1.55;
-      if(model.hero){
-        ctx.beginPath();ctx.roundRect(-9,-9,18,18,4);ctx.fill();ctx.stroke();
-        const art=this.portIcon;
-        if(art?.naturalWidth)ctx.drawImage(art,-7,-7,14,14);
-        ctx.restore();
-        continue;
-      }
-      ctx.beginPath();ctx.roundRect(-12,-13,24,26,5);ctx.fill();ctx.stroke();
-      const sprite=this.resourceSheet;
-      if(sprite.naturalWidth){
-        const frame=sprite.naturalWidth/3;
-        const draw=(r,x,y,size)=>{
-          const i=RES.indexOf(r);
-          ctx.drawImage(sprite,i%3*frame,Math.floor(i/3)*frame,frame,frame,x,y,size,size);
-        };
-        if(port.resource==='any'){
-          draw('wood',-11,-11,11);draw('brick',0,-11,11);draw('grain',-6,-13,13);
-        }else draw(port.resource,-10,-15,20);
-      }
-      ctx.fillStyle=port.resource==='any'?'#e5d5a7':PALETTE[port.resource].highlight;
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='8px "Segoe UI",sans-serif';
-      ctx.fillText((port.resource==='any'?RULES.freeportRate:RULES.portRate)+':1',0,8);
+      const trim=owner===undefined?'#dbb178':color(owner).hex;
+      ctx.beginPath();ctx.moveTo(back.x,back.y);ctx.lineTo(x,y+this.portScale*6);
+      ctx.strokeStyle='#9e8c63';ctx.lineWidth=2.5*this.portScale;ctx.stroke();
+      ctx.translate(x,y);ctx.scale(this.portScale,this.portScale);
+      sailboat(ctx,port.resource,this.resourceSheet,trim);
       ctx.restore();
     }
     const drawRoad=(id,palette,preview=false)=>{
@@ -3041,6 +3057,7 @@ const roomSetting=nativeStorage?(nativeStorage.roomHost?'https://'+nativeStorage
 const roomServer=roomSetting==='same-origin'&&location.protocol!=='file:'?location.origin:
   /^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(roomSetting)?roomSetting.replace(/\/$/,''):'';
 let roomSession=null, roomView=null, roomTimer=0, roomWaiting=false, roomBusy=false, roomPolling=false, roomError='';
+let roomStep='menu', roomMap=settings.map;
 try{
   const savedRoom=JSON.parse(read(ROOM_SLOT));
   if(roomServer&&savedRoom?.server===roomServer&&/^[2-9A-HJ-NP-Z]{6}$/.test(savedRoom.code)&&
@@ -3137,7 +3154,9 @@ function appBottom(){
     btn('Save map','builder-save',{className:'button primary',icon:'check'})+'</div></div>';
   const actions=tab==='solo'?'<div class="setup-controls">'+(saved?btn(saved.phase==='won'?'Last result':'Resume',
     'continue',{className:'button secondary',icon:'arrow'}):'')+
-    btn('Start solo match','play',{className:'button primary',icon:'play'})+'</div>':'';
+    btn('Start solo match','play',{className:'button primary',icon:'play'})+'</div>':
+    tab==='multi'&&roomStep==='create'&&!roomWaiting?'<div class="setup-controls room-create-controls">'+
+    '<button class="button primary" type="submit" form="online-room-form" '+(roomBusy?'disabled':'')+'>Create room</button></div>':'';
   return '<div class="app-bottom">'+actions+'<nav class="bottom-nav" aria-label="Main navigation">'+
     tabs.map(([key,title,symbol])=>btn('<span>'+icon(symbol,22)+'</span><span>'+title+'</span>','tab-'+key,
       {className:'bottom-tab'+(key==='multi'?' featured':''),attrs:key===tab?'aria-current="page"':''})).join('')+
@@ -3168,15 +3187,15 @@ function homePage(){
 }
 
 function setupPage(){
-  const online=tab==='multi';
-  const heading='<div class="setup-heading">'+(online?intro('Multiplayer','Create a room or join friends with a room code.'):
+  return '<div class="setup-heading">'+
     intro('Solo','Choose a map and play against bots.')+
-    iconButton('settings','settings','Match settings','setup-settings'))+'</div>';
-  if(online&&!roomServer)return heading+'<div class="empty-state"><p>Online rooms are unavailable here. You can still play solo.</p>'+
-    btn('Play solo','tab-solo',{className:'button secondary',icon:'play'})+'</div>';
-  const presets=featuredPresets.includes(settings.map)?featuredPresets:[...featuredPresets,settings.map];
-  return heading+(online?'<section class="online-room" id="online-room" aria-labelledby="online-room-title">'+onlinePanel()+'</section>':'')+
-    '<div class="setup-layout" '+(online&&roomSession?'hidden':'')+'>'+
+    iconButton('settings','settings','Match settings','setup-settings')+'</div>'+mapPicker(false);
+}
+
+function mapPicker(online){
+  const selectedMap=online?roomMap:settings.map;
+  const presets=featuredPresets.includes(selectedMap)?featuredPresets:[...featuredPresets,selectedMap];
+  return '<div class="setup-layout">'+
     '<section class="map-preview" aria-label="Selected map"><div class="preview-canvas">'+
     '<canvas id="world" aria-label="Sample resource terrain for the selected map"></canvas></div>'+
     '<div id="atlas-caption" class="map-caption" aria-live="polite"></div></section>'+
@@ -3194,11 +3213,11 @@ function setupPage(){
 }
 
 function updatePreview(){
-  const selection=tab==='solo'?selectedCustom():null, key=settings.map, map=MAPS[key];
+  const selection=tab==='solo'?selectedCustom():null, key=tab==='multi'?roomMap:settings.map, map=MAPS[key];
   const board=selection?customGeometry(selection.layout):previews[key];
   if(selection)board.custom=true;
   $('#atlas-caption').innerHTML='<small class="eyebrow">'+(selection?'Custom map':map.kind)+' · '+(selection?.layout.cells.length??board.tiles.length)+
-    ' hexes · '+(selection?'Solo play':'Sample terrain')+'</small><h2>'+escape(selection?.layout.name??map.name)+'</h2><p>'+
+    ' hexes · '+board.ports.length+' ports</small><h2>'+escape(selection?.layout.name??map.name)+'</h2><p>'+
     (selection?'Numbers and mystery terrain are generated at the start of each match.':map.description)+'</p>';
   camera.setModel({board,seed:'preview/'+key,hero:true});
   document.querySelectorAll('.map-option').forEach(button=>
@@ -3451,7 +3470,8 @@ function statsPage(){
 function renderHome(focus=false){
   camera?.dispose();
   camera=null;
-  const page=tab==='home'?homePage():tab==='profile'?profilePage():tab==='stats'?statsPage():tab==='builder'?builderPage():setupPage();
+  const page=tab==='home'?homePage():tab==='profile'?profilePage():tab==='stats'?statsPage():tab==='builder'?builderPage():
+    tab==='multi'?multiplayerPage():setupPage();
   root.innerHTML=appHeader()+'<main class="app-view" id="app-view" tabindex="-1"><div class="app-content">'+page+
     '</div></main>'+appBottom();
   const canvas=$('#world');
@@ -3468,6 +3488,8 @@ function renderHome(focus=false){
 
 function showTab(next){
   roomWaiting=false;
+  roomStep='menu';
+  roomError='';
   clearTimeout(roomTimer);
   tab=next;
   if(screen==='game'){state=null;shell('home');}
@@ -3475,38 +3497,61 @@ function showTab(next){
   if(tab==='home')checkHomeScreenUpdate();
 }
 
-function onlinePanel(){
-  const title='<h2 id="online-room-title">Online rooms</h2>';
+function roomLobby(){
+  const title='<h1 id="online-room-title">Room lobby</h1>';
   const error=roomError?'<p class="room-error" role="status">'+escape(roomError)+'</p>':'';
-  if(roomSession&&!roomWaiting)return title+error+'<p>Room <strong>'+roomSession.code+'</strong> is saved on this device.</p>'+
-    btn('Reconnect','online-reconnect',{className:'button primary',icon:'group'});
-  if(roomSession&&roomWaiting){
-    const room=roomView;
-    if(!room)return title+error+'<p role="status">Connecting to '+roomSession.code+'…</p>';
-    const enoughPlayers=room.names.length>=RULES.minPlayers;
-    const canStart=room.seat===0&&enoughPlayers;
-    return title+'<div class="room-invite"><div><small>Room code</small><strong class="room-code">'+room.code+'</strong></div>'+
-      btn('Copy code','online-copy',{className:'button secondary'})+'</div>'+error+
-      '<p>'+escape(MAPS[room.map].name)+' · '+room.names.length+' of 4 players</p>'+
-      '<ol class="room-players">'+room.names.map((name,index)=>'<li><span>'+escape(name)+'</span><small>'+
-        [index===0?'Host':'',index===room.seat?'You':''].filter(Boolean).join(' · ')+'</small></li>').join('')+'</ol>'+
-      (!canStart?'<p role="status">'+(enoughPlayers?'Waiting for the host to start.':'Waiting for at least two players.')+'</p>':'')+
-      '<div class="room-buttons">'+btn('Leave lobby','online-leave',{className:'button secondary',attrs:roomBusy?'disabled':''})+
-      (canStart?btn('Start online match','online-start',{className:'button primary',attrs:roomBusy?'disabled':''}):'')+'</div>';
-  }
-  return title+'<p>Play with 2 to 4 people on separate devices.</p>'+error+
+  const room=roomView;
+  if(!room)return title+error+'<p role="status">Connecting to your room…</p>';
+  const enoughPlayers=room.names.length>=RULES.minPlayers;
+  const canStart=room.seat===0&&enoughPlayers;
+  return title+'<div class="room-invite"><div><small>Room code</small><strong class="room-code">'+room.code+'</strong></div>'+
+    btn('Copy code','online-copy',{className:'button secondary'})+'</div>'+error+
+    '<p>'+escape(MAPS[room.map].name)+' · '+room.names.length+' of 4 players</p>'+
+    '<ol class="room-players">'+room.names.map((name,index)=>'<li><span>'+escape(name)+'</span><small>'+
+      [index===0?'Host':'',index===room.seat?'You':''].filter(Boolean).join(' · ')+'</small></li>').join('')+'</ol>'+
+    (!canStart?'<p role="status">'+(enoughPlayers?'Waiting for the host to start.':'Waiting for at least two players.')+'</p>':'')+
+    '<div class="room-buttons">'+btn('Leave lobby','online-leave',{className:'button secondary',attrs:roomBusy?'disabled':''})+
+    (canStart?btn('Start online match','online-start',{className:'button primary',attrs:roomBusy?'disabled':''}):'')+'</div>';
+}
+
+function multiplayerPage(){
+  if(roomSession&&roomWaiting)return '<div class="multiplayer-page"><section class="online-room" id="online-room" data-stage="lobby" '+
+    'aria-labelledby="online-room-title">'+roomLobby()+'</section></div>';
+  if(roomStep==='menu')return '<section class="multiplayer-page">'+intro('Multiplayer','Play online with 2 to 4 people.')+
+    (roomServer?'':'<p class="room-error" role="status">Online rooms are unavailable here.</p>')+
+    '<div class="room-entry">'+
+    btn('Join room','room-join',{className:'button secondary',icon:'group',attrs:roomServer?'':'disabled'})+
+    btn('Create room','room-create',{className:'button primary',icon:'plus',attrs:roomServer?'':'disabled'})+'</div></section>';
+  const joining=roomStep==='join';
+  return '<div class="multiplayer-page'+(joining?'':' room-create-page')+'">'+
+    '<div class="room-step-heading">'+iconButton('back','room-back','Back to multiplayer','setup-settings')+
+    '<h1 id="room-step-title" tabindex="-1">'+(joining?'Join room':'Create room')+'</h1></div>'+
+    '<section class="online-room" id="online-room" aria-labelledby="room-step-title">'+
+    (joining&&roomSession?'<div class="room-reconnect"><p>You have a saved room on this device.</p>'+
+      btn('Reconnect','online-reconnect',{className:'button secondary',icon:'group'})+'</div>':'')+
     '<form id="online-room-form"><label>Your name<input name="name" maxlength="20" autocomplete="nickname" required value="'+attr(settings.name==='You'?'':settings.name)+'"></label>'+
-    '<label>Room code<input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'+
-    '<div class="room-buttons"><button class="button secondary" name="intent" value="join" '+(roomBusy?'disabled':'')+'>Join room</button>'+
-    '<button class="button primary" name="intent" value="create" '+(roomBusy?'disabled':'')+'>Create room</button></div>'+
-    '<small>New rooms use the selected map below.</small></form>';
+    (joining?'<label>Room code<input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>':'')+
+    (roomSession?'<small>Using another room replaces the saved connection on this device.</small>':'')+
+    '<p class="room-error" id="room-form-error" role="status" '+(roomError?'':'hidden')+'>'+escape(roomError)+'</p>'+
+    (joining?'<div class="room-buttons"><button class="button primary" type="submit" '+(roomBusy?'disabled':'')+'>Join room</button></div>':'')+
+    '</form></section>'+(joining?'':mapPicker(true))+'</div>';
 }
 
 function refreshRoomPanel(){
+  if(screen!=='home'||tab!=='multi')return;
   const node=$('#online-room');
-  if(node){
-    node.innerHTML=onlinePanel();
-    $('.setup-layout').hidden=!!roomSession;
+  const inLobby=!!roomSession&&roomWaiting;
+  if(inLobby){
+    if(node?.dataset.stage==='lobby')node.innerHTML=roomLobby();
+    else renderHome();
+  }else if(node?.dataset.stage==='lobby'){
+    renderHome();
+  }else{
+    const error=$('#room-form-error');
+    if(error){error.textContent=roomError;error.hidden=!roomError;}
+    for(const control of root.querySelectorAll('#online-room-form button, [form="online-room-form"], [data-action="online-reconnect"]')){
+      control.disabled=roomBusy;
+    }
   }
 }
 
@@ -3602,7 +3647,7 @@ async function changeRoom(operation,action,onSuccess){
   try{
     const result=await roomRequest('/'+session.code+'/'+operation,{revision:roomView.revision,action},session.token);
     if(session!==roomSession||!watchingRoom())return;
-    if(result.left){rememberRoom(null);roomWaiting=false;roomView=null;roomError='';}
+    if(result.left){rememberRoom(null);roomWaiting=false;roomStep='menu';roomView=null;roomError='';}
     else updateRoom(result);
     onSuccess?.();
   }catch(error){
@@ -4380,30 +4425,26 @@ document.addEventListener('submit',async e=>{
   }
   if(e.target.id==='online-room-form'){
     e.preventDefault();
-    if(roomBusy||roomSession||!roomServer)return;
+    if(roomBusy||!roomServer||roomStep==='menu')return;
     const data=new FormData(e.target);
     const name=String(data.get('name')??'').trim();
     const code=String(data.get('code')??'').trim().toUpperCase();
-    const joining=e.submitter?.value!=='create';
+    const joining=roomStep==='join';
     if(!name||joining&&!/^[2-9A-HJ-NP-Z]{6}$/.test(code)){
       const nameValid=!!name;
       notice(nameValid?'Enter the six-character room code.':'Enter your name.');
       e.target.elements[nameValid?'code':'name'].focus();return;
     }
     roomBusy=true;roomError='';
-    for(const control of e.target.querySelectorAll('button'))control.disabled=true;
+    refreshRoomPanel();
     try{
-      const result=await roomRequest(joining?'/'+code+'/join':'',{name,map:settings.map});
+      const result=await roomRequest(joining?'/'+code+'/join':'',joining?{name}:{name,map:roomMap});
       rememberRoom(result.code,result.token);
       roomWaiting=screen==='home'&&tab==='multi';
       if(roomWaiting)updateRoom(result);
     }catch(error){roomError=error.message;}
     finally{
       roomBusy=false;refreshRoomPanel();queueRoomPoll();
-      if(!roomSession&&$('#online-room-form')){
-        $('#online-room-form').elements.name.value=name;
-        $('#online-room-form').elements.code.value=code;
-      }
     }
     return;
   }
@@ -4443,6 +4484,15 @@ document.addEventListener('click',e=>{
   if(!button||button.disabled)return;
   const action=button.dataset.action;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
+  if(['room-join','room-create','room-back'].includes(action)){
+    if(roomBusy||screen!=='home'||tab!=='multi')return;
+    roomStep=action==='room-back'?'menu':action.slice(5);
+    if(roomStep==='create')roomMap=settings.map;
+    roomError='';
+    renderHome();
+    ($('#room-step-title')??$('[data-action="room-join"]'))?.focus({preventScroll:true});
+    return;
+  }
   if(action==='online-reconnect'){
     roomWaiting=true;roomView=null;roomError='';refreshRoomPanel();queueRoomPoll(0);return;
   }
@@ -4479,8 +4529,13 @@ document.addEventListener('click',e=>{
   if(action==='play'){openPanel('solo');return;}
   if(action==='continue'&&saved){enterMatch(saved);return;}
   if(camera&&screen==='home'&&action.startsWith('map-')){
-    if(tab==='solo')selectCustom(null);
-    settings={...settings,map:action.slice(4)};write(PREFS,JSON.stringify(settings));updatePreview();return;
+    const map=action.slice(4);
+    if(tab==='multi')roomMap=map;
+    else{
+      selectCustom(null);
+      settings={...settings,map};write(PREFS,JSON.stringify(settings));
+    }
+    updatePreview();return;
   }
   if(screen!=='game')return;
   if(action==='toggle-sound'){
