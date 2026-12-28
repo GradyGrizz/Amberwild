@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_action:
-        description: Verify, upload, or deploy online rooms and upload to Apple.
+        description: Verify, upload, or upload with an online room server.
         required: true
         default: verify
         type: choice
@@ -17,6 +17,11 @@ on:
           - verify
           - upload
           - upload_online
+          - upload_hosted
+      room_host:
+        description: Hostname of the existing room server for upload_hosted.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,12 +32,12 @@ concurrency:
 
 jobs:
   rooms:
-    name: Deploy and verify online rooms
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_action == 'upload_online'
+    name: Verify online rooms
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release_action == 'upload_online' || inputs.release_action == 'upload_hosted')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      host: ${{ steps.deploy.outputs.host }}
+      host: ${{ steps.deploy.outputs.host || steps.hosted.outputs.host }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,21 +48,34 @@ jobs:
           node-version: '24'
 
       - name: Deploy the Cloudflare Worker and D1 database
+        if: inputs.release_action == 'upload_online'
         id: deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node multiplayer/deploy.mjs
 
+      - name: Select existing room server
+        if: inputs.release_action == 'upload_hosted'
+        id: hosted
+        env:
+          ROOM_HOST: ${{ inputs.room_host }}
+        run: |
+          if [[ ! "$ROOM_HOST" =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$ || "${#ROOM_HOST}" -gt 253 ]]; then
+            echo "Enter the room server's DNS hostname without https:// or a path." >&2
+            exit 2
+          fi
+          printf 'host=%s\n' "$ROOM_HOST" >> "$GITHUB_OUTPUT"
+
       - name: Verify a live three-player room
         env:
-          PIONEERS_ROOM_TEST_URL: https://${{ steps.deploy.outputs.host }}
+          PIONEERS_ROOM_TEST_URL: https://${{ steps.deploy.outputs.host || steps.hosted.outputs.host }}
         run: node --test multiplayer/rooms.test.mjs
 
   build:
     name: Build or upload iOS
     needs: rooms
-    if: ${{ !cancelled() && (needs.rooms.result == 'success' || (needs.rooms.result == 'skipped' && inputs.release_action != 'upload_online')) }}
+    if: ${{ !cancelled() && (needs.rooms.result == 'success' || (needs.rooms.result == 'skipped' && inputs.release_action != 'upload_online' && inputs.release_action != 'upload_hosted')) }}
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -75,7 +93,7 @@ jobs:
         run: bash ios/scripts/testflight.sh verify
 
       - name: Sign and upload to App Store Connect
-        if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'upload' || inputs.release_action == 'upload_online')
+        if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'upload' || inputs.release_action == 'upload_online' || inputs.release_action == 'upload_hosted')
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
