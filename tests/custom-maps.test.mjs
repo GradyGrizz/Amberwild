@@ -32,6 +32,33 @@ function play(state,action){
   return result.state;
 }
 
+test('solo matches with one to three bots keep their difficulty and opening order after reload',()=>{
+  const difficulties=['easy','medium','hard'];
+  for(const [index,difficulty] of difficulties.entries()){
+    const bots=index+1, seats=bots+1;
+    let state=newMatch({bots,difficulty},'solo-opening-'+bots);
+    const order=[];
+    for(let i=0;i<seats*2;i++){
+      const actor=state.active;
+      order.push(actor);
+      state=play(state,{type:'startSettlement',at:locations(state,actor,'startSettlement')[0]});
+      state=decode(encode(state));
+      assert(state);
+      state=play(state,{type:'startRoad',at:locations(state,actor,'startRoad')[0]});
+    }
+    assert.deepEqual(order.slice(seats),order.slice(0,seats).reverse());
+    state=decode(encode(state));
+    assert.equal(state.phase,'roll');
+    assert.equal(state.active,order[0]);
+    assert.equal(state.players.length,seats);
+    assert.equal(state.settings.bots,bots);
+    assert.equal(state.settings.difficulty,difficulty);
+  }
+  const legacy=newMatch({},'legacy-solo');
+  delete legacy.settings.bots;
+  assert.equal(decode(encode(legacy)).settings.bots,3);
+});
+
 test('the builder validates resources, size, connected land and unique coastal docks',()=>{
   const map=layout('grain');
   assert.match(customMapIssue(map),/each resource/);

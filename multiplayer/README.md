@@ -1,8 +1,8 @@
 # Pioneer Lands online rooms
 
-Three or four people can play from separate devices. One player creates a room, shares its six-character code, and starts the match when everyone has joined. Players can leave the match screen and reconnect from **Multiplayer** on the same device. Lobby codes expire after one day without a change and live matches after seven days without a move.
+Two to four people can play from separate devices. One player creates a room, shares its six-character code, and starts the match once a friend has joined. Players can leave the match screen and reconnect from **Multiplayer** on the same device. Lobby codes expire after one day without a change and live matches after seven days without a move.
 
-TestFlight distributes the iOS app. A Cloudflare Worker runs the room API and D1 stores the rooms and matches. GitHub Pages can still serve the browser edition. Solo and four-player pass-and-play continue to work offline.
+TestFlight distributes the iOS app. A Cloudflare Worker can run the room API with D1 storing the rooms and matches. GitHub Pages can serve the browser edition. Solo matches work offline with one to three bots.
 
 ## Test locally
 
@@ -13,17 +13,17 @@ node --test multiplayer/rooms.test.mjs
 node multiplayer/serve.mjs
 ```
 
-Open `http://127.0.0.1:3000` in three separate browser profiles or devices that can reach the server. The local server test verifies turn order, private hands, duplicate requests, and reconnecting after the server restarts. The server uses an SQLite file in this directory by default. Use `PIONEERS_DB=:memory:` for an ephemeral server or select a custom path to keep the data elsewhere.
+Open `http://127.0.0.1:3000` in two separate browser profiles or devices that can reach the server. The local server test verifies turn order, private hands, duplicate requests, and reconnecting after the server restarts. The server uses an SQLite file in this directory by default. Use `PIONEERS_DB=:memory:` for an ephemeral server or select a custom path to keep the data elsewhere.
 
 ## Host the room server
 
 ### Deploy an online TestFlight build with GitHub Actions
 
 1. Set the `CLOUDFLARE_ACCOUNT_ID` repository variable and the `CLOUDFLARE_API_TOKEN` repository secret. The token needs **Workers Scripts → Edit** and **D1 → Edit** for that account.
-2. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload_online**. The workflow reuses the account’s `workers.dev` subdomain and room database when they exist. It applies the D1 migrations, deploys the Worker, and verifies a live three-player room.
+2. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload_online**. The workflow reuses the account’s `workers.dev` subdomain and room database when they exist. It applies the D1 migrations, deploys the Worker, and verifies live rooms.
 3. The same workflow packages the verified host into the iOS app and uploads it using the [existing Apple signing setup](../ios/README.md). Add the new build to your TestFlight group after Apple processes it.
 
-For an already deployed room server, choose **upload_hosted** and enter its hostname in **room_host**. The workflow verifies a live three-player room and packages the hostname into the TestFlight build after the test passes.
+For an already deployed room server, choose **upload_hosted** and enter its hostname in **room_host**. The workflow verifies live rooms and packages the hostname into the TestFlight build after the tests pass.
 
 ### Deploy manually from a terminal
 

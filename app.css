@@ -313,10 +313,6 @@ body.app-mode {
 }
 .setup-controls {display: flex; gap: 8px; max-width: 1120px; padding: 9px max(20px, env(safe-area-inset-right)) 7px max(20px, env(safe-area-inset-left)); margin: auto}
 .setup-controls .button {flex: 1; padding-inline: 7px; min-width: 0}
-.local-names {display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 1px solid var(--app-line); border-radius: 15px; padding: 9px 12px 12px; margin: 0}
-.local-names legend {font-weight: 720; font-size: .85rem; padding: 0 5px}
-.local-names label {display: grid; gap: 3px; color: var(--app-muted); font-size: .75rem}
-.local-names input {width: 100%; min-height: 44px; border: 1px solid #bfd0c1; border-radius: 9px; padding: 7px; background: var(--app-surface); color: var(--app-ink); font-size: 16px}
 .app-sheet {max-width: 640px}
 .profile-banner {
   display: flex;
@@ -349,11 +345,6 @@ body.app-mode {
 .result-row strong {overflow-wrap: anywhere}
 .result-row small {grid-column: 1 / -1; color: var(--app-muted)}
 .empty-state {border: 1px dashed #b9cbbd; margin-top: 10px; border-radius: 14px; padding: 18px; display: grid; gap: 10px; justify-items: start; color: var(--app-muted); font-size: .87rem}
-.handoff-dialog {text-align: center}
-.handoff-dialog::backdrop {background: #132c26}
-.handoff-copy {display: grid; justify-items: center; gap: 14px; padding: 19px 12px}
-.handoff-copy strong {font: 600 30px/1.1 var(--serif); overflow-wrap: anywhere}
-.handoff-copy p {font-size: .92rem; color: var(--app-muted)}
 .game-mode .board-card canvas {user-select: none; -webkit-user-select: none; -webkit-touch-callout: none}
 .game-mode .board-card {overscroll-behavior: none; touch-action: none}
 .ranking {padding-inline-start: 22px; margin-top: 6px; color: var(--app-muted); line-height: 1.5}
@@ -364,7 +355,6 @@ body.app-mode {
 .setup-settings:hover {background: #dce9dc}
 .map-chooser-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
 .map-chooser-heading > span {color: var(--app-muted); font-size: .78rem}
-.setup-layout > .local-names {grid-column: 1 / -1}
 @media (max-width: 720px) {
   .app-header-inner {height: 56px; padding-inline: max(15px, env(safe-area-inset-left)) max(15px, env(safe-area-inset-right))}
   .app-wordmark {font-size: 24px}
@@ -391,7 +381,6 @@ body.app-mode {
   .setup-controls {padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right))}
   .app-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom)); max-height: min(86dvh, 740px)}
   .game-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom))}
-  .game-mode .handoff-dialog {margin: auto}
   .game-mode .camera-actions .icon-button {width: 44px; min-height: 44px}
   .game-mode .placement {max-width: calc(100% - 65px)}
   .game-mode .placement .button {min-height: 44px}
