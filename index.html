@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="19">
-<meta name="amber&#119;ild-build" content="19">
+<meta name="pioneers-build" content="20">
+<meta name="amber&#119;ild-build" content="20">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +22,7 @@
   background: #f4f0e6;
   --page:#f4f0e6;
   --paper:#fcf9f0;
-  --resource-sheet:url("resource-sheet.png");
+  --resource-sheet:url("resource-sheet.png?v=20");
   --ink:#252e28;
   --muted:#65695c;
   --line:#ded8c8;
@@ -197,7 +197,7 @@ h1,h2,h3,p,ol,ul {margin:0}
 .wood {--resource:#3c644c;--tint:#e6ebd9}
 .brick {--resource:#9b503d;--tint:#f4e0d4}
 .grain {--resource:#88601e;--tint:#f6ead0}
-.wool {--resource:#5a7042;--tint:#edf0d9}
+.wool {--resource:#346b52;--tint:#deefe2}
 .ore {--resource:#54637d;--tint:#e5e9e8}
 .gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in .72s ease both}
 .gain.spent {background:#6f4736}
@@ -1916,13 +1916,13 @@ return {SLOT,encode,decode};
 })();
 
 modules["art.mjs"] = (() => {
-const {hash,nextRandom,pips,RES,COLORS} = modules["rules.ts"];
+const {hash,pips,RES,COLORS} = modules["rules.ts"];
 const PALETTE = {
-  wood:{base:'#52724d',highlight:'#a3be76',dark:'#203f37',ink:'#426c54',name:'Pine forest'},
-  brick:{base:'#ad674a',highlight:'#efb584',dark:'#613d3d',ink:'#a8543d',name:'Clay ridge'},
-  grain:{base:'#b58a4d',highlight:'#f3d587',dark:'#7b6245',ink:'#93651c',name:'Grain fields'},
-  wool:{base:'#839656',highlight:'#c8cf83',dark:'#465b3d',ink:'#637745',name:'Sheep pasture'},
-  ore:{base:'#777d7e',highlight:'#d5d6c3',dark:'#3b5055',ink:'#5d6981',name:'Ore mountains'},
+  wood:{base:'#284f3d',highlight:'#3f7453',dark:'#132e26',ink:'#315c43',name:'Pine forest'},
+  brick:{base:'#aa583c',highlight:'#e99166',dark:'#76392d',ink:'#a8543d',name:'Clay ridge'},
+  grain:{base:'#bd8b24',highlight:'#f3ca58',dark:'#765821',ink:'#93651c',name:'Grain fields'},
+  wool:{base:'#8ab694',highlight:'#c1e3bd',dark:'#517b60',ink:'#42725a',name:'Sheep pasture'},
+  ore:{base:'#5a7685',highlight:'#aac0cc',dark:'#334854',ink:'#526d7d',name:'Ore mountains'},
 };
 
 function polygon(ctx,points,fill,stroke,width=1) {
@@ -1942,131 +1942,29 @@ function ellipse(ctx,x,y,rx,ry,fill,angle=0) {
 }
 const HEX = [[97,56],[0,112],[-97,56],[-97,-56],[0,-112],[97,-56]];
 
-function wash(ctx,x,y,r,inner) {
-  const shade = ctx.createRadialGradient(x,y,0,x,y,r);
-  shade.addColorStop(0,inner);
-  shade.addColorStop(1,'#0000');
-  ctx.fillStyle=shade;ctx.fillRect(x-r,y-r,r*2,r*2);
-}
-
-function forest(ctx,rand) {
-  for (let i=0;i<20;i++) {
-    const x=rand()*210-105,y=rand()*215-108;
-    wash(ctx,x,y,22+rand()*32,i%2?'#163d3477':'#c1be6460');
-  }
-  const trees = Array.from({length:132},()=>[rand()*218-109,rand()*213-100,5+rand()*14]).sort((a,b)=>a[1]-b[1]);
-  const greens=['#799568','#91a86c','#4c7757','#5a8759','#69915b','#a4ae6c'];
-  for (const [x,y,h] of trees) {
-    ellipse(ctx,x+h*.24,y+h*.28,h*.62,h*.23,'#203b335a',.25);
-    const w=h*.46;
-    polygon(ctx,[[x,y-h],[x+w*.6,y-h*.45],[x+w*.43,y-h*.43],[x+w,y+.4],[x-w,y+.4],[x-w*.52,y-h*.45],[x-w*.68,y-h*.43]],greens[Math.floor(rand()*greens.length)]);
-    polygon(ctx,[[x,y-h],[x+w*.53,y-h*.42],[x+w*.33,y-h*.43],[x+w,y+.4],[x,y+.4]],'#264d3d59');
-    line(ctx,[[x,y-h],[x-w*.51,y-h*.44],[x-w*.28,y-h*.43]],'#dae1a24d',.66);
-  }
-}
-
-function grain(ctx,rand) {
-  ctx.save();ctx.rotate(-.37+rand()*.7);
-  const fields=['#d3a85b','#ce984a','#d9b268','#b58243','#e3bc6d','#c79d56'];
-  for (let row=-2;row<=2;row++) for (let col=-2;col<=2;col++) {
-    const x=col*67-25+(row%2)*21,y=row*48-22,bend=rand()*8-4;
-    const edges=[[x,y+4],[x+66,y+bend+1],[x+66,y+47+bend],[x,y+46]];
-    ctx.save();polygon(ctx,edges,fields[(row*5+col+24)%fields.length],'#73573b9e',1.4);ctx.clip();
-    for (let k=0;k<19;k++) {
-      const dx=x+k*3.8+1;
-      line(ctx,[[dx,y],[dx-4,y+18],[dx-1,y+31],[dx+4,y+49]],k%3?'#76563258':'#fff1ad90',k%3?1:1.25);
-      for(let j=0;j<6;j++) ellipse(ctx,dx+(rand()-.5)*2,y+rand()*50,.45,1.6,'#ffe3a183',.2);
-    }
+function terrain(resource,seed,atlas) {
+  const tile=document.createElement('canvas');
+  tile.width=280;tile.height=295;
+  const ctx=tile.getContext('2d');
+  ctx.translate(140,147.5);ctx.scale(1.25,1.25);
+  polygon(ctx,HEX);ctx.clip();
+  const palette=PALETTE[resource], pattern=hash(seed+'/'+resource);
+  const background=ctx.createLinearGradient(-80,-98,80,108);
+  background.addColorStop(0,palette.highlight);
+  background.addColorStop(.55,palette.base);
+  background.addColorStop(1,palette.dark);
+  ctx.fillStyle=background;ctx.fillRect(-112,-118,224,236);
+  if(atlas.naturalWidth){
+    const frame=atlas.naturalWidth/3, slot=RES.indexOf(resource);
+    const size=238+pattern%17;
+    ctx.save();
+    ctx.rotate(((pattern%7)-3)*.095);
+    if(pattern&8)ctx.scale(-1,1);
+    ctx.drawImage(atlas,slot%3*frame+1,Math.floor(slot/3)*frame+1,frame-2,frame-2,-size/2,-size/2,size,size);
     ctx.restore();
   }
-  for(let i=0;i<18;i++) {
-    const x=rand()*200-100,y=rand()*200-100;
-    ellipse(ctx,x+1,y+2,4.6,2.2,'#6a4e3a72');
-    ellipse(ctx,x,y,3,2.2,'#ffda83');
-    line(ctx,[[x-1,y-1.5],[x-1,y+1.6]],'#9e6942',.7);
-  }
-  ctx.restore();
-}
-
-function pasture(ctx,rand) {
-  for(let i=0;i<32;i++){
-    const x=rand()*230-115,y=rand()*230-115;
-    wash(ctx,x,y,20+rand()*42,i%3?'#d4d99243':'#3e683c69');
-  }
-  for(let i=0;i<9;i++){
-    const x=rand()*190-95,y=rand()*200-100,spread=rand()*32+14;
-    ctx.beginPath();ctx.moveTo(x-spread,y+8);ctx.quadraticCurveTo(x,y-spread*.62,x+spread,y+5);
-    ctx.strokeStyle='#f0e9ac28';ctx.lineWidth=1.3;ctx.stroke();
-  }
-  ctx.beginPath();ctx.moveTo(-104,43);ctx.bezierCurveTo(-33,15,4,68,28,40);ctx.bezierCurveTo(49,20,35,-28,108,-15);
-  ctx.strokeStyle='#596e4784';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#d6c88e89';ctx.lineWidth=2.6;ctx.stroke();
-  for(let i=0;i<380;i++){
-    const x=rand()*210-105,y=rand()*220-110;
-    line(ctx,[[x,y],[x-.7,y-2.5],[x+.5,y-.4],[x+1.3,y-2]],i%3?'#47674450':'#d6dc9677',.55);
-  }
-  for(let i=0;i<22;i++){
-    const x=(rand()-.5)*45+(i%2?49:-48),y=(rand()-.5)*54+(i%2?-40:21);
-    ellipse(ctx,x+1,y+1.5,4.5,2.55,'#41574994',.32);
-    ellipse(ctx,x,y,3.6,2.65,'#f3e5c0',.25);
-    ellipse(ctx,x-1,y-1.2,1.7,1,'#fff6d7');
-    ellipse(ctx,x+3.2,y-.9,1.35,1.1,'#564c42');
-  }
-}
-
-function clay(ctx,rand) {
-  for(let i=0;i<15;i++) wash(ctx,rand()*220-110,rand()*220-110,31+rand()*42,i%2?'#f4b47d6b':'#723f426b');
-  ctx.save();ctx.rotate(-.39+rand()*.65);
-  for(let i=0;i<12;i++){
-    let y=-124+i*22;
-    let a=rand()*23,b=rand()*23;
-    const colors=['#95553e','#c18560','#dda179','#b76a4b','#edb183'];
-    polygon(ctx,[[-120,y+a],[-78,y-7],[-49,y+b],[-15,y+b+8],[22,y-7],[54,y-2],[85,y+b-5],[120,y+b],
-      [120,y+b+15],[85,y+b+10],[54,y+10],[22,y+3],[-15,y+b+23],[-49,y+b+15],[-78,y+6],[-120,y+a+14]],colors[i%colors.length]+'b9');
-    line(ctx,[[-116,y+a],[-78,y-7],[-49,y+b],[-15,y+b+8],[22,y-7],[54,y-2],[85,y+b-5],[117,y+b]],'#fff0b16b',1);
-    line(ctx,[[-116,y+a+11],[-78,y+4],[-49,y+b+12],[-15,y+b+16],[22,y+3],[54,y+9],[85,y+b+8],[117,y+b+13]],'#74483c8b',2.2);
-  }
-  ctx.restore();
-  for(let i=0;i<71;i++){
-    const x=rand()*220-110,y=rand()*220-110,s=rand()*4+1;
-    polygon(ctx,[[x-s,y],[x,y-s*.58],[x+s,y],[x+s*.2,y+s*.52]],i%2?'#edb48d94':'#76453e9d');
-  }
-}
-
-function mountain(ctx,rand) {
-  for(let i=0;i<28;i++) wash(ctx,rand()*220-110,rand()*220-110,25+rand()*34,i%2?'#c9c3a75a':'#374b4d8e');
-  const peaks = [[-59,-50,43],[12,-57,54],[46,-36,38],[-23,-21,34],[-68,18,31],[57,24,45],[-22,44,44],[20,67,47]];
-  for(let i=0;i<20;i++) peaks.push([rand()*220-110,rand()*236-105,10+rand()*24]);
-  peaks.sort((a,b)=>a[1]-b[1]);
-  for(const [x,y,h] of peaks){
-    const px=x-h*.08,py=y-h;
-    polygon(ctx,[[x-h*.91,y+h*.08],[x-h*.42,y-h*.42],[px,py],[x+h*.34,y-h*.48],[x+h*.83,y],[x+h*.30,y+h*.20]],'#47595b');
-    polygon(ctx,[[x-h*.91,y+h*.08],[x-h*.42,y-h*.42],[px,py],[x+h*.14,y-h*.42],[x-h*.18,y-h*.15],[x+h*.3,y+h*.14]],'#969b8e');
-    polygon(ctx,[[px,py],[x+h*.14,y-h*.42],[x-h*.04,y-h*.54],[x-h*.18,y-h*.34],[x-h*.32,y-h*.48],[x-h*.56,y-h*.24],[x-h*.42,y-h*.42]],h>36?'#ebe3ca':'#b9bbae');
-    polygon(ctx,[[x+h*.33,y-h*.46],[x+h*.39,y-h*.17],[x+h*.62,y],[x+h*.18,y-h*.01],[x+h*.12,y-h*.39]],'#56696b');
-    line(ctx,[[px,py],[x+h*.14,y-h*.42],[x-h*.10,y-h*.13],[x+h*.27,y+h*.08]],'#cfccab77',.95);
-  }
-}
-
-function terrain(resource,seed) {
-  const tile = document.createElement('canvas');
-  tile.width=224;tile.height=236;
-  const ctx=tile.getContext('2d');
-  ctx.translate(112,118);
-  polygon(ctx,HEX);ctx.clip();
-  const palette=PALETTE[resource];
-  const random={rng:hash(seed+'/'+resource)};
-  const rand=()=>nextRandom(random);
-  const background=ctx.createLinearGradient(-80,-98,80,108);
-  background.addColorStop(0,palette.highlight);background.addColorStop(.46,palette.base);background.addColorStop(1,palette.dark);
-  ctx.fillStyle=background;ctx.fillRect(-112,-118,224,236);
-  ({wood:forest,grain,wool:pasture,brick:clay,ore:mountain})[resource](ctx,rand);
-  for(let i=0;i<4800;i++){
-    const radius=rand()*1.02+.2;
-    ctx.fillStyle=i%2?'#fff1c320':'#152a2b1f';
-    ctx.fillRect(rand()*205-102,rand()*226-113,radius,radius*.75);
-  }
-  polygon(ctx,HEX,null,'#263d3475',2.5);
-  line(ctx,[HEX[2],HEX[3],HEX[4],HEX[5]],'#f5dfaa63',1.7);
+  polygon(ctx,HEX,null,'#203831bd',2.4);
+  line(ctx,[HEX[2],HEX[3],HEX[4],HEX[5]],'#f5e2b955',1.5);
   return tile;
 }
 
@@ -2218,9 +2116,11 @@ return {resourceArt};
 })();
 
 modules["camera.mjs"] = (() => {
-const {terrain,piece,banditPiece,token,compass,PALETTE} = modules["art.mjs"];
+const {terrain,piece,banditPiece,token,compass} = modules["art.mjs"];
 const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
+const terrainAtlas=new Image();
+terrainAtlas.src='terrain-sheet.webp?v=20';
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
@@ -2323,7 +2223,13 @@ class BoardView {
     this.pending=0;this.seed='';
     this.resourceSheet=new Image();
     this.resourceSheet.addEventListener('load',()=>this.renderSoon(),{once:true});
-    this.resourceSheet.src='resource-sheet.png';
+    this.resourceSheet.src='resource-sheet.png?v=20';
+    this.onTerrainLoad=()=>{
+      if(!this.model)return;
+      this.loadTerrain(this.model);
+      this.renderSoon();
+    };
+    if(!terrainAtlas.naturalWidth)terrainAtlas.addEventListener('load',this.onTerrainLoad,{once:true});
     this.resize=new ResizeObserver(()=>this.renderSoon());this.resize.observe(canvas);
     canvas.addEventListener('pointerdown',e=>this.down(e));
     canvas.addEventListener('pointermove',e=>this.move(e));
@@ -2338,15 +2244,19 @@ class BoardView {
     canvas.addEventListener('keydown',e=>this.key(e));
   }
   dispose(){
+    terrainAtlas.removeEventListener('load',this.onTerrainLoad);
     this.resize.disconnect();cancelAnimationFrame(this.pending);this.disposed=true;
+  }
+  loadTerrain(model){
+    this.images=model.board.tiles.map(tile=>RES.includes(tile.resource)?terrain(tile.resource,model.seed+'/'+tile.id,terrainAtlas):null);
+    this.staticMap=null;
   }
   setModel(model){
     const changed=this.model?.board!==model.board;
     if(changed){
       this.zoom=1;this.dx=0;this.dy=0;
       this.rings=shoreRings(model.board).map(ring=>ring.vertices);
-      this.images=model.board.tiles.map(t=>RES.includes(t.resource)?terrain(t.resource,model.seed+'/'+t.id):null);
-      this.staticMap=null;
+      this.loadTerrain(model);
     }
     this.hiddenTiles=new Set(model.hiddenTiles);
     if(changed||!model.animations){
