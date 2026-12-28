@@ -72,7 +72,7 @@ xcodebuild archive \
   CODE_SIGNING_ALLOWED=NO "${settings[@]}"
 
 app="$archive/Products/Applications/Pioneers.app"
-for asset in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png terrain-sheet.webp sounds/*.mp3; do
+for asset in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png terrain-sheet.webp sounds/*.mp3 survey/*.png; do
   cmp "$asset" "$app/Web/$asset"
 done
 test -s "$app/NativeBridge.js"
