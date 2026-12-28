@@ -28,7 +28,7 @@ Pioneer Lands is an iPhone and iPad app for iOS 17 or later. The Xcode project p
 
 For a new upload, fill in **what_to_test** to publish testing instructions after Apple processes the build. Optionally enter the exact existing tester group under **beta_group** to add the build to it. Apple decides whether an external build needs Beta App Review.
 
-For a build that has already been uploaded, use **Actions → TestFlight Beta → Run workflow** on **main** and enter the build number, notes, and any group you want to add. This workflow uses the same App Store Connect API key. If Apple takes longer to process an upload, you can run **TestFlight Beta** for that build number later.
+For a build that has already been uploaded, use **Actions → TestFlight Beta → Run workflow** on **main** and enter the build number and notes. You can specify a group or provide **previous_build** to add the new build to the earlier build’s groups. This workflow uses the same App Store Connect API key. If Apple takes longer to process an upload, you can run **TestFlight Beta** for that build number later.
 
 For an online beta, set the [Cloudflare account variable and API token](../multiplayer/README.md), then choose **upload_online**. The workflow deploys the room server, checks a live match, and passes the server hostname to the app. You can also point a regular **upload** at an existing server by setting the `PIONEERS_ROOM_HOST` repository variable to its HTTPS hostname, without the scheme.
 
