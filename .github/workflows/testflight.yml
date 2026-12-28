@@ -22,6 +22,12 @@ on:
         description: Hostname of the existing room server for upload_hosted.
         required: false
         type: string
+      what_to_test:
+        description: What to Test text to add after the build is processed.
+        type: string
+      beta_group:
+        description: Exact name of an existing tester group to add this build to.
+        type: string
 
 permissions:
   contents: read
@@ -78,6 +84,8 @@ jobs:
     if: ${{ !cancelled() && (needs.rooms.result == 'success' || (needs.rooms.result == 'skipped' && inputs.release_action != 'upload_online' && inputs.release_action != 'upload_hosted')) }}
     runs-on: xcode-27
     timeout-minutes: 20
+    outputs:
+      build_number: ${{ steps.upload.outputs.build_number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,6 +101,7 @@ jobs:
         run: bash ios/scripts/testflight.sh verify
 
       - name: Sign and upload to App Store Connect
+        id: upload
         if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'upload' || inputs.release_action == 'upload_online' || inputs.release_action == 'upload_hosted')
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -101,3 +110,16 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           PIONEERS_ROOM_HOST: ${{ needs.rooms.outputs.host || vars.PIONEERS_ROOM_HOST }}
         run: bash ios/scripts/testflight.sh upload
+
+  beta:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && needs.build.outputs.build_number != '' && (inputs.what_to_test != '' || inputs.beta_group != '')
+    uses: ./.github/workflows/testflight-beta.yml
+    with:
+      build_number: ${{ needs.build.outputs.build_number }}
+      what_to_test: ${{ inputs.what_to_test }}
+      beta_group: ${{ inputs.beta_group }}
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
