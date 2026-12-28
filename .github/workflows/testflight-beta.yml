@@ -16,6 +16,12 @@ on:
       previous_build:
         description: Earlier build whose existing tester groups should receive this build.
         type: string
+      confirm_exempt_encryption:
+        description: Confirm this uploaded build uses only Apple-provided or exempt encryption.
+        type: boolean
+      submit_for_beta_review:
+        description: Submit this build for Beta App Review if Apple requires it for an external group.
+        type: boolean
   workflow_call:
     inputs:
       build_number:
@@ -27,6 +33,10 @@ on:
         type: string
       previous_build:
         type: string
+      confirm_exempt_encryption:
+        type: boolean
+      submit_for_beta_review:
+        type: boolean
     secrets:
       ASC_KEY_ID:
         required: true
@@ -64,4 +74,6 @@ jobs:
           TESTFLIGHT_NOTES: ${{ inputs.what_to_test }}
           TESTFLIGHT_GROUP: ${{ inputs.beta_group }}
           TESTFLIGHT_PREVIOUS_BUILD: ${{ inputs.previous_build }}
+          TESTFLIGHT_CONFIRM_EXEMPT: ${{ inputs.confirm_exempt_encryption }}
+          TESTFLIGHT_SUBMIT_REVIEW: ${{ inputs.submit_for_beta_review }}
         run: node ios/scripts/testflight-beta.mjs
