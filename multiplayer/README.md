@@ -23,6 +23,8 @@ Open `http://127.0.0.1:3000` in three separate browser profiles or devices that 
 2. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload_online**. The workflow reuses the account’s `workers.dev` subdomain and room database when they exist. It applies the D1 migrations, deploys the Worker, and verifies a live three-player room.
 3. The same workflow packages the verified host into the iOS app and uploads it using the [existing Apple signing setup](../ios/README.md). Add the new build to your TestFlight group after Apple processes it.
 
+For an already deployed room server, choose **upload_hosted** and enter its hostname in **room_host**. The workflow verifies a live three-player room and packages the hostname into the TestFlight build after the test passes.
+
 ### Deploy manually from a terminal
 
 1. Open the `multiplayer` directory in a terminal and run `npx wrangler@4 login` to authorize your Cloudflare account.
