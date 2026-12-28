@@ -67,7 +67,7 @@ async function findBuild(appID, buildNumber, waitForProcessing = true) {
       'filter[app]': appID,
       'filter[version]': buildNumber,
       'filter[preReleaseVersion.platform]': 'IOS',
-      'fields[builds]': 'version,expired,processingState',
+      'fields[builds]': 'version,expired,processingState,usesNonExemptEncryption',
     }});
     const builds = data.filter(build => build.attributes.version === buildNumber);
     if (builds.length > 1) throw new Error(`Build ${buildNumber} is ambiguous in App Store Connect.`);
@@ -101,11 +101,38 @@ async function saveNotes(buildID, notes) {
   if (result?.data?.attributes?.whatsNew !== notes) throw new Error('Apple did not confirm the requested What to Test notes.');
 }
 
+async function betaStatus(buildID) {
+  const {data} = await request(`/v1/builds/${buildID}/buildBetaDetail`);
+  return data.attributes;
+}
+
+const needsCompliance = status => status.internalBuildState === 'MISSING_EXPORT_COMPLIANCE'
+  || status.externalBuildState === 'MISSING_EXPORT_COMPLIANCE';
+
+async function confirmExemptEncryption(build) {
+  if (build.attributes.usesNonExemptEncryption === true) {
+    throw new Error('The build already declares non-exempt encryption. Check its export compliance in App Store Connect.');
+  }
+  const {data} = await request(`/v1/builds/${build.id}`, {method: 'PATCH', body: {data: {
+    ...link('builds', build.id), attributes: {usesNonExemptEncryption: false},
+  }}});
+  if (data?.attributes?.usesNonExemptEncryption !== false) throw new Error('Apple did not confirm the export compliance update.');
+  console.log('Apple recorded that the build uses no non-exempt encryption.');
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const status = await betaStatus(build.id);
+    if (!needsCompliance(status)) return status;
+    await wait(5000);
+  }
+  throw new Error('Apple is still updating export compliance. Run TestFlight Beta again for this build later.');
+}
+
 async function updateBeta() {
   const buildNumber = required('TESTFLIGHT_BUILD');
   const notes = process.env.TESTFLIGHT_NOTES?.trim();
   const groupName = process.env.TESTFLIGHT_GROUP?.trim();
   const previousNumber = process.env.TESTFLIGHT_PREVIOUS_BUILD?.trim();
+  const confirmExempt = process.env.TESTFLIGHT_CONFIRM_EXEMPT === 'true';
+  const submitReview = process.env.TESTFLIGHT_SUBMIT_REVIEW === 'true';
   if (groupName && previousNumber) throw new Error('Specify a tester group or a previous build, one at a time.');
   const config = await readFile(new URL('../Pioneers/Pioneers.xcconfig', import.meta.url), 'utf8');
   const bundle = config.match(/^PRODUCT_BUNDLE_IDENTIFIER[ \t]*=[ \t]*([\w.-]+)[ \t]*$/m)?.[1];
@@ -123,7 +150,7 @@ async function updateBeta() {
   const includesBuild = (items, buildID) => items.some(item => item.id === buildID);
   if (groupName || previousNumber) {
     const groups = await list(`/v1/apps/${appID}/betaGroups`, {
-      'fields[betaGroups]': 'name,hasAccessToAllBuilds', limit: '200',
+      'fields[betaGroups]': 'name,hasAccessToAllBuilds,isInternalGroup', limit: '200',
     });
     if (groupName) {
       const matching = groups.filter(item => item.attributes.name === groupName);
@@ -142,12 +169,19 @@ async function updateBeta() {
     await saveNotes(build.id, notes);
     console.log(`What to Test notes verified for build ${buildNumber} (${locale}).`);
   }
-  const status = async () => {
-    const {data: detail} = await request(`/v1/builds/${build.id}/buildBetaDetail`);
-    return `Build ${buildNumber}. Internal status ${detail.attributes.internalBuildState}. External status ${detail.attributes.externalBuildState}.`;
+  const report = status => {
+    console.log(`Build ${buildNumber}. Internal status ${status.internalBuildState}. External status ${status.externalBuildState}.`);
   };
-  const originalStatus = await status();
-  console.log(originalStatus);
+  let status = await betaStatus(build.id);
+  report(status);
+  if (needsCompliance(status)) {
+    if (confirmExempt) {
+      status = await confirmExemptEncryption(build);
+      report(status);
+    } else if (targets.length) {
+      throw new Error('Complete export compliance before assigning the build to TestFlight groups.');
+    }
+  }
   let changed = false;
   for (const group of targets) {
     if (group.attributes.hasAccessToAllBuilds) continue;
@@ -160,8 +194,18 @@ async function updateBeta() {
   }
   if (targets.length) console.log(`Build ${buildNumber} verified for ${targets.length} requested TestFlight group(s).`);
   if (changed) {
-    const updatedStatus = await status();
-    if (updatedStatus !== originalStatus) console.log(updatedStatus);
+    const updatedStatus = await betaStatus(build.id);
+    if (updatedStatus.internalBuildState !== status.internalBuildState
+      || updatedStatus.externalBuildState !== status.externalBuildState) report(updatedStatus);
+    status = updatedStatus;
+  }
+  if (submitReview && targets.some(group => group.attributes.isInternalGroup === false)
+    && status.externalBuildState === 'READY_FOR_BETA_SUBMISSION') {
+    await request('/v1/betaAppReviewSubmissions', {method: 'POST', body: {data: {
+      type: 'betaAppReviewSubmissions', relationships: {build: {data: link('builds', build.id)}},
+    }}});
+    console.log(`Build ${buildNumber} submitted to Apple for Beta App Review.`);
+    report(await betaStatus(build.id));
   }
 }
 

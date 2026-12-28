@@ -30,6 +30,8 @@ For a new upload, fill in **what_to_test** to publish testing instructions after
 
 For a build that has already been uploaded, use **Actions → TestFlight Beta → Run workflow** on **main** and enter the build number and notes. You can specify a group or provide **previous_build** to add the new build to the earlier build’s groups. This workflow uses the same App Store Connect API key. If Apple takes longer to process an upload, you can run **TestFlight Beta** for that build number later.
 
+The iOS app uses Apple-provided HTTPS and file protection. Its `Info.plist` declares that it uses no non-exempt encryption. Revisit that setting if the app adds encryption beyond Apple’s system services. For an older upload missing this declaration, select **confirm_exempt_encryption** after checking the build’s encryption use. Select **submit_for_beta_review** when assigning an external group if you want the workflow to submit the build when Apple requires review.
+
 For an online beta, set the [Cloudflare account variable and API token](../multiplayer/README.md), then choose **upload_online**. The workflow deploys the room server, checks a live match, and passes the server hostname to the app. You can also point a regular **upload** at an existing server by setting the `PIONEERS_ROOM_HOST` repository variable to its HTTPS hostname, without the scheme.
 
 ### Upload from Xcode on a Mac
