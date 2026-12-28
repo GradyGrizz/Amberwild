@@ -941,7 +941,10 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 .survey-heading {display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:15px 16px; background:var(--app-surface); border-bottom:1px solid var(--app-line)}
 .survey-heading h2 {margin:0; font:600 clamp(22px,5vw,29px)/1.08 var(--serif); color:var(--app-ink)}
 .survey-heading .survey-close {min-height:38px; padding:5px 9px; flex:none}
+.survey-heading .survey-dismiss {width:44px; min-height:44px; flex:none; margin:-7px -8px -7px 0; color:var(--app-muted)}
 .survey-body p {margin:0; color:var(--app-muted)}
+.survey-intro-action {display:flex; justify-content:center; margin-top:18px}
+.survey-intro-action .button {width:min(100%,280px); min-height:54px; font-size:16px}
 .survey-track {display:flex; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:9px; background:#f4efe2}
 .survey-track::-webkit-scrollbar {display:none}
 .survey-slide {flex:0 0 100%; min-width:0; margin:0; scroll-snap-align:start; scroll-snap-stop:always; text-align:center}
