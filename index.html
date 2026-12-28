@@ -473,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
 </head>
 <body>
 <div id="app"></div>
@@ -4657,9 +4657,10 @@ function startTerrainSurvey(){
 
   function openSurvey(showIntro){
     if(!terrainSurveyAvailable||sending||terrainSurvey.open||dialog.open)return;
-    terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+'Help me pick a look for the board</h2></div>'+
+    terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+'Help me pick a look for the board</h2>'+
+      '<button type="button" class="icon-button bare survey-dismiss" data-survey="close" aria-label="Close survey">'+icon('close',16)+'</button></div>'+
       '<div class="dialog-body survey-body"><p>Hey! I’m trying out a few terrain styles for Pioneer Lands and would love your take.</p>'+
-      '<div class="dialog-actions">'+surveyButton('close','Maybe later','button secondary')+
+      '<div class="survey-intro-action">'+
       surveyButton('explore','Take a quick look','button primary')+'</div></div>';
     terrainSurvey.showModal();
     if(showIntro)terrainSurvey.querySelector('[data-survey="explore"]').focus();
