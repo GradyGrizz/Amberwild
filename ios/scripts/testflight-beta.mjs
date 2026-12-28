@@ -27,6 +27,7 @@ function token() {
 
 async function request(path, {method = 'GET', query = {}, body} = {}) {
   const url = new URL(path, api);
+  if (url.origin !== api) throw new Error('Unexpected App Store Connect URL.');
   for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
   const response = await fetch(url, {
     method,
@@ -45,9 +46,20 @@ async function request(path, {method = 'GET', query = {}, body} = {}) {
   return payload;
 }
 
+async function list(path, query) {
+  const items = [];
+  let page = await request(path, {query});
+  while (true) {
+    items.push(...page.data);
+    if (!page.links?.next) return items;
+    page = await request(page.links.next);
+  }
+}
+
 const link = (type, id) => ({type, id});
 
-async function findBuild(appID, buildNumber) {
+async function findBuild(appID, buildNumber, waitForProcessing = true) {
+  if (!/^\d+(?:\.\d+){0,2}$/.test(buildNumber)) throw new Error('Enter an App Store Connect build number such as 18.2.');
   const deadline = Date.now() + 14 * 60_000;
   let waiting = false;
   while (true) {
@@ -61,9 +73,10 @@ async function findBuild(appID, buildNumber) {
     if (builds.length > 1) throw new Error(`Build ${buildNumber} is ambiguous in App Store Connect.`);
     const [build] = builds;
     const state = build?.attributes.processingState;
-    if (build?.attributes.expired) throw new Error(`Build ${buildNumber} has expired.`);
+    if (waitForProcessing && build?.attributes.expired) throw new Error(`Build ${buildNumber} has expired.`);
     if (state === 'VALID') return build;
     if (state && state !== 'PROCESSING') throw new Error(`Build ${buildNumber} has processing state ${state}.`);
+    if (!waitForProcessing) throw new Error(`Could not find processed build ${buildNumber}.`);
     if (Date.now() >= deadline) throw new Error(`Apple is still processing build ${buildNumber}. Run TestFlight Beta again for this build later.`);
     if (!waiting) {
       console.log(`Waiting for Apple to finish processing build ${buildNumber}.`);
@@ -90,9 +103,10 @@ async function saveNotes(buildID, notes) {
 
 async function updateBeta() {
   const buildNumber = required('TESTFLIGHT_BUILD');
-  if (!/^\d+(?:\.\d+){0,2}$/.test(buildNumber)) throw new Error('Enter an App Store Connect build number such as 18.2.');
   const notes = process.env.TESTFLIGHT_NOTES?.trim();
   const groupName = process.env.TESTFLIGHT_GROUP?.trim();
+  const previousNumber = process.env.TESTFLIGHT_PREVIOUS_BUILD?.trim();
+  if (groupName && previousNumber) throw new Error('Specify a tester group or a previous build, one at a time.');
   const config = await readFile(new URL('../Pioneers/Pioneers.xcconfig', import.meta.url), 'utf8');
   const bundle = config.match(/^PRODUCT_BUNDLE_IDENTIFIER[ \t]*=[ \t]*([\w.-]+)[ \t]*$/m)?.[1];
   if (!bundle) throw new Error('No iOS bundle identifier found in the Xcode configuration.');
@@ -103,36 +117,57 @@ async function updateBeta() {
   const appID = apps[0].id;
   const build = await findBuild(appID, buildNumber);
 
-  let group;
-  if (groupName) {
-    const {data} = await request('/v1/betaGroups', {query: {
-      'filter[app]': appID, 'filter[name]': groupName, 'fields[betaGroups]': 'name,isInternalGroup',
-    }});
-    const groups = data.filter(item => item.attributes.name === groupName);
-    if (groups.length !== 1) throw new Error('The requested TestFlight group does not identify exactly one group of this app.');
-    [group] = groups;
+  const targets = [];
+  const groupPath = group => `/v1/betaGroups/${group.id}/relationships/builds`;
+  const groupBuilds = group => list(groupPath(group), {limit: '200'});
+  const includesBuild = (items, buildID) => items.some(item => item.id === buildID);
+  if (groupName || previousNumber) {
+    const groups = await list(`/v1/apps/${appID}/betaGroups`, {
+      'fields[betaGroups]': 'name,hasAccessToAllBuilds', limit: '200',
+    });
+    if (groupName) {
+      const matching = groups.filter(item => item.attributes.name === groupName);
+      if (matching.length !== 1) throw new Error('The requested TestFlight group does not identify exactly one group of this app.');
+      targets.push(matching[0]);
+    } else {
+      const previous = await findBuild(appID, previousNumber, false);
+      for (const group of groups) {
+        if (group.attributes.hasAccessToAllBuilds || includesBuild(await groupBuilds(group), previous.id)) targets.push(group);
+      }
+      if (!targets.length) throw new Error(`Build ${previousNumber} has no existing TestFlight group assignments.`);
+    }
   }
 
   if (notes) {
     await saveNotes(build.id, notes);
     console.log(`What to Test notes verified for build ${buildNumber} (${locale}).`);
   }
-  const target = group ? {'filter[id]': group.id} : {};
-  const groupLinks = () => request('/v1/betaGroups', {query: {
-    'filter[app]': appID, 'filter[builds]': build.id, 'fields[betaGroups]': 'isInternalGroup', ...target,
-  }});
-  let {data: assigned} = await groupLinks();
-  if (group && !assigned.some(item => item.id === group.id)) {
-    await request(`/v1/builds/${build.id}/relationships/betaGroups`, {method: 'POST', body: {data: [link('betaGroups', group.id)]}});
-    ({data: assigned} = await groupLinks());
-    if (!assigned.some(item => item.id === group.id)) throw new Error('Apple did not confirm assignment to the requested TestFlight group.');
+  const status = async () => {
+    const {data: detail} = await request(`/v1/builds/${build.id}/buildBetaDetail`);
+    return `Build ${buildNumber}. Internal status ${detail.attributes.internalBuildState}. External status ${detail.attributes.externalBuildState}.`;
+  };
+  const originalStatus = await status();
+  console.log(originalStatus);
+  let changed = false;
+  for (const group of targets) {
+    if (group.attributes.hasAccessToAllBuilds) continue;
+    const isAssigned = async () => includesBuild(await groupBuilds(group), build.id);
+    if (!await isAssigned()) {
+      await request(groupPath(group), {method: 'POST', body: {data: [link('builds', build.id)]}});
+      if (!await isAssigned()) throw new Error('Apple did not confirm assignment to the requested TestFlight group.');
+      changed = true;
+    }
   }
-  const {data: detail} = await request(`/v1/builds/${build.id}/buildBetaDetail`);
-  console.log(`Build ${buildNumber} is assigned to ${assigned.length} ${group ? 'matching ' : ''}TestFlight group(s).`);
-  console.log(`Internal status: ${detail.attributes.internalBuildState}. External status: ${detail.attributes.externalBuildState}.`);
+  if (targets.length) console.log(`Build ${buildNumber} verified for ${targets.length} requested TestFlight group(s).`);
+  if (changed) {
+    const updatedStatus = await status();
+    if (updatedStatus !== originalStatus) console.log(updatedStatus);
+  }
 }
 
-updateBeta().catch(error => {
+try {
+  await updateBeta();
+} catch (error) {
   console.error(error.message);
   process.exitCode = 1;
-});
+}

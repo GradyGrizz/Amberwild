@@ -13,6 +13,9 @@ on:
       beta_group:
         description: Exact name of an existing tester group to add this build to.
         type: string
+      previous_build:
+        description: Earlier build whose existing tester groups should receive this build.
+        type: string
   workflow_call:
     inputs:
       build_number:
@@ -21,6 +24,8 @@ on:
       what_to_test:
         type: string
       beta_group:
+        type: string
+      previous_build:
         type: string
     secrets:
       ASC_KEY_ID:
@@ -58,4 +63,5 @@ jobs:
           TESTFLIGHT_BUILD: ${{ inputs.build_number }}
           TESTFLIGHT_NOTES: ${{ inputs.what_to_test }}
           TESTFLIGHT_GROUP: ${{ inputs.beta_group }}
+          TESTFLIGHT_PREVIOUS_BUILD: ${{ inputs.previous_build }}
         run: node ios/scripts/testflight-beta.mjs
