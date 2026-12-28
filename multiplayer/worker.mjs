@@ -5,6 +5,9 @@ const codePattern = /^[2-9A-HJ-NP-Z]{6}$/;
 const tokenPattern = /^[a-f0-9-]{36}$/;
 const day = 86_400_000;
 const maxBody = 4_096;
+const terrainBallot = 'terrain-01';
+// Review artwork is independent of this ballot. Add choices only after approval.
+const terrainChoices = ['softened', 'painted', 'tabletop'];
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -207,6 +210,18 @@ async function roomRequest(db, request, url, code, operation) {
   return snapshot(code, revision + 1, next, seat);
 }
 
+async function submitTerrainVote(db, request) {
+  const {ballot, voter, choice} = await input(request);
+  if (ballot !== terrainBallot || !terrainChoices.includes(choice) || typeof voter !== 'string' || !/^[a-f0-9]{32}$/.test(voter)) {
+    throw new RequestError(400, 'Choose one of the current terrain styles.');
+  }
+  await db.prepare('INSERT OR IGNORE INTO terrain_survey_votes (ballot, voter, choice) VALUES (?, ?, ?)')
+    .bind(ballot, voter, choice).run();
+  const saved = await db.prepare('SELECT choice FROM terrain_survey_votes WHERE ballot = ? AND voter = ?')
+    .bind(ballot, voter).first();
+  return {ballot, choice: saved.choice};
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
@@ -227,6 +242,11 @@ export default {
       if (url.pathname === '/api/v1/health' && request.method === 'GET') {
         await env.DB.prepare('SELECT code FROM rooms LIMIT 1').first();
         return respond(200, {online: true});
+      }
+      if (url.pathname === '/api/v1/terrain-survey') {
+        if (request.method === 'GET') return respond(200, {ballot: terrainBallot, choices: terrainChoices});
+        if (request.method === 'POST') return respond(200, await submitTerrainVote(env.DB, request));
+        return respond(405, {error:'Method not supported.'});
       }
       if (url.pathname === '/api/v1/rooms' && request.method === 'POST') return respond(201, await create(env.DB, request));
       const match = url.pathname.match(/^\/api\/v1\/rooms\/([A-Z2-9]{6})(?:\/(join|start|move|leave))?$/);

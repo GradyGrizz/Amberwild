@@ -9,6 +9,7 @@ const {default: worker} = await import('./worker.mjs');
 const db = new DatabaseSync(process.env.PIONEERS_DB || new URL('./rooms.sqlite', import.meta.url));
 const migration = await readFile(new URL('./migrations/0001_rooms.sql', import.meta.url), 'utf8');
 if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'rooms'").get()) db.exec(migration);
+db.exec(await readFile(new URL('./migrations/0002_terrain_survey.sql', import.meta.url), 'utf8'));
 
 const binding = {
   prepare(sql) {
@@ -39,7 +40,8 @@ const app = createServer(async (incoming, outgoing) => {
       return;
     }
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-    const type = assets.get(file) ?? (/^sounds\/[a-z0-9-]+\.mp3$/.test(file) ? 'audio/mpeg' : null);
+    const type = assets.get(file) ?? (/^sounds\/[a-z0-9-]+\.mp3$/.test(file) ? 'audio/mpeg' : null)
+      ?? (/^survey\/[a-z0-9-]+\.png$/.test(file) ? 'image/png' : null);
     if (!type || !['GET','HEAD'].includes(incoming.method)) {outgoing.writeHead(404).end();return;}
     const path = new URL('../'+file,import.meta.url);
     if(file==='index.html'){

@@ -33,6 +33,20 @@ For an already deployed room server, choose **upload_hosted** and enter its host
 4. For GitHub Pages, add the server’s HTTPS origin to the `pioneers-room-server` meta tag in `index.html`. For iOS, set `PIONEERS_ROOM_HOST` in `ios/Pioneers/Pioneers.xcconfig` to the server hostname. Set these values before distributing the browser or iOS release. All players in a room must use the same server.
 5. For another browser deployment, add its origin to the comma-separated `ALLOWED_ORIGINS` in `wrangler.toml`. The bundled iOS app uses a local file origin, and room actions still require that device’s private seat token.
 
+### Terrain survey
+
+The survey uses the same server as online rooms. Apply `0002_terrain_survey.sql` before deploying the updated Worker. Clients compare the server ballot with their bundled choices before showing an invitation. Keep the three `terrain-01` choices and their PNGs fixed for that ballot. A later ballot can include newly approved options without mixing its votes with this round.
+
+Votes store a random per-install voter ID and a style choice. Run this query in the room database to see the totals.
+
+```sql
+SELECT choice, COUNT(*) AS votes
+FROM terrain_survey_votes
+WHERE ballot = 'terrain-01'
+GROUP BY choice
+ORDER BY votes DESC, choice;
+```
+
 Each player chooses a display name that is shared with other players in the room. The API does not list rooms or disclose opponents’ hands. Keep room codes within the group you want to invite.
 
 [Cloudflare Workers deployment documentation](https://developers.cloudflare.com/workers/wrangler/commands/#deploy) · [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)

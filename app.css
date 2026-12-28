@@ -938,3 +938,21 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   .online-room label {font-size: 13px}
   .room-entry {gap: 8px}
 }
+.survey-heading {display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:15px 16px; background:var(--app-surface); border-bottom:1px solid var(--app-line)}
+.survey-heading h2 {margin:0; font:600 clamp(22px,5vw,29px)/1.08 var(--serif); color:var(--app-ink)}
+.survey-heading .survey-close {min-height:38px; padding:5px 9px; flex:none}
+.survey-body p {margin:0; color:var(--app-muted)}
+.survey-track {display:flex; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:9px; background:#f4efe2}
+.survey-track::-webkit-scrollbar {display:none}
+.survey-slide {flex:0 0 100%; min-width:0; margin:0; scroll-snap-align:start; scroll-snap-stop:always; text-align:center}
+.survey-slide img {display:block; width:100%; height:auto; user-select:none; -webkit-user-drag:none}
+.survey-slide figcaption {padding:5px 8px 8px; font-weight:700; color:var(--app-ink)}
+.survey-pagination {display:grid; grid-template-columns:1fr auto 1fr; gap:4px; align-items:center; margin-top:8px}
+.survey-pagination .button {min-height:44px; padding-inline:7px}
+.survey-dots {display:flex; justify-content:center}
+.survey-dots button {width:30px; height:40px; padding:0; border:0; background:none; display:grid; place-items:center}
+.survey-dots button::after {content:""; width:7px; height:7px; border-radius:50%; background:#99a99d}
+.survey-dots button[aria-pressed="true"]::after {width:10px; height:10px; background:var(--app-green,#284d40)}
+.survey-body .survey-message {color:#8a3d35; margin-top:8px; font-size:.85rem}
+.survey-message:empty {display:none}
+.survey-vote {width:100%; min-height:44px; margin-top:10px}

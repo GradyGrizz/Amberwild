@@ -19,3 +19,4 @@ jobs:
         with:
           node-version: '24'
       - run: node --test multiplayer/rooms.test.mjs
+      - run: node --test multiplayer/terrain-survey.test.mjs
