@@ -73,7 +73,7 @@ jobs:
           fi
           printf 'host=%s\n' "$ROOM_HOST" >> "$GITHUB_OUTPUT"
 
-      - name: Verify a live three-player room
+      - name: Verify live online rooms
         env:
           PIONEERS_ROOM_TEST_URL: https://${{ steps.deploy.outputs.host || steps.hosted.outputs.host }}
         run: node --test multiplayer/rooms.test.mjs

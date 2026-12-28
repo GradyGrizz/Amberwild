@@ -129,9 +129,9 @@ jobs:
           from pathlib import Path
 
           saved = json.loads(Path(sys.argv[1]).read_bytes())
-          match = json.loads(saved['pioneers.local-match.v1'])
-          assert match['local'] and len(match['players']) == 4 and match['settings']['seed']
-          print('Verified a four-player match in the native save file.')
+          match = json.loads(saved['pioneers.match.v1'])
+          assert not match['online'] and len(match['players']) == 4 and match['settings']['seed']
+          print('Verified a solo match with three bots in the native save file.')
           PY
 
       - name: Attach simulator results

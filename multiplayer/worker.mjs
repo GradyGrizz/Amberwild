@@ -188,7 +188,8 @@ async function roomRequest(db, request, url, code, operation) {
   let next = room;
   if (operation === 'start') {
     if (seat !== 0) throw new RequestError(403, 'Only the host can start the match.');
-    if (room.match || room.members.length < 3) throw new RequestError(409, 'You need at least three players to start.');
+    if (room.match) throw new RequestError(409, 'This match has already started.');
+    if (room.members.length < rules.RULES.minPlayers) throw new RequestError(409, 'You need at least two players to start.');
     next = {...room, match: startGame(room)};
   } else if (operation === 'move') {
     next = move(room, seat, body.action);

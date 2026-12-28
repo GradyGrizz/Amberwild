@@ -45,7 +45,7 @@ const app = createServer(async (incoming, outgoing) => {
     if(file==='index.html'){
       const html=await readFile(path,'utf8');
       outgoing.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});
-      outgoing.end(incoming.method==='HEAD'?'':html.replace('name="pioneers-room-server" content=""','name="pioneers-room-server" content="same-origin"'));
+      outgoing.end(incoming.method==='HEAD'?'':html.replace(/name="pioneers-room-server" content="[^"]*"/,'name="pioneers-room-server" content="same-origin"'));
     }else{
       const source=createReadStream(path);
       source.once('open',()=>{

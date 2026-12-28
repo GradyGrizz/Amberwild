@@ -1,6 +1,6 @@
 # Pioneer Lands for iOS
 
-Pioneer Lands is an iPhone and iPad app for iOS 17 or later. The Xcode project packages the repository’s game code, maps, art, and sounds into the app. Solo and four-player pass-and-play work offline. The same game source also powers the GitHub Pages version.
+Pioneer Lands is an iPhone and iPad app for iOS 17 or later. The Xcode project packages the repository’s game code, maps, art, and sounds into the app. Solo play with one to three bots works offline. The same game source also powers the GitHub Pages version.
 
 ## Run it in Xcode
 
@@ -38,9 +38,9 @@ For an online beta, set the [Cloudflare account variable and API token](../multi
 
 Use Xcode 27 or later with the iOS 27 SDK or later. Select a generic iOS device, choose **Product → Archive**, and upload from Organizer using **Distribute App → App Store Connect**. Increment the build number for subsequent uploads.
 
-GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. Solo and pass-and-play run without a room server.
+GitHub stores the source code and serves the browser edition. Apple hosts and distributes the uploaded iOS app through TestFlight. Each installed copy has its own bundled game, so changes reach testers when you upload another build. Online rooms support two to four players.
 
-The iOS app saves your profile, preferences, solo match, pass-and-play match, and match history in its Application Support folder. Updates with the same app identity retain that data. Safari and Home Screen saves are separate. Online rooms keep their state on a separate server and save a room credential on each device so players can reconnect.
+The iOS app saves your profile, preferences, solo match, and match history in its Application Support folder. Updates with the same app identity retain that data. Safari and Home Screen saves are separate. Online rooms keep their state on a separate server and save a room credential on each device so players can reconnect.
 
 To enable online rooms in a TestFlight build, [deploy the room server](../multiplayer/README.md) and set `PIONEERS_ROOM_HOST` in `Pioneers/Pioneers.xcconfig` to its HTTPS hostname. The archive includes a privacy manifest for the display name shared with other players in a room.
 

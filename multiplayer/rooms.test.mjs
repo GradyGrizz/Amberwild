@@ -44,8 +44,7 @@ async function server(database) {
 }
 
 const live = process.env.PIONEERS_ROOM_TEST_URL ? new URL(process.env.PIONEERS_ROOM_TEST_URL) : null;
-test(live ? 'Three players can play and reconnect on the hosted room server' :
-  'Three devices can start, play, and reconnect to a private room across a server restart', {timeout: live ? 90_000 : 25_000}, async () => {
+async function playRoom(playerCount) {
   if (live) assert.equal(live.protocol,'https:');
   const folder = live ? null : await mkdtemp(join(tmpdir(),'pioneers-rooms-'));
   let api;
@@ -62,7 +61,8 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
     assert.equal((await api.request(path)).status,401);
     assert.equal((await api.request(path+'/start',{token,body:{revision:1}})).status,409);
     const joinRoom = name => api.request(path+'/join',{body:{name}});
-    const entries = [created.data,...(await Promise.all([joinRoom('Dad'),joinRoom('Brother')])).map(result => {
+    const names = ['Dad','Brother','Friend'].slice(0,playerCount-1);
+    const entries = [created.data,...(await Promise.all(names.map(joinRoom))).map(result => {
       assert.equal(result.status,200);
       assert(result.data.token);
       return result.data;
@@ -77,13 +77,13 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
     assert.equal((await start(1)).status,403);
     const began = await start(0);
     assert.equal(began.status,200);
-    assert.equal(began.data.game.players.length,3);
+    assert.equal(began.data.game.players.length,playerCount);
     assert.equal((await joinRoom('Late arrival')).status,409);
 
     const move = (seat,revision,action) => api.request(path+'/move',{token:tokens.get(seat),body:{revision,action}});
     let snapshot = began.data;
     const opening = [];
-    for(let i=0;i<12;i++){
+    for(let i=0;i<playerCount*rules.RULES.setupRounds*2;i++){
       const game=snapshot.game, actor=game.active;
       const type=game.phase==='setup-settlement'?'startSettlement':'startRoad';
       const board=boards.makeBoard(game.settings.map,game.settings.seed);
@@ -93,7 +93,7 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
       assert(Number.isInteger(at));
       if(type==='startSettlement')opening.push(actor);
       if(i===0){
-        const denied=await move((actor+1)%3,snapshot.revision,{type,at});
+        const denied=await move((actor+1)%playerCount,snapshot.revision,{type,at});
         assert.equal(denied.status,422);
         const races=await Promise.all([move(actor,snapshot.revision,{type,at}),move(actor,snapshot.revision,{type,at})]);
         assert.deepEqual(races.map(result=>result.status).sort(),[200,409]);
@@ -105,10 +105,10 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
       }
     }
 
-    assert.deepEqual(opening.slice(3),opening.slice(0,3).reverse());
+    assert.deepEqual(opening.slice(playerCount),opening.slice(0,playerCount).reverse());
     assert.equal(snapshot.game.phase,'roll');
     assert.equal(snapshot.game.active,opening[0]);
-    for (let seat=0;seat<3;seat++){
+    for (let seat=0;seat<playerCount;seat++){
       const view=await read(seat);
       assert.equal(view.game.rng,undefined);
       assert.equal(view.game.produced,undefined);
@@ -129,7 +129,7 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
       assert.equal(rolled.status,200);
     }
     assert.equal(rolled.data.game.phase,'actions');
-    const rival=(actor+1)%3, observer=(actor+2)%3;
+    const rival=(actor+1)%playerCount;
     const rivalView=await read(rival);
     const myStock=rolled.data.game.players[actor].stock;
     const theirStock=rivalView.game.players[rival].stock;
@@ -139,7 +139,7 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
     const offered=await move(actor,rolled.data.revision,{type:'offer',to:rival,
       give:rules.bag({[exchange.give]:1}),want:rules.bag({[exchange.want]:1})});
     assert.equal(offered.status,200);
-    assert.equal((await read(observer)).game.offers.length,0);
+    if(playerCount>2)assert.equal((await read((actor+2)%playerCount)).game.offers.length,0);
     const incoming=await read(rival);
     assert.equal(incoming.game.offers.length,1);
     const accepted=await move(rival,incoming.revision,{type:'accept',id:incoming.game.offers[0].id});
@@ -149,19 +149,24 @@ test(live ? 'Three players can play and reconnect on the hosted room server' :
 
     const ended=await move(actor,accepted.data.revision,{type:'end'});
     assert.equal(ended.status,200);
-    assert.equal(ended.data.game.active,(actor+1)%3);
+    assert.equal(ended.data.game.active,rival);
     if (!live) {
       await api.stop();
       api=await server(file);
     }
-    const restored=await read((actor+1)%3);
+    const restored=await read(rival);
     assert.equal(restored.revision,ended.data.revision);
     assert.equal(restored.game.turn,2);
-    assert.equal(restored.game.active,(actor+1)%3);
+    assert.equal(restored.game.active,rival);
     assert.deepEqual((await api.request(path+'?after='+restored.revision,{token:tokens.get(0)})).data,
       {revision:restored.revision,unchanged:true});
   } finally {
     if (api?.stop) await api.stop();
     if (folder) await rm(folder,{recursive:true,force:true});
   }
-});
+}
+
+for (const playerCount of [2,3,4]) {
+  test(`${playerCount} players can start, trade, and reconnect ${live?'on the hosted server':'across a server restart'}`,
+    {timeout:live?90_000:25_000}, () => playRoom(playerCount));
+}

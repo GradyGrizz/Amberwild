@@ -5,7 +5,7 @@ final class PioneersUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testLocalMatchSurvivesRelaunch() throws {
+    func testSoloMatchSurvivesRelaunch() throws {
         let app = XCUIApplication()
         app.launch()
         let game = app.webViews.firstMatch
@@ -14,24 +14,29 @@ final class PioneersUITests: XCTestCase {
         let multiplayer = game.buttons["Multiplayer"].firstMatch
         XCTAssertTrue(multiplayer.waitForExistence(timeout: 15))
         multiplayer.tap()
-        let start = game.buttons["Start local match"]
+        XCTAssertTrue(game.staticTexts["Multiplayer"].firstMatch.exists)
+        XCTAssertFalse(game.buttons["Start local match"].exists)
+
+        let solo = game.buttons["Solo"].firstMatch
+        solo.tap()
+        let start = game.buttons["Start solo match"]
         let resume = game.buttons["Resume"]
         XCTAssertTrue(start.waitForExistence(timeout: 20))
-        try XCTSkipIf(resume.exists, "Use a fresh simulator to test starting a local match.")
+        try XCTSkipIf(resume.exists, "Use a fresh simulator to test starting a solo match.")
 
         start.tap()
-
-        let reveal = game.buttons["I’m ready"]
-        XCTAssertTrue(reveal.waitForExistence(timeout: 20))
+        let confirm = game.buttons["Start match"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 20))
+        confirm.tap()
+        let leave = game.buttons["Leave match"]
+        XCTAssertTrue(leave.waitForExistence(timeout: 20))
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(multiplayer.waitForExistence(timeout: 20))
-        multiplayer.tap()
+        XCTAssertTrue(solo.waitForExistence(timeout: 20))
+        solo.tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 20))
         resume.tap()
-        XCTAssertTrue(reveal.waitForExistence(timeout: 20))
-        reveal.tap()
-        XCTAssertTrue(game.buttons["Leave match"].waitForExistence(timeout: 20))
+        XCTAssertTrue(leave.waitForExistence(timeout: 20))
     }
 }
