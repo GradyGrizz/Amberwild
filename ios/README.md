@@ -26,6 +26,10 @@ Pioneer Lands is an iPhone and iPad app for iOS 17 or later. The Xcode project p
 4. Open **Actions → TestFlight → Run workflow**, select **main**, and choose **upload**. The hosted Mac archives the app, asks Xcode to sign for distribution, and uploads to Apple. Selecting **verify** checks the archive without an upload. Each run and rerun has its own build number.
 5. Wait for the build to finish processing in **App Store Connect → Apps → your app → TestFlight**. Complete any Apple prompts, then add the build to a testing group. For friends outside your App Store Connect team, submit the first build for Beta App Review and share the invite link or send email invites after approval.
 
+For a new upload, fill in **what_to_test** to publish testing instructions after Apple processes the build. Optionally enter the exact existing tester group under **beta_group** to add the build to it. Apple decides whether an external build needs Beta App Review.
+
+For a build that has already been uploaded, use **Actions → TestFlight Beta → Run workflow** on **main** and enter the build number, notes, and any group you want to add. This workflow uses the same App Store Connect API key. If Apple takes longer to process an upload, you can run **TestFlight Beta** for that build number later.
+
 For an online beta, set the [Cloudflare account variable and API token](../multiplayer/README.md), then choose **upload_online**. The workflow deploys the room server, checks a live match, and passes the server hostname to the app. You can also point a regular **upload** at an existing server by setting the `PIONEERS_ROOM_HOST` repository variable to its HTTPS hostname, without the scheme.
 
 ### Upload from Xcode on a Mac

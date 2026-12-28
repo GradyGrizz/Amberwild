@@ -126,3 +126,6 @@ xcodebuild -exportArchive \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
 echo "Build $build_number uploaded. Apple processes it in App Store Connect before it appears in TestFlight."
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  printf 'build_number=%s\n' "$build_number" >> "$GITHUB_OUTPUT"
+fi

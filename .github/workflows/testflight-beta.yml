@@ -1,0 +1,61 @@
+name: TestFlight Beta
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Existing TestFlight build number.
+        required: true
+        type: string
+      what_to_test:
+        description: What to Test text for beta testers.
+        type: string
+      beta_group:
+        description: Exact name of an existing tester group to add this build to.
+        type: string
+  workflow_call:
+    inputs:
+      build_number:
+        required: true
+        type: string
+      what_to_test:
+        type: string
+      beta_group:
+        type: string
+    secrets:
+      ASC_KEY_ID:
+        required: true
+      ASC_ISSUER_ID:
+        required: true
+      ASC_PRIVATE_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-beta-${{ inputs.build_number }}
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    name: Update TestFlight beta details
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify build and apply beta details
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          TESTFLIGHT_BUILD: ${{ inputs.build_number }}
+          TESTFLIGHT_NOTES: ${{ inputs.what_to_test }}
+          TESTFLIGHT_GROUP: ${{ inputs.beta_group }}
+        run: node ios/scripts/testflight-beta.mjs
