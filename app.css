@@ -377,7 +377,7 @@ body.app-mode {
   .feature-copy strong {font-size: 19px}
   .setup-layout {gap: 10px; margin-top: 13px}
   .map-caption {padding: 9px 12px}
-  .preview-canvas {height: clamp(105px, 23dvh, 210px)}
+  .preview-canvas {height: clamp(205px, 31dvh, 270px)}
   .setup-controls {padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right))}
   .app-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom)); max-height: min(86dvh, 740px)}
   .game-mode .dialog {margin: auto auto max(8px, env(safe-area-inset-bottom))}
@@ -873,6 +873,14 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   .game-mode .development-hand {width: 49px}
 }
 
+.multiplayer-page {max-width: 580px; margin-inline: auto}
+.room-create-page {max-width: 940px}
+.room-entry {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 19px}
+.room-entry .button {min-height: 62px; margin: 0; padding-inline: 9px; justify-content: center; font-size: 1rem; border-radius: 15px}
+.room-step-heading {display: flex; align-items: center; gap: 13px}
+.room-step-heading .icon-button {width: 44px; flex: 0 0 44px}
+.room-step-heading h1 {font: 600 clamp(27px,5vw,38px)/1.05 var(--serif); color: var(--app-ink)}
+.room-create-controls {max-width: 580px}
 .online-room {
   margin-top: 14px;
   padding: 15px;
@@ -883,9 +891,9 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   border: 1px solid var(--app-line);
   border-radius: 14px;
 }
-.online-room h2 {font: 700 21px/1.15 var(--serif)}
+.online-room h1 {font: 700 24px/1.15 var(--serif)}
 .online-room p,.online-room small {color: var(--app-muted); line-height: 1.35}
-.online-room .room-error {color: #8a3d35}
+.multiplayer-page .room-error {color: #8a3d35}
 .online-room form {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -905,7 +913,10 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   font-size: 16px;
 }
 .online-room input[name="code"] {text-transform: uppercase; letter-spacing: .12em}
-.online-room .room-buttons,.online-room form > small {grid-column: 1 / -1}
+.online-room .room-buttons,.online-room form > :is(small,.room-error) {grid-column: 1 / -1}
+.room-create-page .online-room form {grid-template-columns: 1fr}
+.room-create-page .online-room {max-width: 365px}
+.room-reconnect {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid var(--app-line)}
 .room-invite,.room-buttons {display: flex; align-items: center; gap: 7px; flex-wrap: wrap}
 .room-invite {justify-content: space-between}
 .room-invite > div {display: grid; gap: 1px}
@@ -925,4 +936,5 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 @media (max-width: 360px) {
   .online-room {padding: 10px}
   .online-room label {font-size: 13px}
+  .room-entry {gap: 8px}
 }
