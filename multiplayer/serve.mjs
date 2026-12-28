@@ -10,6 +10,10 @@ const db = new DatabaseSync(process.env.PIONEERS_DB || new URL('./rooms.sqlite',
 const migration = await readFile(new URL('./migrations/0001_rooms.sql', import.meta.url), 'utf8');
 if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'rooms'").get()) db.exec(migration);
 db.exec(await readFile(new URL('./migrations/0002_terrain_survey.sql', import.meta.url), 'utf8'));
+if (!db.prepare("SELECT name FROM pragma_table_info('terrain_survey_votes') WHERE name = 'revision'").get()) {
+  const surveyMigration = await readFile(new URL('./migrations/0003_terrain_suggestions.sql', import.meta.url), 'utf8');
+  db.exec('BEGIN;\n'+surveyMigration+'\nCOMMIT;');
+}
 
 const binding = {
   prepare(sql) {

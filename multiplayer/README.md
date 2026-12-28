@@ -35,9 +35,9 @@ For an already deployed room server, choose **upload_hosted** and enter its host
 
 ### Terrain survey
 
-The survey uses the same server as online rooms. Apply `0002_terrain_survey.sql` before deploying the updated Worker. Clients compare the server ballot with their bundled choices before showing an invitation. Keep the three `terrain-01` choices and their PNGs fixed for that ballot. A later ballot can include newly approved options without mixing its votes with this round.
+The survey uses the same server as online rooms. Apply the survey migrations before deploying the updated Worker. Clients compare the server ballot with their bundled choices before showing an invitation. Keep the three `terrain-01` choices and their PNGs fixed for that ballot. A later ballot can include newly approved options without mixing its votes with this round.
 
-Votes store a random per-install voter ID and a style choice. Run this query in the room database to see the totals.
+Votes store a random per-install voter ID, a style choice, and an optional suggestion. Changing a vote updates its existing row. Run this query in the room database to see the totals.
 
 ```sql
 SELECT choice, COUNT(*) AS votes

@@ -56,6 +56,10 @@ body.app-mode {
   min-height: 44px;
 }
 .app-header .icon-button:hover {background: #365a4b}
+.app-header-brand {display:flex; align-items:center; gap:10px}
+.app-header .survey-launch,.survey-fold-icon {background:#203e34; color:var(--app-gold); border:1px solid #557365}
+.app-header .survey-launch {height:44px; flex:none}
+.app-header .survey-docking {opacity:0}
 .app-view {
   min-height: 0;
   overflow: auto;
@@ -968,6 +972,24 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 .survey-body .survey-message {color:#8a3d35; margin-top:8px; font-size:.85rem}
 .survey-message:empty {display:none}
 .survey-vote {width:100%; min-height:44px; margin-top:10px}
+.survey-review {width:min(100%,32rem); margin-inline:auto; padding:clamp(14px,4vw,24px); flex:1}
+.survey-pick {display:flex; align-items:center; gap:12px; padding:13px; margin-bottom:20px; border:1px solid var(--app-line); border-radius:12px; background:#eef3e8; color:var(--app-ink)}
+.survey-pick-icon {width:35px; height:35px; display:grid; place-items:center; flex:none; border-radius:50%; background:var(--app-green); color:#fff9e9}
+.survey-pick p {font-size:.8rem; color:var(--app-muted)}
+.survey-pick strong {font-size:1.05rem}
+.survey-review label {display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; font-weight:700; color:var(--app-ink)}
+.survey-review label span {font-size:.8rem; font-weight:500; color:var(--app-muted)}
+.survey-review textarea {display:block; width:100%; max-width:100%; margin:7px 0 0; padding:11px; font:inherit; font-size:16px; color:var(--app-ink); background:var(--app-surface); border:1px solid #a8b7ab; border-radius:9px; resize:vertical}
+.survey-review textarea:focus-visible {outline:2px solid #9b622d; outline-offset:2px}
+.survey-review .survey-message {color:#8a3d35; margin:9px 0 0; font-size:.85rem}
+.survey-review .survey-vote {min-height:48px; margin-top:16px}
+#terrain-survey.survey-folding {pointer-events:none; box-shadow:none}
+.survey-folding::backdrop {animation:survey-fold-backdrop 420ms ease-out forwards}
+.survey-folding :is(.survey-heading,.survey-review) {animation:survey-fold-content 310ms ease-out forwards}
+.survey-fold-icon {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:50%; display:grid; place-items:center; opacity:0; animation:survey-fold-icon 200ms 230ms ease-out forwards}
+@keyframes survey-fold-backdrop {to {background:transparent}}
+@keyframes survey-fold-content {to {opacity:0; transform:scale(.94)}}
+@keyframes survey-fold-icon {to {opacity:1}}
 .survey-zoom {padding:12px clamp(8px,2vw,18px)}
 .survey-zoom-view {position:relative; flex:1; min-height:0; overflow:hidden; touch-action:none; background:#f4efe2; border-radius:9px; cursor:zoom-in}
 .survey-zoom-view.is-zoomed {cursor:grab}
