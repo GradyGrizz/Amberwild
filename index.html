@@ -1089,9 +1089,13 @@ function exchangeTerms(state      ,give         ,actor=state.active)            
 
 const marketRate = (state      ,give         ,actor=state.active)         => exchangeTerms(state,give,actor).rate;
 
+function developmentCardsRemaining(state){
+  return state.development?.remaining??state.development?.deck?.length??null;
+}
+
 function cardPurchaseBlock(state      ,actor       )         {
   if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Buy cards during your action phase.';
-  if(!(state.development.remaining??state.development.deck.length))return 'The development deck is empty.';
+  if(developmentCardsRemaining(state)===0)return 'The development deck is empty.';
   if(state.players[actor].cards.length>=RULES.cardLimit)return 'Play a card to make room in your hand.';
   if(!has(state.players[actor].stock,DEVELOPMENT_COST))return 'Requires '+describe(DEVELOPMENT_COST)+'.';
   return '';
@@ -1513,7 +1517,7 @@ function available(state      , actor       )           {
   return actions;
 }
 
-return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,cardPurchaseBlock,cardPlayBlock,constructionBlock,apply,botView,available};
+return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,apply,botView,available};
 })();
 
 modules["ai.ts"] = (() => {
@@ -2878,7 +2882,8 @@ const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,
 const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
-const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
+const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,
+  developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
@@ -3945,7 +3950,7 @@ function presentAction(actor,action,result){
   const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,rolled?105:theft?165:230):0;
   let drawDuration=0;
   if(actor===seat&&action.type==='buyCard'){
-    const kind=result.drawn??before.development.deck?.[0];
+    const kind=result.drawn??before.development?.deck?.[0];
     const announce=()=>notice('Drew '+CARDS[kind].name+(kind==='victory'?' · +1 VP':' · Play from your hand next turn'));
     if(kind){
       if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(kind,announce);
@@ -4241,6 +4246,7 @@ function changeTradeCard(operation,side,resource){
 
 function cardsPanel(){
   const hand=state.players[seat].cards;
+  const remaining=developmentCardsRemaining(state);
   const picking=hand.find(card=>card.id===cardChoice);
   if(picking){
     const monopoly=picking.kind==='monopoly';
@@ -4262,8 +4268,8 @@ function cardsPanel(){
         {className:'button primary compact',attrs:reason?'disabled':''})+'</article>';
   }).join('');
   return '<div class="development-section"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
-    '<p class="development-caption">'+(state.development.deck.length?state.development.deck.length+' cards in the deck':'Deck empty')+
-    ' · '+recipe(DEVELOPMENT_COST)+'</p>'+
+    '<p class="development-caption">'+(remaining===null?'':(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+' · ')+
+    recipe(DEVELOPMENT_COST)+'</p>'+
     (owned||'<p class="empty-note">Buy a Development card from the match toolbar. Cards you can play appear here.</p>')+'</div>';
 }
 
