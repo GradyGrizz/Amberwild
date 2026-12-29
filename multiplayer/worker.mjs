@@ -7,7 +7,7 @@ const day = 86_400_000;
 const maxBody = 4_096;
 const terrainBallot = 'terrain-01';
 // Review artwork is independent of this ballot. Add choices only after approval.
-const terrainChoices = ['softened', 'painted', 'tabletop'];
+const terrainChoices = ['softened', 'painted', 'tabletop', 'narrow-verges'];
 
 class RequestError extends Error {
   constructor(status, message) {

@@ -24,7 +24,7 @@ test('the approved terrain ballot records one anonymous vote per voter', async (
   };
   const endpoint = 'https://rooms.example/api/v1/terrain-survey';
   const request = body => worker.fetch(new Request(endpoint, body ? {method: 'POST', body: JSON.stringify(body)} : {}), {DB});
-  assert.deepEqual(await (await request()).json(), {ballot, choices: ['softened', 'painted', 'tabletop'], editable: true});
+  assert.deepEqual(await (await request()).json(), {ballot, choices: ['softened', 'painted', 'tabletop', 'narrow-verges'], editable: true});
 
   const draftVote = await request({ballot, voter, choice: 'future-draft'});
   assert.equal(draftVote.status, 400);
@@ -46,9 +46,9 @@ test('the approved terrain ballot records one anonymous vote per voter', async (
   assert.deepEqual(await stale.json(), {...newVote, conflict: true});
   const feedbackOnly = await request({ballot, voter, choice: 'softened', revision: 2, suggestion: ''});
   assert.deepEqual(await feedbackOnly.json(), {ballot, choice: 'softened', suggestion: '', revision: 3});
-  const upgraded = await request({ballot, voter: existing, choice: 'tabletop', revision: 1});
-  assert.deepEqual(await upgraded.json(), {ballot, choice: 'tabletop', suggestion: '', revision: 2});
+  const upgraded = await request({ballot, voter: existing, choice: 'narrow-verges', revision: 1, suggestion: 'Clear resource edges'});
+  assert.deepEqual(await upgraded.json(), {ballot, choice: 'narrow-verges', suggestion: 'Clear resource edges', revision: 2});
   assert.equal((await request({ballot, voter: 'b'.repeat(32), choice: 'tabletop'})).status, 200);
   const totals = database.prepare('SELECT choice, count(*) AS votes FROM terrain_survey_votes GROUP BY choice ORDER BY choice').all();
-  assert.deepEqual(totals.map(row => [row.choice,row.votes]), [['softened',1],['tabletop',2]]);
+  assert.deepEqual(totals.map(row => [row.choice,row.votes]), [['narrow-verges',1],['softened',1],['tabletop',1]]);
 });

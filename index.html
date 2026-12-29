@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="26">
-<meta name="amber&#119;ild-build" content="26">
+<meta name="pioneers-build" content="27">
+<meta name="amber&#119;ild-build" content="27">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4906,6 +4906,7 @@ function startTerrainSurvey(){
     {id:'softened',name:'Softened detail'},
     {id:'painted',name:'Painted atlas'},
     {id:'tabletop',name:'Painted tabletop'},
+    {id:'narrow-verges',name:'Narrow Verges',width:1800,height:1044},
   ];
   const readResponse=()=>{
     try{
@@ -4925,7 +4926,7 @@ function startTerrainSurvey(){
     return true;
   };
 
-  const surveyImage=({id,name})=>'<img src="survey/'+id+'.png" width="930" height="605" draggable="false" alt="'+
+  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png" width="'+width+'" height="'+height+'" draggable="false" alt="'+
     name+' style on a demo board, with wood, brick, grain, wool, and ore shown individually.">';
 
   function showSlides(index=0){
