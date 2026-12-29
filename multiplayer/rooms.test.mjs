@@ -109,6 +109,7 @@ async function playRoom(playerCount) {
     assert.equal(snapshot.game.phase,'roll');
     assert.equal(snapshot.game.active,opening[0]);
     const deckSize=Object.values(rules.CARDS).reduce((total,card)=>total+card.copies,0);
+    const board=boards.makeBoard(snapshot.game.settings.map,snapshot.game.settings.seed);
     for (let seat=0;seat<playerCount;seat++){
       const view=await read(seat);
       assert.equal(view.game.rng,undefined);
@@ -116,8 +117,14 @@ async function playRoom(playerCount) {
       assert.equal(view.game.development.deck,undefined);
       assert.equal(engine.developmentCardsRemaining(view.game),deckSize);
       assert(rules.sum(view.game.players[seat].stock)>0);
-      assert(view.game.players.every(player=>player.id===seat||rules.sum(player.stock)===0&&player.cards.length===0&&player.visibleCount>0));
+      assert(view.game.players.every(player=>player.id===seat||
+        rules.sum(player.stock)===0&&player.cards.length===0&&player.visibleCount>0&&player.visibleDevCount===0));
       assert(view.game.journal.every(event=>!event.text.includes('received')));
+      const game={...view.game,board};
+      const route=[];
+      assert.equal(engine.routeSpan(game,seat,undefined,route),engine.bonuses(game).spans[seat]);
+      assert.equal(route.length,engine.bonuses(game).spans[seat]);
+      assert(route.length>0&&route.every(edge=>game.roads[edge]===seat));
     }
 
     const actor=snapshot.game.active;
@@ -147,9 +154,26 @@ async function playRoom(playerCount) {
     const accepted=await move(rival,incoming.revision,{type:'accept',id:incoming.game.offers[0].id});
     assert.equal(accepted.status,200);
     assert.equal(accepted.data.game.players[rival].stock[exchange.give],theirStock[exchange.give]+1);
-    assert.equal((await read(actor)).game.players[actor].stock[exchange.want],myStock[exchange.want]+1);
+    const afterTrade=(await read(actor)).game.players[actor].stock;
+    assert.equal(afterTrade[exchange.want],myStock[exchange.want]+1);
 
-    const ended=await move(actor,accepted.data.revision,{type:'end'});
+    const returnOffer={type:'offer',to:rival,
+      give:rules.bag({[exchange.want]:1}),want:rules.bag({[exchange.give]:1})};
+    const pending=await move(actor,accepted.data.revision,returnOffer);
+    assert.equal(pending.status,200);
+    assert.equal(pending.data.game.offers.at(-1).status,'open');
+    const muted=await move(rival,pending.data.revision,{type:'tradePreference',autoDecline:true});
+    assert.equal(muted.status,200);
+    assert.equal(muted.data.game.players[rival].autoDeclineTrades,true);
+    assert.equal(muted.data.game.offers.at(-1).status,'rejected');
+    const declined=await move(actor,muted.data.revision,returnOffer);
+    assert.equal(declined.status,200);
+    assert.equal(declined.data.game.players[rival].autoDeclineTrades,undefined);
+    assert.equal(declined.data.game.offers.at(-1).status,'rejected');
+    assert.deepEqual(declined.data.game.players[actor].stock,afterTrade);
+    assert.equal(declined.data.game.ap,accepted.data.game.ap);
+
+    const ended=await move(actor,declined.data.revision,{type:'end'});
     assert.equal(ended.status,200);
     assert.equal(ended.data.game.active,rival);
     if (!live) {
@@ -160,8 +184,12 @@ async function playRoom(playerCount) {
     assert.equal(restored.revision,ended.data.revision);
     assert.equal(restored.game.turn,2);
     assert.equal(restored.game.active,rival);
+    assert.equal(restored.game.players[rival].autoDeclineTrades,true);
     assert.deepEqual((await api.request(path+'?after='+restored.revision,{token:tokens.get(0)})).data,
       {revision:restored.revision,unchanged:true});
+    const unmuted=await move(rival,restored.revision,{type:'tradePreference',autoDecline:false});
+    assert.equal(unmuted.status,200);
+    assert.equal(unmuted.data.game.players[rival].autoDeclineTrades,false);
   } finally {
     if (api?.stop) await api.stop();
     if (folder) await rm(folder,{recursive:true,force:true});
@@ -169,6 +197,6 @@ async function playRoom(playerCount) {
 }
 
 for (const playerCount of [2,3,4]) {
-  test(`${playerCount} players can start, trade, and reconnect ${live?'on the hosted server':'across a server restart'}`,
+  test(`${playerCount} players can start, trade, auto-decline, and reconnect ${live?'on the hosted server':'across a server restart'}`,
     {timeout:live?90_000:25_000}, () => playRoom(playerCount));
 }

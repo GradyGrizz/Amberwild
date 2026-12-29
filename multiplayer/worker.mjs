@@ -75,8 +75,10 @@ function privateView(match, seat) {
     harvests: match.harvests.filter(entry => entry.owner === seat),
     discards: match.discards.map((count, id) => id === seat ? count : 0),
     offers: match.offers.filter(offer => offer.from === seat || offer.to === seat),
-    players: match.players.map(player => player.id === seat ? player : {
-      ...player, cards: [], stock: rules.empty(), visibleCount: rules.sum(player.stock)
+    players: match.players.map(player => {
+      if (player.id === seat) return player;
+      const {autoDeclineTrades, ...publicPlayer} = player;
+      return {...publicPlayer, cards: [], stock: rules.empty(), visibleCount: rules.sum(player.stock), visibleDevCount: player.cards.length};
     })
   };
 }

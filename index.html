@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="25">
-<meta name="amber&#119;ild-build" content="25">
+<meta name="pioneers-build" content="26">
+<meta name="amber&#119;ild-build" content="26">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -463,7 +463,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 </head>
 <body>
 <div id="app"></div>
@@ -970,7 +970,7 @@ function startingResources(board      ,at       )      {
 
 // A route measures the shortest connection between its most distant
 // junctions. A rival's building can be reached but cannot be passed through.
-function routeSpan(state      ,actor       ,extraEdge        )         {
+function routeSpan(state      ,actor       ,extraEdge,trace=null)         {
   const links=new Map                 ();
   const roadIds=Object.keys(state.roads).map(Number).filter(id=>state.roads[id]===actor);
   if(extraEdge!==undefined)roadIds.push(extraEdge);
@@ -984,14 +984,30 @@ function routeSpan(state      ,actor       ,extraEdge        )         {
   let longest=0;
   for(const first of links.keys()){
     const distances=new Map([[first,0]]);
+    const parents=trace?new Map():null;
     const queue=[first];
     for(const at of queue){
       const distance=distances.get(at) ;
-      longest=Math.max(longest,distance);
+      if(distance>longest){
+        longest=distance;
+        if(trace){
+          trace.length=0;
+          for(let vertex=at;parents.has(vertex);){
+            const previous=parents.get(vertex);
+            const edge=state.board.vertices[vertex].edges.find(id=>{
+              const {a,b}=state.board.edges[id];
+              return a===previous||b===previous;
+            });
+            trace.unshift(edge);
+            vertex=previous;
+          }
+        }
+      }
       if(at!==first&&state.buildings[at]&&state.buildings[at].owner!==actor)continue;
       for(const next of links.get(at) ){
         if(distances.has(next))continue;
         distances.set(next,distance+1);
+        parents?.set(next,at);
         queue.push(next);
       }
     }
@@ -1147,9 +1163,11 @@ function expire(state      )       {
 }
 
 function openOffer(state      ,from       ,to       ,give    ,want    ,depth       )       {
-  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,status:'open'});
+  const declined=state.players[to].autoDeclineTrades===true;
+  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,status:declined?'rejected':'open'});
   state.offers = state.offers.filter((o,index,list)=>o.status==='open'||index>=list.length-24);
   event(state,from,'trade',state.players[from].name+(depth?' sent a counteroffer to ':' offered a trade to ')+state.players[to].name+'.');
+  if(declined)event(state,to,'trade',state.players[to].name+' automatically declined the offer.');
 }
 
 function production(state      ,total       )       {
@@ -1200,13 +1218,25 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
   const fail = (error       )         => ({ok:false,error});
   if (!Number.isInteger(actor)||!state.players[actor]||!action||typeof action.type!=='string') return fail('Unknown player or action.');
   if (state.phase==='won') return fail('This match has ended.');
-  const reactive = action.type==='accept'||action.type==='reject'||action.type==='cancel'||action.type==='counter'||action.type==='discard';
+  const reactive = ['accept','reject','cancel','counter','discard','tradePreference'].includes(action.type);
   if (!reactive && state.active!==actor) return fail('Wait for your turn.');
   const next = draft(state);
   const player = next.players[actor];
   const name = player.name;
   let theftCard=null;
   switch (action.type) {
+    case 'tradePreference': {
+      if(typeof action.autoDecline!=='boolean')return fail('Choose whether to decline incoming offers.');
+      player.autoDeclineTrades=action.autoDecline;
+      if(action.autoDecline){
+        for(const offer of state.offers){
+          if(offer.to!==actor||offer.status!=='open')continue;
+          close(next,offer.id,'rejected');
+          event(next,actor,'trade',name+' automatically declined an offer from '+state.players[offer.from].name+'.');
+        }
+      }
+      break;
+    }
     case 'startSettlement':
     case 'startRoad': {
       const isSettlement = action.type==='startSettlement';
@@ -1792,7 +1822,7 @@ function initiateTrade(state      ,actor       )              {
   let best = .75;
   let offer             = null;
   for (const partner of state.players) {
-    if (partner.id===actor||score(state,partner.id)>=state.settings.target-2 ||
+    if (partner.id===actor||partner.autoDeclineTrades===true||score(state,partner.id)>=state.settings.target-2 ||
         state.offers.some(o=>o.from===actor&&o.to===partner.id&&state.turn-o.turn<9)) continue;
     const otherYields = output(state,partner.id);
     for (const want of RES) {
@@ -2124,7 +2154,10 @@ function handCardLabel(key,count){
   return key==='development'?'Development hand, '+count+' '+(count===1?'card':'cards'):count+' '+label(key);
 }
 
-return {resourceArt,developmentArt,handCardLabel};
+const handDepth=count=>Math.min(4,Math.max(0,count-1));
+const handLayers=count=>Array.from({length:handDepth(count)},(_,i)=>'<i style="--layer:'+(i+1)+'"></i>').join('');
+
+return {resourceArt,developmentArt,handCardLabel,handDepth,handLayers};
 })();
 
 modules["camera.mjs"] = (() => {
@@ -2574,6 +2607,11 @@ class BoardView {
       const x=middle.x-dx/2,y=middle.y-dy/2;
       const tipX=x+dx*build,tipY=y+dy*build;
       ctx.save();ctx.lineCap='round';ctx.globalAlpha=preview?.68:Math.min(1,build*4);
+      if(!preview&&model.highlightedRoads?.includes(id)){
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tipX,tipY);
+        ctx.strokeStyle='#ffe19d';ctx.lineWidth=14*unit;
+        ctx.shadowColor='#ffc355';ctx.shadowBlur=10*zoomRatio;ctx.stroke();ctx.shadowBlur=0;
+      }
       for(const [size,stroke,offset] of [[10,'#233b32b9',1.5],[7.7,palette.dark,0],[5.2,palette.hex,-1],[1.1,'#fff0ba92',-2.3]]){
         ctx.beginPath();ctx.moveTo(x,y+offset*unit);ctx.lineTo(tipX,tipY+offset*unit);
         ctx.strokeStyle=stroke;ctx.lineWidth=size*unit;ctx.stroke();
@@ -2729,12 +2767,12 @@ return {createTableAudio};
 })();
 
 modules["harvest.mjs"] = (() => {
-const {resourceArt,developmentArt,handCardLabel} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel,handDepth,handLayers} = modules["resource-art.mjs"];
 const {easeInOut} = modules["camera.mjs"];
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 function stockFeedback(vault,delta){
-  if(!vault||!delta)return;
+  if(!vault||vault.hidden||!delta)return;
   vault.classList.remove('arrived');
   vault.querySelector('.gain')?.remove();
   const badge=document.createElement('span');
@@ -2758,12 +2796,17 @@ class CardFlights {
   held(key){
     return this.cards.reduce((total,card)=>total+(card.key===key?(card.outgoing?-card.count:card.count):0),0);
   }
+  moving(key){return this.cards.some(card=>card.key===key);}
   count(vault){
+    const key=vault.dataset.cardSlot;
     const badge=vault.querySelector('[data-total]');
-    const count=Math.max(0,Number(badge.dataset.total)-this.held(vault.dataset.cardSlot));
+    const count=Math.max(0,Number(badge.dataset.total)-this.held(key));
     badge.textContent=count;
     vault.dataset.count=count;
-    vault.setAttribute('aria-label',handCardLabel(vault.dataset.cardSlot,count));
+    vault.style.setProperty('--hand-depth',handDepth(count));
+    vault.querySelector('.hand-card-layers').innerHTML=handLayers(count);
+    vault.hidden=count===0&&!this.moving(key);
+    vault.setAttribute('aria-label',handCardLabel(key,count));
   }
   clear(){
     cancelAnimationFrame(this.pending);
@@ -2819,8 +2862,8 @@ class CardFlights {
     }
     const bounds=this.view.canvas.getBoundingClientRect();
     const targets=new Map();
-    for(const vault of this.dock.querySelectorAll('[data-card-slot]')){
-      targets.set(vault.dataset.cardSlot,{vault,rect:vault.getBoundingClientRect()});
+    for(const vault of this.dock.querySelectorAll('[data-card-slot]:not([hidden])')){
+      targets.set(vault.dataset.cardSlot,{vault,rect:vault.querySelector('.hand-card-face').getBoundingClientRect()});
     }
     const landed=new Map();
     const draws=[];
@@ -2892,14 +2935,14 @@ const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,
 const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
-const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,
+const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,routeSpan,ownedPorts,exchangeTerms,
   developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
 const {PALETTE,TERRAIN_SHEET} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
-const {resourceArt,developmentArt,handCardLabel} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel,handDepth,handLayers} = modules["resource-art.mjs"];
 const {createTableAudio} = modules["sound.mjs"];
 const {CardFlights,stockFeedback} = modules["harvest.mjs"];
 const root=document.querySelector('#app');
@@ -2979,7 +3022,7 @@ function matchHistory(){
 let settings=prefs(), saved=decode(read(SLOT));
 let state=null, screen='home', tab='home', camera=null, flights=null, seat=0;
 const history=matchHistory();
-let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
+let mode=null, selected=null, charterId=null, panel='', routePlayer=null, tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
 let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
 let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, victoryTimer=0, lastTurnNotification='';
@@ -3813,8 +3856,7 @@ function shell(nextScreen){
     '<div id="placement-hint" class="placement-hint" role="status" hidden></div>'+
     '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
     '<div id="placement-ui" class="placement" aria-live="polite"></div>'+
-    '<div class="camera-actions" aria-label="Map camera">'+iconButton('plus','zoom-in','Zoom in')+iconButton('minus','zoom-out','Zoom out')+
-    iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
+    '<div class="camera-actions">'+iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
     '<div class="dock" id="dock"></div></main>';
   // Keep Safari's native page pinch off the board, including the HUD.
   $('.board-card').addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
@@ -3852,6 +3894,7 @@ function shell(nextScreen){
 
 function enterMatch(match,playerSeat=0,practice=null){
   devSession=practice;
+  routePlayer=null;
   state=match;seat=playerSeat;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
   tradeTab='offers';tradeTarget=(seat+1)%match.players.length;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
   cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
@@ -3893,9 +3936,11 @@ function pickSite(site){
 
 function renderBoard({rolled=false,sites=legalSites()}={}){
   const dice=state.dice ? state.dice[0]+state.dice[1] : null;
+  const highlightedRoads=[];
+  if(routePlayer!==null)routeSpan(state,routePlayer,undefined,highlightedRoads);
   camera.setModel({board:state.board,seed:state.settings.seed,buildings:state.buildings,roads:state.roads,players:state.players,seat,
     hiddenTiles:state.board.tiles.filter(tile=>!tileRevealed(state,tile)).map(tile=>tile.id),
-    selected,legal:sites,dice,bandit:state.bandit,
+    selected,legal:sites,dice,bandit:state.bandit,highlightedRoads,
     phase:state.phase,interactive:true,rolled,animations:motionEnabled()});
 }
 
@@ -3931,11 +3976,15 @@ function positionSiteControls(){
   controls.style.visibility=spot.x<0||spot.x>camera.width||spot.y<0||spot.y>camera.height?'hidden':'';
 }
 
+function incomingOffer(){
+  return state.players[seat].autoDeclineTrades===true?null:state.offers.find(o=>o.status==='open'&&o.to===seat);
+}
+
 function renderPlacement(sites=legalSites()){
   const node=$('#placement-ui');
   const hint=$('#placement-hint');
   const controls=$('#site-controls');
-  const inbox=state.offers.find(o=>o.status==='open'&&o.to===seat);
+  const inbox=incomingOffer();
   const discard=state.phase==='discard'&&state.discards[seat];
   if(selected&&!sites.some(site=>sameSite(site,selected)))selected=null;
   if(discard){
@@ -3972,12 +4021,19 @@ function renderPlacement(sites=legalSites()){
 }
 
 function players(compact=false){
+  const {spans}=bonuses(state);
   return '<div class="players '+(compact?'players-compact':'')+'" style="--player-columns:'+state.players.length+'">'+state.players.map(p=>{
     const active=state.active===p.id&&state.phase!=='won';
-    return '<div class="player '+(active?'active':'')+'" style="'+colorStyle(p.color)+'">'+
-      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.online&&p.id?'bot':'flag',compact?17:19)+'</span>'+
-      '<span class="player-meta"><strong>'+escape(p.name)+'</strong><small>'+(state.winner===p.id?'Winner':p.id===seat?(active?'Your turn':'You'):(active?'Taking turn':state.online?'Online player':'AI rival'))+'</small></span>'+
-      '<span class="player-score">'+score(state,p.id)+' <small>VP</small></span></div>';
+    const points=score(state,p.id);
+    const counts=[['sprout','Resources',handCount(p)],['cards','Development cards',p.visibleDevCount??(state.online&&p.id!==seat?'—':p.cards.length)],
+      ['route','Longest road',spans[p.id]],['shield','Knights used',p.militia]];
+    const description=p.name+', '+points+' victory points, '+counts.map(([,name,count])=>name+' '+count).join(', ');
+    return '<button type="button" class="player '+(active?'active':'')+'" data-action="player-route" data-route-player="'+p.id+'"'+
+      ' aria-pressed="'+(routePlayer===p.id)+'" aria-label="'+attr(description+'. Toggle longest road highlight.')+'" style="'+colorStyle(p.color)+'">'+
+      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.online&&p.id?'bot':'flag',compact?14:17)+'</span>'+
+      '<span class="player-meta"><strong>'+escape(p.name)+'</strong></span>'+
+      '<span class="player-score">'+points+' <small>VP</small></span><span class="player-metrics" aria-hidden="true">'+
+      counts.map(([symbol,name,count])=>'<span title="'+name+'">'+icon(symbol,13)+'<b>'+count+'</b></span>').join('')+'</span></button>';
   }).join('')+'</div>';
 }
 
@@ -4014,36 +4070,42 @@ function renderSidebar(){
 
 function renderDock(){
   const active=state.active===seat, actions=state.phase==='actions', mine=state.players[seat];
-  const hot=state.offers.some(o=>o.status==='open'&&o.to===seat);
+  const hot=Boolean(incomingOffer());
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
+  const cardAttrs=(key,count)=>'data-card-slot="'+key+'" data-count="'+count+'" style="--hand-depth:'+handDepth(count)+'"'+
+    ' aria-label="'+attr(handCardLabel(key,count))+'"'+(count||flights?.moving(key)?'':' hidden');
+  const cardLayers=count=>'<span class="hand-card-layers" aria-hidden="true">'+handLayers(count)+'</span>';
   const resources=RES.map(r=>{
     const count=Math.max(0,mine.stock[r]-(flights?.held(r)??0));
-    return '<div class="stock '+r+'" data-resource="'+r+'" data-card-slot="'+r+'" data-count="'+count+'" role="img" aria-label="'+attr(handCardLabel(r,count))+'">'+
+    return '<div class="stock '+r+'" data-resource="'+r+'" role="img" '+cardAttrs(r,count)+'>'+cardLayers(count)+
       '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
       '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></div>';
   }).join('');
   const developmentCount=Math.max(0,mine.cards.length-(flights?.held('development')??0));
-  const development=btn('<span class="hand-card-face development-back">'+developmentArt('back')+'<small>Dev cards</small></span>'+
+  const development=btn(cardLayers(developmentCount)+'<span class="hand-card-face development-back">'+developmentArt('back')+'<small>Dev</small></span>'+
     '<strong class="stock-count" data-total="'+mine.cards.length+'">'+developmentCount+'</strong>',
-    'cards',{className:'development-hand',attrs:'data-card-slot="development" data-count="'+developmentCount+'" aria-haspopup="dialog" aria-label="'+
-      attr(handCardLabel('development',developmentCount))+'"'});
+    'cards',{className:'development-hand',attrs:cardAttrs('development',developmentCount)+' aria-haspopup="dialog"'});
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
     active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
     active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
     '<span class="waiting-turn">'+(state.phase==='discard'?'Discarding cards':
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
-  $('#dock').style.visibility='';
-  $('#dock').innerHTML='<div class="hand"><div class="stock-row" role="group" aria-label="Your resources">'+resources+'</div>'+development+'</div>'+
+  const dock=$('#dock'), handScroll=dock.querySelector('.hand')?.scrollLeft??0;
+  dock.style.visibility='';
+  dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+development+'</div>'+
     '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
       Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
     '<div class="turn-actions match-actions">'+
-    btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
-      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
-    btn('<span class="action-name">Buy dev card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
-      {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
+    btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
+      (hot?'<span class="action-cost">Offer waiting</span>':'')+'</span>','trade',
+      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),attrs:'aria-haspopup="dialog"'})+
+    btn('<span class="match-action-emblem">'+developmentArt('back')+'</span><span class="match-action-copy"><span class="action-name">Buy dev card</span>'+
+      '<span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span></span>','buy-card',
+      {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),
         attrs:'aria-label="Buy development card" title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
     primary+'</div></div>';
+  dock.querySelector('.hand').scrollLeft=handScroll;
 }
 
 function announceTurn(){
@@ -4060,14 +4122,11 @@ function announceTurn(){
 function refresh({rolled=false,turnChanged=false}={}){
   if(screen!=='game')return;
   setMotion();
-  const name=escape(matchMapName(state.settings));
   const phase=state.phase==='won'?'Match complete':state.turn===0?
     (state.active===seat?'Your placement':participant(state,state.active)+' is placing'):
     state.active===seat?'Your turn':participant(state,state.active)+'’s turn';
   const ready=state.phase==='roll'&&state.active===seat;
-  $('#match-heading').innerHTML='<div class="table-title"><h1>'+name+'</h1>'+
-    '<span class="seed-label" title="Match seed">'+icon('shuffle',13)+escape(state.settings.seed)+'</span></div>'+
-    '<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
+  $('#match-heading').innerHTML='<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
     (ready?icon('bell',13):dot())+escape(phase)+'</span>';
   const sites=legalSites();
   renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
@@ -4096,7 +4155,7 @@ function presentAction(actor,action,result){
   const before=state;
   state=result.state;
   if(state.online&&state.active!==before.active&&actor!==seat){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
-  if(actor===seat&&!['offer','reject','cancel','counter'].includes(action.type)){mode=null;selected=null;charterId=null;}
+  if(actor===seat&&!['offer','reject','cancel','counter','tradePreference'].includes(action.type)){mode=null;selected=null;charterId=null;}
   const cue={startSettlement:'settlement',startRoad:'road',road:'road',settlement:'settlement',city:'city',roll:'roll',
     bandit:result.theft?'theft':'claim',discard:'card',buyCard:'card',
     playCard:result.theft?'theft':action.at===undefined?'card':state.bandit!==before.bandit?'claim':'road'}[action.type];
@@ -4391,10 +4450,14 @@ function tradePanel(){
       composer+(related.some(o=>o.status!=='open')?'<details class="offer-history"><summary>Recent offers</summary>'+
       related.filter(o=>o.status!=='open').slice(0,5).map(tradeStatus).join('')+'</details>':'');
   }
+  const autoDecline=state.players[seat].autoDeclineTrades===true;
   return '<div class="tab-row" role="group" aria-label="Trading method">'+
     btn('With players','tab-offers',{className:'tab '+(tradeTab==='offers'?'current':''),icon:'arrows',attrs:'aria-pressed="'+(tradeTab==='offers')+'"'})+
     btn('Market &amp; ports','tab-market',{className:'tab '+(tradeTab==='market'?'current':''),icon:'market',attrs:'aria-pressed="'+(tradeTab==='market')+'"'})+
-    '</div>'+content;
+    '</div>'+btn('<span class="trade-switch-copy"><strong>Auto-decline incoming offers</strong><small>Applies to this match</small></span>'+
+      '<span class="trade-switch-track" aria-hidden="true"></span>','trade-auto-decline',{
+        className:'trade-switch',attrs:'role="switch" aria-label="Auto-decline incoming offers" aria-checked="'+autoDecline+'"'+(state.phase==='won'?' disabled':'')
+      })+content;
 }
 
 function changeTradeCard(operation,side,resource){
@@ -4442,8 +4505,8 @@ function cardsPanel(){
   }
   const owned=hand.map(card=>{
     const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
-    return '<article class="development-card"><h3>'+info.name+'</h3><div class="development-card-art">'+developmentArt(card.kind)+'</div><p>'+
-      info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready · 1 action point')+'</small>'+
+    return '<article class="development-card"><div class="development-card-art">'+developmentArt(card.kind)+'</div><h3>'+info.name+'</h3>'+
+      '<div class="development-card-copy"><p>'+info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready · 1 action point')+'</small></div>'+
       btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
         {className:'button primary compact',attrs:'aria-label="Play '+attr(info.name)+'" '+(reason?'disabled':'')})+'</article>';
   }).join('');
@@ -4473,8 +4536,9 @@ function results(){
 }
 
 function renderPanel(){
-  const identity={rules:'How to play',settings:'Settings',trade:'Trading post',activity:'Activity log',awards:'Bonus standings',cards:'Development cards',
-    discard:'Discard resources',bandit:'Choose a rival',results:'Final standings',solo:'Solo setup'};
+  const identity={rules:['How to play','book'],settings:['Settings','settings'],trade:['Trading post','arrows'],activity:['Activity log','log'],
+    awards:['Bonus standings','flag'],cards:['Development cards','cards'],discard:['Discard resources','cards'],
+    bandit:['Choose a rival','bandit'],results:['Final standings','trophy'],solo:['Solo setup','play']};
   if(!identity[panel])return;
   const same=dialog.dataset.panel===panel;
   const oldBody=dialog.querySelector('.dialog-body');
@@ -4484,9 +4548,10 @@ function renderPanel(){
     panel==='activity'?activity(100):panel==='awards'?awardSummary():panel==='cards'?cardsPanel():
     panel==='discard'?discardPanel():panel==='bandit'?banditPanel():panel==='results'?results():soloSetup();
   dialog.dataset.panel=panel;
-  dialog.className='dialog '+(panel==='results'?'result-dialog':'');
-  dialog.innerHTML='<div class="dialog-heading"><h2 id="dialog-title">'+identity[panel]+'</h2>'+
-    iconButton('close','close','Close dialog','bare')+'</div><div class="dialog-body">'+inner+'</div>';
+  const [title,symbol]=identity[panel];
+  dialog.className='dialog app-panel'+(panel==='results'?' result-dialog':'');
+  dialog.innerHTML='<header class="dialog-heading"><span class="panel-mark">'+icon(symbol,23)+'</span><h2 id="dialog-title">'+title+'</h2>'+
+    iconButton('close','close','Close dialog','panel-close')+'</header><div class="dialog-body">'+inner+'</div>';
   if(!toast.hidden&&toast.parentElement===dialog)dialog.append(toast);
   dialog.querySelector('.dialog-body').scrollTop=scroll;
   if(focus){
@@ -4691,12 +4756,21 @@ document.addEventListener('click',e=>{
   if(['activity','awards','cards','results','discard'].includes(action)){openPanel(action);return;}
   if(action==='rematch'){start({rematch:true});return;}
   if(action==='roll'||action==='end'){act(seat,{type:action});return;}
-  if(action==='zoom-in'){camera.scaleBy(1.24);return;}
-  if(action==='zoom-out'){camera.scaleBy(1/1.24);return;}
   if(action==='reset-camera'){camera.reset();return;}
+  if(action==='player-route'){
+    const player=Number(button.dataset.routePlayer);
+    if(!state.players[player])return;
+    if(routePlayer!==player&&!bonuses(state).spans[player]){notice('No roads to highlight for '+state.players[player].name+'.');return;}
+    routePlayer=routePlayer===player?null:player;
+    root.querySelectorAll('[data-route-player]').forEach(control=>control.setAttribute('aria-pressed',String(Number(control.dataset.routePlayer)===routePlayer)));
+    renderBoard();return;
+  }
   if(action==='trade'){
-    tradeTab=state.offers.some(o=>o.to===seat&&o.status==='open')?'offers':tradeTab;
+    if(incomingOffer())tradeTab='offers';
     openPanel('trade');return;
+  }
+  if(action==='trade-auto-decline'&&panel==='trade'){
+    act(seat,{type:'tradePreference',autoDecline:state.players[seat].autoDeclineTrades!==true});return;
   }
   if(action==='tab-market'||action==='tab-offers'){tradeTab=action.slice(4);renderPanel();return;}
   if(action==='cancel-placement'){mode=null;selected=null;charterId=null;renderPlacement();renderBoard();renderDock();return;}
