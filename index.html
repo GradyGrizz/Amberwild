@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="29">
-<meta name="amber&#119;ild-build" content="29">
+<meta name="pioneers-build" content="30">
+<meta name="amber&#119;ild-build" content="30">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2613,6 +2613,20 @@ class BoardView {
           base.textAlign='start';base.textBaseline='alphabetic';
         }else base.drawImage(this.images[t.id],p.x-112*s,p.y-118*s,224*s,236*s);
       }
+      // Draw each shared edge once so the path stays even where three tiles meet.
+      base.beginPath();
+      for(const edge of board.edges){
+        if(edge.tiles.length!==2)continue;
+        const a=this.project(board.vertices[edge.a]), b=this.project(board.vertices[edge.b]);
+        base.moveTo(a.x,a.y);base.lineTo(b.x,b.y);
+      }
+      const pathWidth=Math.max(1.1,scale*.066);
+      base.lineWidth=pathWidth+Math.max(.55,scale*.026);
+      base.strokeStyle='#685a42c4';base.stroke();
+      base.lineWidth=pathWidth;
+      base.strokeStyle='#b6a27b';base.stroke();
+      base.lineWidth=pathWidth*.56;
+      base.strokeStyle='#d4c297';base.stroke();
       for(const ring of coast){this.path(base,ring);base.lineWidth=Math.max(1.1,scale*.017);base.strokeStyle='#ecd598c7';base.stroke();}
       if(w>650&&h>300)compass(base,w-(model.hero?54:90),h-63,26);
       if(model.hero&&w>575){
