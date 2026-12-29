@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="21">
-<meta name="amber&#119;ild-build" content="21">
+<meta name="pioneers-build" content="27">
+<meta name="amber&#119;ild-build" content="27">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="app.css?v=28">
 </head>
 <body>
 <div id="app"></div>
@@ -4566,6 +4566,29 @@ document.addEventListener('click',e=>{
   }
 });
 
+async function animateSurveyDock(launch){
+  if(!launch||!motionEnabled()||!terrainSurvey.animate){terrainSurvey.close();return;}
+  const panel=terrainSurvey.getBoundingClientRect(), target=launch.getBoundingClientRect();
+  const right=(panel.width-target.width)/2, bottom=(panel.height-target.height)/2;
+  const circle='inset('+bottom+'px '+right+'px round '+target.width/2+'px)';
+  const x=target.left+target.width/2-(panel.left+panel.width/2);
+  const y=target.top+target.height/2-(panel.top+panel.height/2);
+  launch.classList.add('survey-docking');
+  terrainSurvey.classList.add('survey-folding');
+  terrainSurvey.insertAdjacentHTML('beforeend','<div class="survey-fold-icon" aria-hidden="true">'+icon('log',21)+'</div>');
+  const animation=terrainSurvey.animate([
+    {clipPath:'inset(0 round 0)',transform:'translate(0,0)',easing:'ease-in-out'},
+    {clipPath:circle,transform:'translate(0,0)',offset:.4,easing:'ease-in-out'},
+    {clipPath:circle,transform:'translate('+x+'px,'+y+'px)'}
+  ],{duration:1600,fill:'forwards'});
+  try{await animation.finished;}catch{}
+  terrainSurvey.close();
+  animation.cancel();
+  terrainSurvey.classList.remove('survey-folding');
+  launch.classList.remove('survey-docking');
+  launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:420,easing:'ease-in-out'});
+}
+
 function startTerrainSurvey(){
   if(!roomServer)return;
   const ballot='terrain-01';
@@ -4574,6 +4597,7 @@ function startTerrainSurvey(){
     {id:'softened',name:'Softened detail'},
     {id:'painted',name:'Painted atlas'},
     {id:'tabletop',name:'Painted tabletop'},
+    {id:'narrow-verges',name:'Narrow Verges',width:1800,height:1044},
   ];
   const readResponse=()=>{
     try{
@@ -4593,7 +4617,7 @@ function startTerrainSurvey(){
     return true;
   };
 
-  const surveyImage=({id,name})=>'<img src="survey/'+id+'.png" width="930" height="605" draggable="false" alt="'+
+  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png" width="'+width+'" height="'+height+'" draggable="false" alt="'+
     name+' style on a demo board, with wood, brick, grain, wool, and ore shown individually.">';
 
   function showSlides(index=0){
@@ -4637,7 +4661,7 @@ function startTerrainSurvey(){
   function moveSlide(index){
     const track=terrainSurvey.querySelector('.survey-track');
     const next=Math.min(choices.length-1,Math.max(0,index));
-    track.scrollTo({left:track.clientWidth*next,behavior:reducedMotion.matches?'auto':'smooth'});
+    track.scrollTo({left:track.clientWidth*next,behavior:motionEnabled()?'smooth':'auto'});
   }
 
   function openZoom(index){
@@ -4720,13 +4744,14 @@ function startTerrainSurvey(){
   }
 
   function showVoteReview(){
+    const choice=choices[selected];
     terrainSurvey.innerHTML='<div class="survey-heading">'+surveyTitle+(editRevision?'Update your vote':'Your terrain pick')+'</h2>'+
       surveyButton('back-to-styles','Back to styles','button secondary survey-close')+'</div>'+
-      '<div class="dialog-body survey-review"><div class="survey-pick"><span class="survey-pick-icon">'+icon('check',20)+'</span><div>'+
-      '<p>Selected style</p><strong>'+choices[selected].name+'</strong></div></div>'+
+      '<div class="dialog-body survey-review"><figure class="survey-pick">'+surveyImage(choice)+
+      '<figcaption>'+icon('check',17)+'<strong>'+choice.name+'</strong></figcaption></figure><div class="survey-feedback">'+
       '<label for="terrain-suggestion">Any suggestions? <span>Optional</span></label>'+
       '<textarea id="terrain-suggestion" rows="4" maxlength="500" placeholder="Anything you’d tweak about the terrain?"></textarea>'+
-      '<p class="survey-message" role="status"></p>'+surveyButton('submit',editRevision?'Save changes':'Submit vote','button primary survey-vote')+'</div>';
+      '<p class="survey-message" role="status"></p>'+surveyButton('submit',editRevision?'Save changes':'Submit vote','button primary survey-vote')+'</div></div>';
     const field=terrainSurvey.querySelector('textarea');
     field.value=suggestion;
     field.addEventListener('input',()=>{suggestion=field.value;});
@@ -4750,27 +4775,7 @@ function startTerrainSurvey(){
   async function foldSurvey(){
     folding=true;
     const launch=root.querySelector('.survey-launch');
-    if(launch&&!reducedMotion.matches&&terrainSurvey.animate){
-      const panel=terrainSurvey.getBoundingClientRect(), target=launch.getBoundingClientRect();
-      const right=(panel.width-target.width)/2, bottom=(panel.height-target.height)/2;
-      const circle='inset('+bottom+'px '+right+'px round '+target.width/2+'px)';
-      const x=target.left+target.width/2-(panel.left+panel.width/2);
-      const y=target.top+target.height/2-(panel.top+panel.height/2);
-      launch.classList.add('survey-docking');
-      terrainSurvey.classList.add('survey-folding');
-      terrainSurvey.insertAdjacentHTML('beforeend','<div class="survey-fold-icon" aria-hidden="true">'+icon('log',21)+'</div>');
-      const animation=terrainSurvey.animate([
-        {clipPath:'inset(0 round 0)',transform:'translate(0,0)',easing:'cubic-bezier(.45,0,.24,1)'},
-        {clipPath:circle,transform:'translate(0,0)',offset:.56,easing:'cubic-bezier(.36,0,.22,1)'},
-        {clipPath:circle,transform:'translate('+x+'px,'+y+'px)'}
-      ],{duration:780,fill:'forwards'});
-      try{await animation.finished;}catch{}
-      terrainSurvey.close();
-      animation.cancel();
-      terrainSurvey.classList.remove('survey-folding');
-      launch.classList.remove('survey-docking');
-      launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:260});
-    }else terrainSurvey.close();
+    await animateSurveyDock(launch);
     folding=false;
     launch?.focus({preventScroll:true});
     document.querySelector('#terrain-survey-status').textContent=editRevision?'Your vote was updated.':'Thanks! Your vote was saved.';
@@ -4871,6 +4876,7 @@ function startTerrainSurvey(){
     showSlides(selected);
   });
   terrainSurvey.addEventListener('close',()=>{
+    if(terrainSurvey.dataset.practice){delete terrainSurvey.dataset.practice;return;}
     if(!response.choice)saveResponse({skipped:true});
     terrainSurvey.classList.remove('survey-fullscreen');
   });
