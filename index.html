@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="21">
-<meta name="amber&#119;ild-build" content="21">
+<meta name="pioneers-build" content="22">
+<meta name="amber&#119;ild-build" content="22">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -473,7 +473,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=26">
 </head>
 <body>
 <div id="app"></div>
@@ -1919,12 +1919,13 @@ return {SLOT,encode,decode};
 
 modules["art.mjs"] = (() => {
 const {hash,pips,RES,COLORS} = modules["rules.ts"];
+const TERRAIN_SHEET='terrain-sheet.webp?v=22';
 const PALETTE = {
   wood:{base:'#284f3d',highlight:'#3f7453',dark:'#132e26',ink:'#315c43',name:'Pine forest'},
   brick:{base:'#aa583c',highlight:'#e99166',dark:'#76392d',ink:'#a8543d',name:'Clay ridge'},
   grain:{base:'#bd8b24',highlight:'#f3ca58',dark:'#765821',ink:'#93651c',name:'Grain fields'},
-  wool:{base:'#8ab694',highlight:'#c1e3bd',dark:'#517b60',ink:'#42725a',name:'Sheep pasture'},
-  ore:{base:'#5a7685',highlight:'#aac0cc',dark:'#334854',ink:'#526d7d',name:'Ore mountains'},
+  wool:{base:'#879757',highlight:'#b9c287',dark:'#50663f',ink:'#42725a',name:'Sheep pasture'},
+  ore:{base:'#77766e',highlight:'#bbb7aa',dark:'#494943',ink:'#526d7d',name:'Ore mountains'},
 };
 
 function polygon(ctx,points,fill,stroke,width=1) {
@@ -2052,7 +2053,7 @@ function compass(ctx,x,y,r) {
 
 function resourceColor(index) {return PALETTE[RES[index]].ink;}
 
-return {PALETTE,terrain,piece,banditPiece,token,compass,resourceColor};
+return {PALETTE,TERRAIN_SHEET,terrain,piece,banditPiece,token,compass,resourceColor};
 })();
 
 modules["icons.mjs"] = (() => {
@@ -2099,6 +2100,7 @@ const SHAPES = {
   sound:'<path d="m3 9 4 0 5-4v14l-5-4H3zm12 .2a4 4 0 0 1 0 5.6m2.4-8.2a7.8 7.8 0 0 1 0 10.8"/>',
   mute:'<path d="m3 9 4 0 5-4v14l-5-4H3zm12 1 5 5m0-5-5 5"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  replay:'<path d="M4 11a8 8 0 1 1 2.3 6.7M4 11V5m0 6h6"/>',
   shuffle:'<path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2.5 0 4-2 5.5-4m3-5c1.4-2 3.1-3 5.5-3h2m-4-4 4 4-4 4"/>',
 };
 
@@ -2118,11 +2120,11 @@ return {resourceArt};
 })();
 
 modules["camera.mjs"] = (() => {
-const {terrain,piece,banditPiece,token,compass} = modules["art.mjs"];
+const {TERRAIN_SHEET,terrain,piece,banditPiece,token,compass} = modules["art.mjs"];
 const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const terrainAtlas=new Image();
-terrainAtlas.src='terrain-sheet.webp?v=20';
+terrainAtlas.src=TERRAIN_SHEET;
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
@@ -2877,7 +2879,7 @@ return {CardFlights,stockFeedback};
 })();
 
 modules["app.mjs"] = (() => {
-const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
+const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips,hash,rollDice} = modules["rules.ts"];
 const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
@@ -2885,7 +2887,7 @@ const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonu
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
-const {PALETTE} = modules["art.mjs"];
+const {PALETTE,TERRAIN_SHEET} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
 const {resourceArt} = modules["resource-art.mjs"];
 const {createTableAudio} = modules["sound.mjs"];
@@ -2899,6 +2901,7 @@ const HISTORY='pioneers.history.v1';
 const ROOM_SLOT='pioneers.online-room.v1';
 const CUSTOM_SLOT='pioneers.custom-maps.v1';
 const SURVEY_SLOT='pioneers.terrain-survey.v1';
+const DEV_SLOT='pioneers.dev-tools.v1';
 const nativeStorage=window.PioneersNative;
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -2971,6 +2974,8 @@ let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer
 let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, victoryTimer=0, lastTurnNotification='';
 let terrainSurveyAvailable=false;
+let devEnabled=read(DEV_SLOT)==='enabled', devSession=null;
+const devOptions={map:settings.map,total:'random',resource:'grain',card:'knight'};
 const roomSetting=nativeStorage?(nativeStorage.roomHost?'https://'+nativeStorage.roomHost:''):$('meta[name="pioneers-room-server"]').content;
 const roomServer=roomSetting==='same-origin'&&location.protocol!=='file:'?location.origin:
   /^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(roomSetting)?roomSetting.replace(/\/$/,''):'';
@@ -3001,7 +3006,7 @@ function sound(type,gain=1){
 }
 
 function saveMatch(){
-  if(!state||state.online)return;
+  if(!state||state.online||devSession)return;
   saved=state;
   recordResult(state);
   if(!write(SLOT,encode(state))&&!storageWarning){
@@ -3031,21 +3036,36 @@ document.addEventListener('visibilitychange',()=>{
 
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
-    '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneer Lands</span></div>'+
+    '<div class="brand'+(devSession?' practice-brand':'')+'"><span class="brand-mark">'+icon('brand',24)+'</span><span>'+(devSession?'Practice match':'Pioneer Lands')+'</span></div>'+
     '<span class="card-deck-source" aria-hidden="true" hidden>'+icon('cards',19)+'</span>'+
     '<nav aria-label="Match controls">'+
     (state?.online?'<span class="room-status" role="status"></span>':'')+
+    (devSession?iconButton('replay','dev-replay','Replay test','dev-replay'):'')+
     btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
-    btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="Leave match"'})+
+    btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="'+(devSession?'Back to Dev Tools':'Leave match')+'"'})+
     '</nav></div></header>';
 }
 
-function miniature(key){
+function miniature(key,context='picker'){
   const b=previews[key],{minX,maxX,minY,maxY}=b.bounds;
   const scale=Math.min(28/(maxX-minX),30/(maxY-minY));
   const ox=18-(minX+maxX)*scale/2,oy=17-(minY+maxY)*scale/2;
-  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true">'+b.tiles.map(tile=>
-    '<polygon points="'+tile.vertices.map(id=>{const v=b.vertices[id];return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);}).join(' ')+'" fill="'+PALETTE[tile.resource].highlight+'" stroke="#34554e" stroke-width=".55"/>').join('')+'</svg>';
+  const prefix='terrain-'+context+'-'+key+'-';
+  const patterns=RES.map((resource,slot)=>{
+    const x=slot%3*512,y=Math.floor(slot/3)*512;
+    return '<pattern id="'+prefix+resource+'" width="1" height="1" viewBox="'+x+' '+y+' 512 512" preserveAspectRatio="xMidYMid slice">'+
+      '<rect x="'+x+'" y="'+y+'" width="512" height="512" fill="'+PALETTE[resource].highlight+'"/>'+
+      '<image href="'+TERRAIN_SHEET+'" width="1536" height="1024"/></pattern>';
+  }).join('');
+  const hexes=b.tiles.map(tile=>{
+    const points=tile.vertices.map(id=>{
+      const v=b.vertices[id];
+      return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);
+    }).join(' ');
+    const fill=RES.includes(tile.resource)?'url(#'+prefix+tile.resource+')':'#285356';
+    return '<polygon points="'+points+'" fill="'+fill+'" stroke="#34554e" stroke-width=".55"/>';
+  }).join('');
+  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><defs>'+patterns+'</defs>'+hexes+'</svg>';
 }
 
 const tabs = [
@@ -3089,7 +3109,7 @@ function intro(title,detail){
 
 function featuredMap(){
   return '<section class="solo-feature" aria-label="Featured map"><h2 class="section-label">Featured map</h2>'+
-    btn('<span class="feature-art">'+miniature('evermere')+'</span><span class="feature-copy">'+
+    btn('<span class="feature-art">'+miniature('evermere','featured')+'</span><span class="feature-copy">'+
       '<strong>Evermere</strong><small>Inland lake · 3 lake ports</small>'+icon('arrow',18)+'</span>',
       'featured-map',{className:'feature-tile'})+'</section>';
 }
@@ -3103,7 +3123,8 @@ function homePage(){
     '<p class="coming-soon">Coming soon</p></section>'+
     '<section class="home-modes" aria-label="Game modes">'+
     mode('Solo','Play against AI rivals.','solo','play')+
-    mode('Multiplayer','Play online with friends.','multi','group')+'</section></div>';
+    mode('Multiplayer','Play online with friends.','multi','group')+'</section>'+
+    (devEnabled?'<div class="dev-home-entry">'+tile('Dev Tools','Replay animations and test gameplay.','settings','dev-open')+'</div>':'')+'</div>';
 }
 
 function setupPage(){
@@ -3213,7 +3234,9 @@ function renderBuilderGrid(focusAction){
     const [q,r]=key.split(',').map(Number), type=occupied.get(key);
     if(!type&&mode==='ports')return '';
     const name=(type?label(type):'Empty')+' hex at '+q+', '+r;
-    const fill=type&&RES.includes(type)?'--hex:'+PALETTE[type].highlight+';':'';
+    const slot=RES.indexOf(type);
+    const fill=slot<0?'':'--hex:'+PALETTE[type].highlight+';--terrain-image:url('+TERRAIN_SHEET+');--terrain-position:'+
+      (slot%3*50)+'% '+(Math.floor(slot/3)*100)+'%;';
     const coords=editorPosition((q+r/2)*Math.sqrt(3),r*1.5).replace('style="','style="'+fill);
     const art=type==='ocean'?'':type?editorArt(type):icon('plus',14);
     if(mode==='ports')return '<span class="builder-hex '+type+'" '+coords+' aria-hidden="true">'+art+'</span>';
@@ -3360,6 +3383,146 @@ function profilePage(){
     tile('How to play','Setup, building, trading, and victory conditions.','book','rules','blue')+'</div></div>';
 }
 
+const devCases=[
+  ['Animation library',[
+    ['settlement','Place a settlement','Watch a starting piece land.','settlement'],
+    ['road','Build a road','Watch it grow from a connected junction.','road'],
+    ['city','Upgrade to a city','Watch the new piece replace a settlement.','city'],
+    ['roll','Roll dice','Use the selected total or roll normally.','dice'],
+    ['harvest','Collect a resource','Follow a card from a producing hex into your hand.','grain'],
+    ['draw','Draw a development card','Watch the selected card fly from the deck.','cards'],
+    ['bandit','Move the bandit','Watch the piece hop between hexes.','bandit'],
+    ['steal','Steal a card','Watch a rival’s card fly to you.','bandit'],
+    ['stolen','Lose a card','Watch a card leave your hand.','cards'],
+    ['turn','Your turn alert','Hear and see the handoff to your turn.','bell'],
+    ['win','Win a match','Watch the final build and results.','trophy'],
+    ['survey','Survey fold','Replay the closing animation from the survey.','log'],
+  ]],
+  ['Gameplay scenarios',[
+    ['opening','Starting placements','Start from an empty board and take turns with the bots.','flag'],
+    ['sandbox','Practice match','Explore the board with pieces and resources ready.','play'],
+    ['discard','Discard on a seven','Roll a seven with eight cards in hand.','cards'],
+    ['trade','Incoming trade offer','Try accepting, declining, or countering.','arrows'],
+    ['exchange','Exchange resources','Watch an exchange and the resource counts update.','arrows'],
+    ['port','2:1 port','Start with access to a resource port.','market'],
+    ['freeport','3:1 port','Start with access to a freeport.','market'],
+    ['play-card','Play a development card','Open your hand with a card ready to use.','shield'],
+  ]],
+];
+const devSounds=[['roll','Dice'],['road','Piece placement'],['harvest','Harvest'],['card','Development card'],
+  ['claim','Bandit'],['theft','Card theft'],['trade','Trade'],['turn','Your turn'],['win','Victory']];
+
+function devToolsPage(){
+  const select=(key,title,items)=>'<label>'+title+'<select data-dev-option="'+key+'">'+items.map(([value,name])=>
+    '<option value="'+value+'" '+(String(devOptions[key])===value?'selected':'')+'>'+escape(name)+'</option>').join('')+'</select></label>';
+  const controls=select('map','Map',Object.entries(MAPS).map(([key,map])=>[key,map.name]))+
+    select('total','Dice total',[['random','Random'],...Array.from({length:11},(_,i)=>[String(i+2),String(i+2)])])+
+    select('resource','Harvest resource',RES.map(r=>[r,label(r)]))+
+    select('card','Development card',Object.entries(CARDS).map(([key,card])=>[key,card.name]));
+  return '<div class="dev-page"><header><h1 id="dev-title" tabindex="-1">Dev Tools</h1><p>Replay effects or try a scenario in a practice match.</p></header>'+
+    '<div class="dev-controls">'+controls+'</div>'+devCases.map(([heading,items])=>
+      '<section class="dev-section"><h2 class="section-label">'+heading+'</h2><div class="dev-grid">'+items.map(([key,title,detail,symbol])=>
+        tile(title,detail,symbol,'dev-test-'+key)).join('')+'</div></section>').join('')+
+    '<section class="dev-section"><h2 class="section-label">Sound effects</h2><div class="dev-sounds">'+devSounds.map(([key,title])=>
+      btn(title,'dev-sound-'+key,{className:'button secondary',icon:'sound'})).join('')+'</div></section></div>';
+}
+
+function devDiceSeed(total){
+  for(let i=0;i<1024;i++){
+    const rng=hash('practice-dice/'+i);
+    const [a,b]=rollDice({rng});
+    if(a+b===total)return rng;
+  }
+  throw new Error('Could not prepare that dice roll.');
+}
+
+function finishDevOpening(match,preferred){
+  while(match.turn===0){
+    const actor=match.active;
+    const type=match.phase==='setup-settlement'?'startSettlement':'startRoad';
+    const sites=locations(match,actor,type);
+    const planned=actor===0&&type==='startSettlement'?sites.find(site=>preferred.includes(site)):undefined;
+    const result=apply(match,actor,{type,at:planned??sites[0]});
+    if(!result.ok)throw new Error(result.error);
+    match=result.state;
+  }
+  return match;
+}
+
+function runDevScenario(key){
+  if(!devEnabled||!(devSession||screen==='home'&&tab==='dev'))return;
+  if(key==='survey'){previewSurveyFold();return;}
+  if(!devCases.some(([,items])=>items.some(([id])=>id===key)))return;
+  try{
+    const map=devOptions.map;
+    let match=newMatch({...settings,map,seed:'',bots:2,animations:true},'practice-'+map);
+    match.active=0;
+    match.opening.first=0;
+    match.journal=[];
+    let actor=0, action, toolPanel, marketPort;
+    if(key==='settlement'){
+      action={type:'startSettlement',at:locations(match,0,'startSettlement')[0]};
+    }else if(key!=='opening'){
+      const harvestTile=match.board.tiles.find(tile=>tile.resource===devOptions.resource);
+      const port=key==='port'||key==='freeport'?match.board.ports.find(port=>(port.resource==='any')===(key==='freeport')):null;
+      if((key==='port'||key==='freeport')&&!port)throw new Error('Choose a map with this type of port.');
+      const portEdge=port&&match.board.edges[port.edge];
+      match=finishDevOpening(match,portEdge?[portEdge.a,portEdge.b]:key==='harvest'?harvestTile?.vertices??[]:[]);
+      match.players.forEach(player=>{player.stock=bag({wood:5,brick:5,grain:5,wool:5,ore:5});});
+      match.phase='actions';
+      match.ap=RULES.actions;
+      if(['roll','harvest','discard','sandbox'].includes(key)){
+        match.phase='roll';
+        match.ap=0;
+        const total=key==='harvest'?harvestTile?.number:key==='discard'?7:Number(devOptions.total);
+        if(Number.isInteger(total))match.rng=devDiceSeed(total);
+        if(key==='discard')match.players.forEach((player,i)=>{player.stock=i===0?bag({wood:4,brick:4}):empty();});
+        if(key!=='sandbox')action={type:'roll'};
+      }else if(['bandit','steal','stolen'].includes(key)){
+        const theft=key!=='bandit';
+        actor=key==='stolen'?1:0;
+        match.active=actor;
+        match.phase='bandit';
+        const at=banditSites(match).find(tile=>Boolean(banditVictims(match,actor,tile).length)===theft);
+        match.bandit=banditSites(match).find(tile=>tile!==at);
+        action={type:'bandit',at,victim:banditVictims(match,actor,at)[0]};
+      }else if(['road','city','win'].includes(key)){
+        const type=key==='road'?'road':'city';
+        if(key==='win')match.players[0].developmentPoints=match.settings.target-score(match,0)-2;
+        action={type,at:locations(match,0,type)[0]};
+      }else if(key==='draw'){
+        match.development.deck=[devOptions.card,...match.development.deck];
+        action={type:'buyCard'};
+      }else if(key==='play-card'){
+        const kind=devOptions.card==='victory'?'knight':devOptions.card;
+        match.players[0].cards.push({id:match.development.nextId++,kind,bought:0});
+        toolPanel='cards';
+      }else if(key==='turn'||key==='trade'){
+        actor=key==='turn'?match.players.length-1:1;
+        match.active=actor;
+        action=key==='turn'?{type:'end'}:{type:'offer',to:0,give:bag({brick:1}),want:bag({wood:1})};
+      }else if(key==='exchange'){
+        action={type:'market',give:'wood',want:'ore'};
+      }else if(port){
+        marketPort=port;
+        toolPanel='trade';
+      }
+    }
+    const session={key,autoBots:key==='opening'||key==='sandbox'};
+    enterMatch(match,0,session);
+    requestAnimationFrame(()=>{
+      if(devSession!==session)return;
+      if(action)act(actor,action);
+      if(marketPort){
+        tradeTab='market';
+        marketGive=marketPort.resource==='any'?(RES.find(resource=>exchangeTerms(match,resource,0).rate===RULES.freeportRate)??'wood'):marketPort.resource;
+        marketAmount=exchangeTerms(match,marketGive,0).rate;
+      }
+      if(toolPanel)openPanel(toolPanel);
+    });
+  }catch(error){notice(error.message);}
+}
+
 function recordResult(match){
   if(match?.phase!=='won')return;
   const id=match.startedAt+'/'+match.settings.seed+'/false';
@@ -3391,7 +3554,7 @@ function renderHome(focus=false){
   camera?.dispose();
   camera=null;
   const page=tab==='home'?homePage():tab==='profile'?profilePage():tab==='stats'?statsPage():tab==='builder'?builderPage():
-    tab==='multi'?multiplayerPage():setupPage();
+    tab==='multi'?multiplayerPage():tab==='dev'?devToolsPage():setupPage();
   root.innerHTML=appHeader()+'<main class="app-view" id="app-view" tabindex="-1"><div class="app-content">'+page+
     '</div></main>'+appBottom();
   const canvas=$('#world');
@@ -3402,7 +3565,7 @@ function renderHome(focus=false){
     $('#app-view').scrollTop=0;
   }
   if(tab==='builder'){renderBuilderGrid();centerBuilder();addBuilderMousePan($('#builder-scroller'));}
-  if(focus)root.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+  if(focus)(tab==='dev'?root.querySelector('#dev-title'):root.querySelector('[aria-current="page"]'))?.focus({preventScroll:true});
   setMotion();
 }
 
@@ -3412,7 +3575,7 @@ function showTab(next){
   roomError='';
   clearTimeout(roomTimer);
   tab=next;
-  if(screen==='game'){state=null;shell('home');}
+  if(screen==='game'){state=null;devSession=null;shell('home');if(next==='dev')$('#dev-title')?.focus();}
   else renderHome(true);
   if(tab==='home')checkHomeScreenUpdate();
 }
@@ -3677,7 +3840,8 @@ function shell(nextScreen){
   refresh();
 }
 
-function enterMatch(match,playerSeat=0){
+function enterMatch(match,playerSeat=0,practice=null){
+  devSession=practice;
   state=match;seat=playerSeat;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
   tradeTab='offers';tradeTarget=(seat+1)%match.players.length;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
   cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
@@ -3978,7 +4142,7 @@ function presentAction(actor,action,result){
 
 function scheduleBot(){
   clearTimeout(timer);
-  if(screen!=='game'||!state||state.online||state.phase==='won')return;
+  if(screen!=='game'||!state||state.online||state.phase==='won'||(devSession&&!devSession.autoBots))return;
   const response=state.offers.find(o=>o.status==='open'&&o.to!==0);
   const waiting=state.offers.find(o=>o.status==='open'&&o.to===0&&state.active!==0);
   if(state.phase==='discard'){
@@ -4051,7 +4215,11 @@ function settingsForm(){
       '<div class="leave-settings">'+btn('Leave match','leave-match',{className:'button secondary',icon:'back'})+
       '<small>You can resume from the menu.</small></div>':'')+
     '<div class="dialog-actions">'+btn('Cancel','close',{className:'button secondary'})+
-    '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>';
+    '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>'+
+    (during?'':'<details class="settings-dev"><summary>Developer access</summary>'+(devEnabled?
+      btn('Lock Dev Tools','dev-lock',{className:'button secondary',icon:'shield'}):
+      '<form id="dev-unlock-form"><label>Access code<input name="code" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required></label>'+
+      '<button type="submit" class="button secondary">Unlock Dev Tools</button><p role="status" class="dev-unlock-message"></p></form>')+'</details>');
 }
 
 function rulesPage(){
@@ -4283,7 +4451,8 @@ function results(){
     ordered.map(p=>'<tr><th scope="row"><i style="'+colorStyle(p.color)+'"></i>'+escape(p.name)+'</th><td>'+score(state,p.id)+'</td><td>'+
       p.stats.collected+'</td><td title="'+p.stats.roads+' roads · '+p.stats.settlements+' settlements · '+p.stats.cities+' cities">'+
       (p.stats.roads+p.stats.settlements+p.stats.cities)+'</td><td>'+p.stats.trades+'</td></tr>').join('')+'</tbody></table></div>'+
-    '<div class="dialog-actions">'+(state.online?btn('Close room','online-finish',{className:'button primary',icon:'back'}):
+    '<div class="dialog-actions">'+(devSession?btn('Back to Dev Tools','dev-open',{className:'button secondary',icon:'back'})+
+    btn('Replay test','dev-replay',{className:'button primary',icon:'play'}):state.online?btn('Close room','online-finish',{className:'button primary',icon:'back'}):
     btn('Choose a map','choose-map',{className:'button secondary',icon:'back'})+
     btn('Rematch','rematch',{className:'button primary',icon:'play'}))+'</div>';
 }
@@ -4340,6 +4509,20 @@ dialog.addEventListener('click',e=>{
 });
 
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='dev-unlock-form'){
+    e.preventDefault();
+    if(screen!=='home'||panel!=='settings')return;
+    if(new FormData(e.target).get('code')!=='0000'){
+      e.target.querySelector('.dev-unlock-message').textContent='That code didn’t match.';
+      e.target.elements.code.select();
+      return;
+    }
+    devEnabled=true;
+    write(DEV_SLOT,'enabled');
+    closePanel();showTab('home');
+    $('[data-action="dev-open"]')?.focus();
+    return;
+  }
   if(e.target.id==='solo-setup-form'){
     e.preventDefault();
     const data=new FormData(e.target);
@@ -4379,16 +4562,16 @@ document.addEventListener('submit',async e=>{
   const enablingSound=common.sound&&!(state?.settings.sound??settings.sound);
   if(screen==='game'){
     state={...state,settings:settingsOf({...state.settings,...common})};
-    settings=settingsOf({...settings,...common});
+    if(!devSession)settings=settingsOf({...settings,...common});
     saveMatch();
   }else{
     settings=settingsOf({...settings,...common,name:data.get('name'),target:Number(data.get('target')),seed:data.get('seed'),color:data.get('color')});
   }
-  const persisted=write(PREFS,JSON.stringify(settings));
+  const persisted=!devSession&&write(PREFS,JSON.stringify(settings));
   if(enablingSound){tableAudio.unlock();tableAudio.play('road');}
   closePanel();
   if(screen==='game')refresh();else renderHome();
-  notice(persisted?'Settings saved.':'Settings applied for this tab.');
+  notice(devSession?'Practice settings applied.':persisted?'Settings saved.':'Settings applied for this tab.');
 });
 
 dialog.addEventListener('change',e=>{
@@ -4402,12 +4585,31 @@ root.addEventListener('input',e=>{
     editor.layout={...editor.layout,name:e.target.value};builderStatus();
   }
 });
+root.addEventListener('change',e=>{
+  const key=e.target.dataset.devOption;
+  if(devEnabled&&screen==='home'&&tab==='dev'&&Object.hasOwn(devOptions,key))devOptions[key]=e.target.value;
+});
 
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]');
   if(!button||button.disabled)return;
   const action=button.dataset.action;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
+  if(action==='dev-lock'&&devEnabled&&screen==='home'&&panel==='settings'){
+    devEnabled=false;
+    write(DEV_SLOT,'locked');
+    closePanel();showTab('home');return;
+  }
+  if(action==='dev-open'&&devEnabled&&(screen==='home'||devSession)){
+    closePanel();showTab('dev');return;
+  }
+  if(action==='dev-replay'&&devSession){runDevScenario(devSession.key);return;}
+  if(action.startsWith('dev-test-')){runDevScenario(action.slice(9));return;}
+  if(action.startsWith('dev-sound-')&&devEnabled&&screen==='home'&&tab==='dev'){
+    const cue=action.slice(10);
+    if(devSounds.some(([key])=>key===cue)){tableAudio.unlock();tableAudio.play(cue);}
+    return;
+  }
   if(['room-join','room-create','room-back'].includes(action)){
     if(roomBusy||screen!=='home'||tab!=='multi')return;
     roomStep=action==='room-back'?'menu':action.slice(5);
@@ -4431,7 +4633,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(['home','choose-map','leave-match'].includes(action)){
-    const next=state?.online?'multi':action==='choose-map'?'solo':'home';
+    const next=devSession?'dev':state?.online?'multi':action==='choose-map'?'solo':'home';
     closePanel();showTab(next);return;
   }
   const nextTab=tabs.find(([key])=>action==='tab-'+key);
@@ -4465,8 +4667,7 @@ document.addEventListener('click',e=>{
   if(action==='toggle-sound'){
     const enabled=!state.settings.sound;
     state={...state,settings:{...state.settings,sound:enabled}};
-    settings={...settings,sound:enabled};
-    write(PREFS,JSON.stringify(settings));
+    if(!devSession){settings={...settings,sound:enabled};write(PREFS,JSON.stringify(settings));}
     saveMatch();renderDice();
     if(enabled){tableAudio.unlock();sound('road');}
     $('#dice-ui .sound-toggle')?.focus({preventScroll:true});
@@ -4568,6 +4769,45 @@ document.addEventListener('click',e=>{
     const [type,id]=action.split('-');act(seat,{type,id:Number(id)});return;
   }
 });
+
+async function animateSurveyDock(launch){
+  if(!launch||!motionEnabled()||!terrainSurvey.animate){terrainSurvey.close();return;}
+  const panel=terrainSurvey.getBoundingClientRect(), target=launch.getBoundingClientRect();
+  const right=(panel.width-target.width)/2, bottom=(panel.height-target.height)/2;
+  const circle='inset('+bottom+'px '+right+'px round '+target.width/2+'px)';
+  const x=target.left+target.width/2-(panel.left+panel.width/2);
+  const y=target.top+target.height/2-(panel.top+panel.height/2);
+  launch.classList.add('survey-docking');
+  terrainSurvey.classList.add('survey-folding');
+  terrainSurvey.insertAdjacentHTML('beforeend','<div class="survey-fold-icon" aria-hidden="true">'+icon('log',21)+'</div>');
+  const animation=terrainSurvey.animate([
+    {clipPath:'inset(0 round 0)',transform:'translate(0,0)',easing:'ease-in-out'},
+    {clipPath:circle,transform:'translate(0,0)',offset:.4,easing:'ease-in-out'},
+    {clipPath:circle,transform:'translate('+x+'px,'+y+'px)'}
+  ],{duration:1600,fill:'forwards'});
+  try{await animation.finished;}catch{}
+  terrainSurvey.close();
+  animation.cancel();
+  terrainSurvey.classList.remove('survey-folding');
+  launch.classList.remove('survey-docking');
+  launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:420,easing:'ease-in-out'});
+}
+
+async function previewSurveyFold(){
+  if(terrainSurvey.open||dialog.open)return;
+  terrainSurvey.dataset.practice='true';
+  terrainSurvey.classList.add('survey-fullscreen');
+  terrainSurvey.innerHTML='<div class="survey-heading"><h2 id="terrain-survey-title">Survey animation preview</h2></div>'+
+    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png" width="930" height="605" alt="Terrain sample"></figure></div>';
+  terrainSurvey.showModal();
+  const cancel=event=>event.preventDefault();
+  terrainSurvey.addEventListener('cancel',cancel);
+  const launch=root.querySelector('.survey-launch:not([hidden]), .app-wordmark .brand-mark:not([hidden])');
+  await animateSurveyDock(launch);
+  terrainSurvey.removeEventListener('cancel',cancel);
+  terrainSurvey.classList.remove('survey-fullscreen');
+  $('[data-action="dev-test-survey"]')?.focus({preventScroll:true});
+}
 
 function startTerrainSurvey(){
   if(!roomServer)return;
@@ -4754,27 +4994,7 @@ function startTerrainSurvey(){
   async function foldSurvey(){
     folding=true;
     const launch=root.querySelector('.survey-launch');
-    if(launch&&motionEnabled()&&terrainSurvey.animate){
-      const panel=terrainSurvey.getBoundingClientRect(), target=launch.getBoundingClientRect();
-      const right=(panel.width-target.width)/2, bottom=(panel.height-target.height)/2;
-      const circle='inset('+bottom+'px '+right+'px round '+target.width/2+'px)';
-      const x=target.left+target.width/2-(panel.left+panel.width/2);
-      const y=target.top+target.height/2-(panel.top+panel.height/2);
-      launch.classList.add('survey-docking');
-      terrainSurvey.classList.add('survey-folding');
-      terrainSurvey.insertAdjacentHTML('beforeend','<div class="survey-fold-icon" aria-hidden="true">'+icon('log',21)+'</div>');
-      const animation=terrainSurvey.animate([
-        {clipPath:'inset(0 round 0)',transform:'translate(0,0)',easing:'ease-in-out'},
-        {clipPath:circle,transform:'translate(0,0)',offset:.4,easing:'ease-in-out'},
-        {clipPath:circle,transform:'translate('+x+'px,'+y+'px)'}
-      ],{duration:1600,fill:'forwards'});
-      try{await animation.finished;}catch{}
-      terrainSurvey.close();
-      animation.cancel();
-      terrainSurvey.classList.remove('survey-folding');
-      launch.classList.remove('survey-docking');
-      launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:420,easing:'ease-in-out'});
-    }else terrainSurvey.close();
+    await animateSurveyDock(launch);
     folding=false;
     launch?.focus({preventScroll:true});
     document.querySelector('#terrain-survey-status').textContent=editRevision?'Your vote was updated.':'Thanks! Your vote was saved.';
@@ -4875,6 +5095,7 @@ function startTerrainSurvey(){
     showSlides(selected);
   });
   terrainSurvey.addEventListener('close',()=>{
+    if(terrainSurvey.dataset.practice){delete terrainSurvey.dataset.practice;return;}
     if(!response.choice)saveResponse({skipped:true});
     terrainSurvey.classList.remove('survey-fullscreen');
   });

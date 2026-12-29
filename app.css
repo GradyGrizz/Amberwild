@@ -293,7 +293,7 @@ body.app-mode {
 .builder-stage {position: relative; width: var(--stage-width); height: var(--stage-height); background: radial-gradient(ellipse at 50% 51%, #326867, #173d44 76%)}
 .builder-ocean {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
 .builder-hex {position: absolute; display: grid; place-items: center; left: var(--x); top: var(--y); width: 64px; height: 74px; padding: 0; transform: translate(-50%, -50%); color: #213b37; background: #dce8d4; isolation: isolate; clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)}
-.builder-hex::before {content: ''; position: absolute; inset: 2px; z-index: -1; background: var(--hex, #b8cac3); clip-path: inherit}
+.builder-hex::before {content: ''; position: absolute; inset: 2px; z-index: -1; background: var(--hex, #b8cac3) var(--terrain-image, none) no-repeat var(--terrain-position, center) / 300% 200%; clip-path: inherit}
 .builder-hex .resource-art {--art-size: 27px}
 .builder-hex.hidden {background: #a6b4b1; color: #f0f4ed; --hex: #657776}
 .builder-hex.empty {background: #5f8a82; color: #c7ddd1; --hex: #285652}
@@ -318,6 +318,33 @@ body.app-mode {
 .setup-controls {display: flex; gap: 8px; max-width: 1120px; padding: 9px max(20px, env(safe-area-inset-right)) 7px max(20px, env(safe-area-inset-left)); margin: auto}
 .setup-controls .button {flex: 1; padding-inline: 7px; min-width: 0}
 .app-sheet {max-width: 640px}
+.dev-page {width: min(100%, 920px); margin-inline: auto}
+.dev-page h1 {font: 600 clamp(2rem, 6vw, 3.35rem)/1.06 var(--serif); letter-spacing: -.045em}
+.dev-page header p {margin-top: 6px; color: var(--app-muted); font-size: .91rem}
+.dev-controls {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 16px; padding: 12px;
+  border: 1px solid var(--app-line); border-radius: 14px; background: var(--app-surface)}
+.dev-controls label,.settings-dev label {display: grid; gap: 4px; min-width: 0; font-size: .8rem; font-weight: 700; color: var(--app-ink)}
+.dev-controls select,.settings-dev input {width: 100%; min-height: 44px; padding: 5px 8px; border: 1px solid #9baa9a;
+  border-radius: 8px; color: var(--app-ink); background: #f6f7ef; font-size: 16px}
+.dev-section {margin-top: 20px}
+.dev-grid {display: grid; gap: 6px; margin-top: 8px}
+.dev-sounds {display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px}
+.dev-sounds .button {padding-inline: 9px}
+.dev-home-entry .app-tile {width: 100%}
+.settings-dev {margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--app-line)}
+.settings-dev summary {padding-block: 8px; color: var(--app-muted); font-weight: 700; cursor: pointer}
+.settings-dev form {display: flex; align-items: end; flex-wrap: wrap; gap: 7px; margin-top: 6px}
+.settings-dev input {max-width: 8em}
+.dev-unlock-message {flex-basis: 100%; font-size: .8rem; color: #8a3d35}
+.dev-unlock-message:empty {display: none}
+.game-mode .topbar .dev-replay {width: 44px; min-height: 44px; color: var(--table-copy); background: var(--table-raised); border-color: var(--table-edge)}
+@media (max-width: 360px) {
+  .game-mode .topbar .practice-brand {font-size: 18px; gap: 6px}
+}
+@media (min-width: 650px) {
+  .dev-controls {grid-template-columns: repeat(4,minmax(0,1fr))}
+  .dev-grid {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
 .profile-banner {
   display: flex;
   align-items: center;
