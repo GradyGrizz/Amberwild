@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="32">
-<meta name="amber&#119;ild-build" content="32">
+<meta name="pioneers-build" content="33">
+<meta name="amber&#119;ild-build" content="33">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -232,9 +232,6 @@ h1,h2,h3,p,ol,ul {margin:0}
 .turn-dock .button.primary {background:var(--table-accent);border-color:#edc88f;color:#233328;box-shadow:0 2px 0 #836038}
 .turn-dock .button.primary:not(:disabled):hover {background:#f1cc91}
 .waiting-turn {display:grid;place-items:center;min-height:62px;white-space:nowrap;padding:0 6px;font-size:12px;font-weight:680;color:var(--table-muted)}
-.ap {display:inline-flex;gap:3px}
-.ap i {width:7px;height:7px;border:1px solid #7f9787;border-radius:50%}
-.ap i.filled {background:var(--table-accent);border-color:var(--table-accent)}
 .mobile-standing,.mobile-only {display:none}
 .dialog {border:1px solid #c9c2ad;border-radius:13px;background:#fcf9ed;color:var(--ink);padding:0;width:min(560px,calc(100% - 28px));max-height:min(84dvh,740px);box-shadow:0 20px 60px #172d25aa;overflow:hidden}
 .dialog[open] {display:flex;flex-direction:column}
@@ -489,10 +486,10 @@ const COST = {
                                       
 const DEVELOPMENT_COST = bag({wool:1, grain:1, ore:1});
 const RULES = {
-  minPlayers:2, players:4, setupRounds:2, actions:3, target:12, minTarget:8, maxTarget:18,
+  minPlayers:2, players:4, setupRounds:2, target:12, minTarget:8, maxTarget:18,
   points:{settlement:1, city:3, award:2},
   marketRate:4, portRate:2, freeportRate:3, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
-  routeMinimum:5, militiaMinimum:3, cardLimit:4,
+  routeMinimum:5, militiaMinimum:3,
 };
 const CARDS = {
   knight:{name:'Knight', icon:'shield', description:'Move the bandit, steal a resource, and recruit a knight.', copies:14},
@@ -952,7 +949,7 @@ function newMatch(overrides                  , seed       , at = Date.now())    
   const {first,rolls}=rollForFirstSeat(settings.seed,players.length);
   const tally=rolls.map((totals,seat)=>names[seat]+' '+totals.join(' → ')).join(' · ');
   return {version:3,local:false,online:!!overrides.onlinePlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
-    ap:0,setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
+    setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
     produced:players.map(()=>empty()),harvests:[],discards:players.map(()=>0),rng:hash('dice/'+settings.seed),
     offers:[],nextOffer:1,journal:[{id:1,kind:'setup',actor:first,text:'Opening rolls · '+tally+'. '+names[first]+' won the opening roll.'}],
     nextEvent:2,winner:null,startedAt:at,finishedAt:null};
@@ -1100,15 +1097,14 @@ function developmentCardsRemaining(state){
 }
 
 function cardPurchaseBlock(state      ,actor       )         {
-  if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Buy cards during your action phase.';
+  if(state.active!==actor||state.phase!=='actions')return 'Buy cards after rolling on your turn.';
   if(developmentCardsRemaining(state)===0)return 'The development deck is empty.';
-  if(state.players[actor].cards.length>=RULES.cardLimit)return 'Play a card to make room in your hand.';
   if(!has(state.players[actor].stock,DEVELOPMENT_COST))return 'Requires '+describe(DEVELOPMENT_COST)+'.';
   return '';
 }
 
 function cardPlayBlock(state      ,actor       ,card                )         {
-  if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Play cards during your action phase.';
+  if(state.active!==actor||state.phase!=='actions')return 'Play cards after rolling on your turn.';
   if(card.bought>=state.turn)return 'Ready on your next turn.';
   if(state.effects.cardPlayed)return 'You already played a card this turn.';
   if(card.kind==='caravan'&&state.effects.freight)return 'Use your current freight discount first.';
@@ -1120,7 +1116,6 @@ function constructionBlock(state      , actor       , type      )         {
   if (state.active!==actor) return 'Wait for your turn.';
   if (state.phase!=='actions') return state.phase==='roll' ? 'Roll the dice first.' : 'Finish starting placement first.';
   const free=type==='road'&&state.players[actor].freeRoads>0;
-  if (!state.ap&&!free) return 'No action points remain.';
   if (!locations(state,actor,type).length) return type==='settlement' ? 'Extend a road to an empty site at least two edges from other structures.' :
     type==='city' ? 'You need a settlement to upgrade.' : 'There are no connected edges available.';
   if(free)return '';
@@ -1187,7 +1182,6 @@ function completeTrade(state,offer){
   receiver.stock=combine(combine(receiver.stock,offer.want,-1),offer.give);
   sender.stats.trades++;
   receiver.stats.trades++;
-  state.ap--;
   closeTrade(state,offer,'accepted');
   event(state,offer.to,'trade',sender.name+' and '+receiver.name+' traded '+describe(offer.give)+' for '+describe(offer.want)+'.');
 }
@@ -1299,7 +1293,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if (state.phase!=='roll') return fail('The dice can only be rolled once per turn.');
       next.dice = rollDice(next);
       const total = next.dice[0]+next.dice[1];
-      next.ap = RULES.actions;
       next.phase = 'actions';
       if(total===RULES.banditRoll){
         next.discards=state.players.map(discardCount);
@@ -1338,7 +1331,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       next.active = (actor+1)%state.players.length;
       next.turn++;
       next.phase = 'roll';
-      next.ap = 0;
       next.effects = newTurnEffects();
       break;
     case 'road':
@@ -1358,7 +1350,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         if (action.type==='settlement') player.stats.settlements++;
         else player.stats.cities++;
       }
-      if(!free)next.ap--;
       event(next,actor,'build',name+(action.type==='city'?' upgraded a city.':' built a '+action.type+'.'));
       break;
     }
@@ -1371,7 +1362,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if(kind==='victory')player.developmentPoints++;
       else player.cards.push({id:state.development.nextId,kind,bought:state.turn});
       next.development={deck,nextId:state.development.nextId+1};
-      next.ap--;
       event(next,actor,'development',kind==='victory'?name+' gained a development victory point.':name+' drew a development card.');
       break;
     }
@@ -1420,19 +1410,17 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       }
       player.cards=player.cards.filter(c=>c.id!==card.id);
       next.effects.cardPlayed=true;
-      next.ap--;
       event(next,actor,'development',name+' played '+CARD_INFO[card.kind].name+(card.kind==='muster'?' · '+player.militia+' companies.':'.'));
       break;
     }
     case 'market': {
-      if (state.phase!=='actions'||!state.ap) return fail('An action point is required.');
+      if (state.phase!=='actions') return fail('Exchange resources after rolling on your turn.');
       if (!isResource(action.give)||!isResource(action.want)||action.give===action.want) return fail('Select two different resources.');
       const {rate,port,freight} = exchangeTerms(state,action.give,actor);
       if (player.stock[action.give]<rate) return fail('You need '+rate+' '+label(action.give)+' for this exchange.');
       player.stock[action.give] -= rate;
       player.stock[action.want]++;
       player.stats.trades++;
-      next.ap--;
       if(port)next.effects.portUsed=true;
       if(freight)next.effects.freight=false;
       const venue=port?(port.resource==='any'?' at a freeport':' at a '+label(port.resource)+' port'):'';
@@ -1440,7 +1428,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       break;
     }
     case 'offer': {
-      if (state.phase!=='actions'||!state.ap) return fail('An action point is required to complete a trade.');
+      if (state.phase!=='actions') return fail('Offer trades after rolling on your turn.');
       if (!terms(action.give,action.want)) return fail('Offer and request different resources, with at least one on each side.');
       if (!has(player.stock,action.give)) return fail('You cannot afford your offer.');
       if(action.to===undefined){
@@ -1480,7 +1468,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       }
       if(action.type==='completeTrade'){
         if(offer.from!==actor||offer.status!=='approved')return fail('Choose a player who accepted your offer.');
-        if(!state.ap||!has(player.stock,offer.give)||!has(state.players[offer.to].stock,offer.want))
+        if(!has(player.stock,offer.give)||!has(state.players[offer.to].stock,offer.want))
           return fail('A player can no longer afford the trade.');
         completeTrade(next,offer);
         break;
@@ -1493,7 +1481,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         break;
       }
       if(offer.status!=='open')return fail('You already accepted this offer.');
-      if (!state.ap) return fail('The active player has no action points remaining.');
       if (action.type==='counter') {
         if (offer.depth>=RULES.maxTradeDepth) return fail('This offer has reached its counteroffer limit.');
         if (!terms(action.give,action.want)||!has(player.stock,action.give)) return fail('The counteroffer terms are invalid or unaffordable.');
@@ -1511,7 +1498,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
     }
     default: return fail('Unknown action.');
   }
-  if (next.phase==='actions' && !next.ap) expire(next);
   if(action.type==='road'||action.type==='settlement'||action.type==='playCard'){
     const old=bonuses(state), updated=bonuses(next);
     for(const [key,name] of [['route','Trade Route'],['militia','Militia Standard']]         ){
@@ -1541,7 +1527,7 @@ function botView(state      ,actor       )        {
 }
 
 function available(state      , actor       )           {
-  if (state.active!==actor||state.phase==='won') return [];
+  if (state.active!==actor||state.phase==='won'||state.phase==='discard') return [];
   if (state.phase==='setup-settlement'||state.phase==='setup-road') {
     const type = state.phase==='setup-settlement' ? 'startSettlement' : 'startRoad';
     return locations(state,actor,type).map(at=>({type,at}));
@@ -1552,13 +1538,10 @@ function available(state      , actor       )           {
     return victims.length?victims.map(victim=>({type:'bandit',at,victim})):[{type:'bandit',at}];
   });
   const actions          = [{type:'end'}];
-  if(state.players[actor].freeRoads>0){
-    for(const at of locations(state,actor,'road'))actions.push({type:'road',at});
-  }
-  if (!state.ap) return actions;
   for (const type of ['settlement','city','road']){
-    if(type==='road'&&state.players[actor].freeRoads>0)continue;
-    if(has(state.players[actor].stock,COST[type]))for(const at of locations(state,actor,type))actions.push({type,at});
+    if((type==='road'&&state.players[actor].freeRoads>0)||has(state.players[actor].stock,COST[type])){
+      for(const at of locations(state,actor,type))actions.push({type,at});
+    }
   }
   if(!cardPurchaseBlock(state,actor))actions.push({type:'buyCard'});
   for(const card of state.players[actor].cards){
@@ -1746,7 +1729,7 @@ function rank(state      ,actor       )                                 {
       case 'bandit': value=12+banditValue(action);break;
       case 'buyCard': {
         const cards=state.players[actor].cards.length;
-        value=2.7-cards*1.14+(cards===0&&state.ap>1?.3:0)+(points+1>=target?1.6:0);
+        value=2.7-cards*1.14+(cards===0?.3:0)+(points+1>=target?1.6:0);
         break;
       }
       case 'playCard': {
@@ -1771,7 +1754,7 @@ function rank(state      ,actor       )                                 {
         if(kind==='granary')value=2.0+(potential(combine(stock,bag({grain:1,wool:1})),plans,yields)-baseline);
         if(kind==='caravan'){
           const candidates=RES.filter(r=>stock[r]>=marketRate(state,r)-1);
-          value=state.ap<2||!candidates.length ? -.8 : 1.3;
+          value=!candidates.length ? -.8 : 1.3;
           if(value>0&&plans.some(p=>RES.some(r=>stock[r]<p.cost[r])))value+=1.4;
         }
         if(kind==='muster'){
@@ -1794,7 +1777,7 @@ function rank(state      ,actor       )                                 {
       case 'roll': value = 50; break;
     }
     if (ease && action.type!=='end' && value>-0.6 && value<90) {
-      const noise = (hash(state.settings.seed+'/'+actor+'/'+state.turn+'/'+state.ap+'/'+actionKey(action))%1000)/1000;
+      const noise = (hash(state.settings.seed+'/'+actor+'/'+state.turn+'/'+actionKey(action))%1000)/1000;
       value += (noise-.5)*(state.turn?2.2:9);
     }
     return {action,value};
@@ -1805,15 +1788,15 @@ function choose(state      ,actor       )         {
   if(state.phase==='discard'&&state.discards[actor])return {type:'discard',cards:selectDiscards(state,actor)};
   const ranked = rank(state,actor);
   if (!ranked.length || ranked[0].value<=0) return {type:'end'};
-  if (state.settings.difficulty!=='hard'||state.phase!=='actions'||state.ap<2||ranked[0].value>=100) return ranked[0].action;
+  if (state.settings.difficulty!=='hard'||state.phase!=='actions'||ranked[0].value>=100) return ranked[0].action;
   // A bounded beam of 4 × 3 × 2, from the bot's redacted view.
-  const explore = (position      ,depth       ,width       )         => {
-    if (!depth || position.phase!=='actions' || !position.ap) return 0;
+  const explore = (position,width) => {
+    if (width<2||position.phase!=='actions') return 0;
     let best = 0;
     for (const {action,value} of rank(position,actor).slice(0,width)) {
       if (action.type==='end'||value<-.3) continue;
       const outcome = apply(position,actor,action,position.startedAt);
-      if (outcome.ok) best = Math.max(best,value+0.63*explore(outcome.state,depth-1,width-1));
+      if (outcome.ok) best = Math.max(best,value+0.63*explore(outcome.state,width-1));
     }
     return best;
   };
@@ -1823,7 +1806,7 @@ function choose(state      ,actor       )         {
     if (action.type==='end'||value<-.3) continue;
     const outcome = apply(state,actor,action,state.startedAt);
     if (!outcome.ok) continue;
-    const line = value+0.63*explore(outcome.state,state.ap-1,3);
+    const line = value+0.63*explore(outcome.state,3);
     if (line>best) { best=line; pick=action; }
   }
   return pick;
@@ -1858,7 +1841,7 @@ function answerTrade(state      ,actor       ,offer      )         {
 }
 
 function initiateTrade(state      ,actor       )              {
-  if (state.phase!=='actions'||state.active!==actor||!state.ap||
+  if (state.phase!=='actions'||state.active!==actor||
     state.offers.some(o=>o.from===actor&&o.turn===state.turn)) return null;
   const stock = state.players[actor].stock;
   const yields = output(state,actor);
@@ -1906,7 +1889,6 @@ function decode(raw            )             {
       data.players.length<RULES.minPlayers || data.players.length>RULES.players || !Array.isArray(data.journal) || !Array.isArray(data.offers) ||
       !Number.isSafeInteger(data.rng)||data.rng<1||data.rng>0xffffffff||
       !Number.isSafeInteger(data.turn)||data.turn<0||!Number.isInteger(data.active)||!data.players[data.active]||
-      !Number.isInteger(data.ap)||data.ap<0||data.ap>RULES.actions||
       !['setup-settlement','setup-road','roll','discard','bandit','actions','won'].includes(data.phase)) return null;
     const playerCount = data.players.length;
     const settings = settingsOf({...data.settings,bots:playerCount-1});
@@ -1948,6 +1930,7 @@ function decode(raw            )             {
       data.discards=data.players.map(p=>data.phase==='bandit'?discardCount(p):0);
       if(data.discards.some(Boolean))data.phase='discard';
     }
+    delete data.ap;
     const state = {...data,settings,board,opening:data.opening??null,harvests:data.harvests??[]}         ;
     if(state.discards.length!==playerCount||state.discards.some((count,id)=>!Number.isSafeInteger(count)||count<0||
        (count>0&&count!==discardCount(state.players[id])))||(state.phase==='discard')!==state.discards.some(Boolean)||
@@ -1961,7 +1944,7 @@ function decode(raw            )             {
     const cardIds=new Set        ();
     for(const player of state.players){
       if(!Number.isInteger(player.militia)||player.militia<0||!Number.isSafeInteger(player.freeRoads)||player.freeRoads<0||
-        !Number.isSafeInteger(player.developmentPoints)||player.developmentPoints<0||!Array.isArray(player.cards)||player.cards.length>RULES.cardLimit)return null;
+        !Number.isSafeInteger(player.developmentPoints)||player.developmentPoints<0||!Array.isArray(player.cards))return null;
       for(const card of player.cards){
         if(!Number.isSafeInteger(card.id)||card.id<1||card.id>=state.development.nextId||cardIds.has(card.id)||
            (!Object.hasOwn(CARD_INFO,card.kind)||card.kind==='victory')||!Number.isInteger(card.bought)||card.bought<1||card.bought>state.turn)return null;
@@ -2212,6 +2195,19 @@ const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const terrainAtlas=new Image();
 terrainAtlas.src=TERRAIN_SHEET;
+// The shared-edge colors are the same bands composited over the ocean, so
+// their translucent layers won't pick up different colors from tile artwork.
+const SHORE_BANDS=[
+  {width:.66,color:'#142f3bd1',blur:15,innerWidth:.14,innerColor:'#183540'},
+  {width:.48,color:'#80adb14a',innerWidth:.28,innerColor:'#365861'},
+  {width:.35,color:'#569b955b',innerWidth:.43,innerColor:'#417074'},
+  {width:.24,color:'#82b1a84c',innerWidth:.59,innerColor:'#548383'},
+  {width:.15,color:'#aed0b79e',innerWidth:.73,innerColor:'#8cb3a3'},
+  {width:.105,color:'#243b379f',innerWidth:.85,innerColor:'#4b6860'},
+  {width:.066,color:'#d9c995',innerWidth:1,innerColor:'#d9c995'}
+];
+const SHARED_SHORE_BANDS=[...SHORE_BANDS].reverse();
+
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
@@ -2594,7 +2590,7 @@ class BoardView {
       ocean(base,w,h);
       const coast=this.rings.map(ring=>ring.map(id=>this.project(board.vertices[id])));
       base.lineJoin='round';base.lineCap='round';
-      for(const [width,color,blur] of [[.66,'#142f3bd1',15],[.48,'#80adb14a',0],[.35,'#569b955b',0],[.24,'#82b1a84c',0],[.15,'#aed0b79e',0],[.105,'#243b379f',0],[.066,'#d9c995',0]]){
+      for(const {width,color,blur=0} of SHORE_BANDS){
         base.shadowBlur=blur;base.shadowColor='#092c33df';base.shadowOffsetY=blur?5:0;
         for(const ring of coast){
           this.path(base,ring);base.lineWidth=Math.max(width*scale,1);base.strokeStyle=color;base.stroke();
@@ -2613,14 +2609,19 @@ class BoardView {
           base.textAlign='start';base.textBaseline='alphabetic';
         }else base.drawImage(this.images[t.id],p.x-112*s,p.y-118*s,224*s,236*s);
       }
-      // Continue the shoreline's fine highlight between the tiles.
+      // Mirror the coastal bands in a narrow seam where two land tiles meet.
       base.beginPath();
       for(const edge of board.edges){
+        if(edge.tiles.length!==2)continue;
         const a=this.project(board.vertices[edge.a]), b=this.project(board.vertices[edge.b]);
         base.moveTo(a.x,a.y);base.lineTo(b.x,b.y);
       }
-      base.lineWidth=Math.max(1.1,scale*.017);
-      base.strokeStyle='#ecd598c7';base.stroke();
+      const seamWidth=Math.max(1.5,scale*.086);
+      for(const {innerWidth,innerColor} of SHARED_SHORE_BANDS){
+        base.lineWidth=seamWidth*innerWidth;
+        base.strokeStyle=innerColor;base.stroke();
+      }
+      for(const ring of coast){this.path(base,ring);base.lineWidth=Math.max(1.1,scale*.017);base.strokeStyle='#ecd598c7';base.stroke();}
       if(w>650&&h>300)compass(base,w-(model.hero?54:90),h-63,26);
       if(model.hero&&w>575){
         base.font='10px system-ui';base.letterSpacing='2px';base.fillStyle='#c7d3adba';
@@ -3599,10 +3600,8 @@ function runDevScenario(key){
       match=finishDevOpening(match,portEdge?[portEdge.a,portEdge.b]:key==='harvest'?harvestTile?.vertices??[]:[]);
       match.players.forEach(player=>{player.stock=bag({wood:5,brick:5,grain:5,wool:5,ore:5});});
       match.phase='actions';
-      match.ap=RULES.actions;
       if(['roll','harvest','discard','sandbox'].includes(key)){
         match.phase='roll';
-        match.ap=0;
         const total=key==='harvest'?harvestTile?.number:key==='discard'?7:Number(devOptions.total);
         if(Number.isInteger(total))match.rng=devDiceSeed(total);
         if(key==='discard')match.players.forEach((player,i)=>{player.stock=i===0?bag({wood:4,brick:4}):empty();});
@@ -4189,8 +4188,7 @@ function renderDock(){
   const dock=$('#dock'), handScroll=dock.querySelector('.hand')?.scrollLeft??0;
   dock.style.visibility='';
   dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+development+'</div>'+
-    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
-      Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
+    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+'</div>'+
     '<div class="turn-actions match-actions">'+
     btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
       (hot?'<span class="action-cost">'+(choiceReady?'Choose a player':'Offer waiting')+'</span>':'')+'</span>','trade',
@@ -4403,11 +4401,11 @@ function settingsForm(){
 
 function rulesPage(){
   return '<div class="rulebook"><section><h3>Place your starting pieces</h3><p>The highest opening dice roll sets the first player. Everyone places a free settlement and an adjoining road in clockwise order. The last player then places again, and the others follow in reverse order.</p><p>Leave at least two edges between settlements. Your second settlement can be placed away from your first, with its own adjoining road. When you place your second settlement, collect one resource for each tile it touches. The first player then takes the first normal turn.</p></section>'+
-    '<section><h3>Roll, harvest, act</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>After the roll, spend up to '+RULES.actions+' action points on construction, completed deals, exchanges, or buying and playing development cards. Each costs one action point. Unspent points expire at the end of your turn.</p></section>'+
+    '<section><h3>Roll and harvest</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>Once the roll is resolved, you can build, trade, and buy development cards as long as you can afford them. Tap End turn when you’re done.</p></section>'+
     '<section><h3>Build from your network</h3><div class="rule-costs">'+['road','settlement','city'].map(t=>'<div>'+icon(t,20)+'<strong>'+label(t)+'</strong>'+shortCost(t)+'</div>').join('')+'</div>'+
     '<p>After rolling, tap a gold ring at a legal site and confirm the build. Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
-    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn or when the last action point is spent.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
-    '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. Hold up to '+RULES.cardLimit+' cards and play up to one per turn, from a previous turn. A Victory Point card scores immediately.</p><ul>'+
+    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
+    '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. You can buy cards while the deck has cards left. Play up to one development card per turn, purchased on an earlier turn. A Victory Point card scores immediately when drawn.</p><ul>'+
     Object.values(CARDS).map(c=>'<li><strong>'+c.name+'</strong> · '+c.description+'</li>').join('')+'</ul></section>'+
     '<section><h3>Race to the target</h3><p>A settlement is worth '+RULES.points.settlement+' point and a city is worth '+RULES.points.city+' total. Each bonus is worth '+RULES.points.award+' points and goes to the sole leader. A tie leaves that bonus unclaimed.</p><ul>'+
     '<li><strong>Trade Route</strong> · At least '+RULES.routeMinimum+' road links. The game measures the shortest connection between the two most distant junctions in your network. Rival structures stop a route from passing through their junction.</li>'+
@@ -4419,13 +4417,12 @@ function tradeBlock(){
   if(state.phase==='won')return 'This match is complete.';
   if(state.phase!=='actions')return state.phase==='roll'?'Roll the dice before trading.':
     state.phase==='bandit'?'Move the bandit before trading.':state.phase==='discard'?'Finish discarding before trading.':'Trading opens after starting placement.';
-  if(!state.ap)return 'There are no action points remaining this turn.';
   if(state.active!==seat)return 'You can respond to offers during a rival’s turn.';
   return '';
 }
 
 function quickOffer(offer){
-  const afford=has(state.players[seat].stock,offer.want)&&state.ap>0;
+  const afford=has(state.players[seat].stock,offer.want);
   return '<div class="quick-offer-top"><strong>'+escape(participant(state,offer.from))+' offers a trade</strong></div>'+
     '<div class="quick-terms"><div><small>You give</small>'+bundle(offer.want)+'</div>'+
     icon('arrow',16)+'<div><small>You get</small>'+bundle(offer.give)+'</div></div>'+
@@ -4573,13 +4570,13 @@ function tradePanel(){
         (state.active===seat&&state.effects.portUsed?' · Discount used this turn':'')+'</span></div>':'')+'</div>';
   }else{
     const canStart=!blocked&&!open.length;
-    const canOffer=(counter?state.ap>0:canStart)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
+    const canOffer=(counter||canStart)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
     const draftVisible=sum(tradeGive)>0||sum(tradeWant)>0;
     const composer=(counter||canStart||draftVisible)?'<div class="trade-compose">'+
       (counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':'')+
       cardComposer({market:false,give:tradeGive,want:tradeWant,stock})+
-      '<div class="trade-confirm"><small>'+escape(counter||canStart?'Completed trades cost 1 action point.':
-        blocked||'Resolve or cancel your current offer first.')+'</small>'+
+      '<div class="trade-confirm">'+(counter||canStart?'':'<small>'+
+        escape(blocked||'Resolve or cancel your current offer first.')+'</small>')+
       (counter?btn('Back','discard-counter',{className:'button secondary compact'}):'')+
       btn(counter?'Send counter':'Offer to everyone','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
       '</div></div>':blocked&&!open.length?'<p class="trade-note">'+escape(blocked)+'</p>':'';
@@ -4687,11 +4684,11 @@ function cardsPanel(){
   const owned=hand.map(card=>{
     const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
     return '<article class="development-card"><div class="development-card-art">'+developmentArt(card.kind)+'</div><h3>'+info.name+'</h3>'+
-      '<div class="development-card-copy"><p>'+info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready · 1 action point')+'</small></div>'+
+      '<div class="development-card-copy"><p>'+info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready to play')+'</small></div>'+
       btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
         {className:'button primary compact',attrs:'aria-label="Play '+attr(info.name)+'" '+(reason?'disabled':'')})+'</article>';
   }).join('');
-  return '<div class="development-section"><div class="development-header"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
+  return '<div class="development-section"><div class="development-header"><h3>Your hand <small>'+hand.length+'</small></h3>'+
     (remaining===null?'':'<p class="development-caption">'+(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+'</p>')+'</div>'+
     (owned?'<div class="development-grid">'+owned+'</div>':'<div class="development-empty"><span class="development-back">'+developmentArt('back')+
       '</span><div><h3>Your hand is empty</h3><p>Buy a card from the match toolbar.</p><div class="development-caption">'+recipe(DEVELOPMENT_COST)+'</div></div></div>')+'</div>';
