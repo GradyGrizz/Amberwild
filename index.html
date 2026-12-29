@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="31">
-<meta name="amber&#119;ild-build" content="31">
+<meta name="pioneers-build" content="32">
+<meta name="amber&#119;ild-build" content="32">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2036,6 +2036,8 @@ function terrain(resource,seed,atlas) {
     ctx.drawImage(atlas,slot%3*frame+1,Math.floor(slot/3)*frame+1,frame-2,frame-2,-size/2,-size/2,size,size);
     ctx.restore();
   }
+  polygon(ctx,HEX,null,'#203831bd',2.4);
+  line(ctx,[HEX[2],HEX[3],HEX[4],HEX[5]],'#f5e2b955',1.5);
   return tile;
 }
 
@@ -2592,7 +2594,7 @@ class BoardView {
       ocean(base,w,h);
       const coast=this.rings.map(ring=>ring.map(id=>this.project(board.vertices[id])));
       base.lineJoin='round';base.lineCap='round';
-      for(const [width,color,blur] of [[.66,'#142f3bd1',15],[.48,'#80adb14a',0],[.35,'#569b955b',0],[.24,'#82b1a84c',0],[.15,'#aed0b79e',0]]){
+      for(const [width,color,blur] of [[.66,'#142f3bd1',15],[.48,'#80adb14a',0],[.35,'#569b955b',0],[.24,'#82b1a84c',0],[.15,'#aed0b79e',0],[.105,'#243b379f',0],[.066,'#d9c995',0]]){
         base.shadowBlur=blur;base.shadowColor='#092c33df';base.shadowOffsetY=blur?5:0;
         for(const ring of coast){
           this.path(base,ring);base.lineWidth=Math.max(width*scale,1);base.strokeStyle=color;base.stroke();
@@ -2605,23 +2607,20 @@ class BoardView {
           const mist=base.createLinearGradient(p.x,p.y-scale,p.x,p.y+scale);
           mist.addColorStop(0,'#8a9693');mist.addColorStop(1,'#4a5a5b');
           this.path(base,t.vertices.map(id=>this.project(board.vertices[id])));
-          base.fillStyle=mist;base.fill();
+          base.fillStyle=mist;base.fill();base.strokeStyle='#aeb8b0';base.lineWidth=Math.max(1,scale*.025);base.stroke();
           base.fillStyle='#e4ece6';base.font='600 '+Math.max(8,scale*.5)+'px system-ui';base.textAlign='center';base.textBaseline='middle';
           base.fillText(t.resource==='random'?'?':'◆',p.x,p.y);
           base.textAlign='start';base.textBaseline='alphabetic';
         }else base.drawImage(this.images[t.id],p.x-112*s,p.y-118*s,224*s,236*s);
       }
-      // Put the same bevel on the shoreline and shared edges, with one
-      // stroke per layer so their rounded junctions blend together.
+      // Continue the shoreline's fine highlight between the tiles.
       base.beginPath();
       for(const edge of board.edges){
         const a=this.project(board.vertices[edge.a]), b=this.project(board.vertices[edge.b]);
         base.moveTo(a.x,a.y);base.lineTo(b.x,b.y);
       }
-      for(const [width,minimum,color] of [[.105,1.35,'#243b379f'],[.066,.85,'#d9c995'],[.022,.4,'#ecd598c7']]){
-        base.lineWidth=Math.max(minimum,scale*width);
-        base.strokeStyle=color;base.stroke();
-      }
+      base.lineWidth=Math.max(1.1,scale*.017);
+      base.strokeStyle='#ecd598c7';base.stroke();
       if(w>650&&h>300)compass(base,w-(model.hero?54:90),h-63,26);
       if(model.hero&&w>575){
         base.font='10px system-ui';base.letterSpacing='2px';base.fillStyle='#c7d3adba';
