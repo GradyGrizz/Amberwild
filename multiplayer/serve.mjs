@@ -28,7 +28,7 @@ const binding = {
 
 const assets = new Map([
   ['index.html','text/html; charset=utf-8'], ['app.css','text/css; charset=utf-8'],
-  ['evermere.webp','image/webp'], ['resource-sheet.png','image/png'], ['terrain-sheet.webp','image/webp'], ['pioneers-icon.png','image/png']
+  ['evermere.webp','image/webp'], ['resource-sheet.png','image/png'], ['terrain-sheet.webp','image/webp'], ['port-sailboat.webp','image/webp'], ['pioneers-icon.png','image/png']
 ]);
 const previewOrigin = process.env.CODEX_PREVIEW_HOST ? 'https://'+process.env.CODEX_PREVIEW_HOST : '';
 const allowedOrigins = [process.env.ALLOWED_ORIGINS,previewOrigin].filter(Boolean).join(',');

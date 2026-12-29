@@ -62,7 +62,7 @@ jobs:
       - name: Verify the device archive contains the game
         run: |
           app="$RUNNER_TEMP/Pioneers.xcarchive/Products/Applications/Pioneers.app"
-          for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png terrain-sheet.webp sounds/*.mp3 survey/*.png; do
+          for file in index.html app.css evermere.webp pioneers-icon.png resource-sheet.png terrain-sheet.webp port-sailboat.webp sounds/*.mp3 survey/*.png; do
             cmp "$file" "$app/Web/$file"
           done
           test -s "$app/NativeBridge.js"

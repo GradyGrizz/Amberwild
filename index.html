@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="27">
-<meta name="amber&#119;ild-build" content="27">
+<meta name="pioneers-build" content="28">
+<meta name="amber&#119;ild-build" content="28">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2147,21 +2147,21 @@ function ocean(ctx,w,h) {
   ctx.restore();
 }
 
-function sailboat(ctx,resource,sprite,trim){
-  const freeport=resource==='any';
-  ctx.lineJoin='round';
-  ctx.lineCap='round';
-  ctx.beginPath();ctx.ellipse(0,9,24,5,0,0,Math.PI*2);
-  ctx.fillStyle='#142e3691';ctx.fill();
+const PORT_WIDTH=29.3, PORT_HEIGHT=30.8;
+const portArtwork=new Image();
+portArtwork.src='port-sailboat.webp?v=1';
 
-  ctx.beginPath();ctx.moveTo(-24,10);ctx.quadraticCurveTo(-8,14,15,12);
-  ctx.strokeStyle='#80b2a59c';ctx.lineWidth=1.3;ctx.stroke();
+function fallbackSailboat(ctx){
+  ctx.save();
+  ctx.translate(0,11);
+  ctx.scale(PORT_WIDTH/50,PORT_HEIGHT/41);
+  ctx.translate(0,-10);
   ctx.beginPath();ctx.moveTo(-13,4);ctx.lineTo(-13,-31);
   ctx.strokeStyle='#613e26';ctx.lineWidth=2;ctx.stroke();
 
   ctx.beginPath();ctx.moveTo(-15,-22);ctx.quadraticCurveTo(-18,-13,-25,-3);
   ctx.lineTo(-15,-3);ctx.closePath();
-  ctx.fillStyle='#a1b6ae';ctx.strokeStyle='#394c45';ctx.lineWidth=1.15;
+  ctx.fillStyle='#ead9b7';ctx.strokeStyle='#394c45';ctx.lineWidth=1.15;
   ctx.fill();ctx.stroke();
 
   ctx.beginPath();ctx.moveTo(-12,-29);ctx.quadraticCurveTo(3,-32,12,-25);
@@ -2171,22 +2171,41 @@ function sailboat(ctx,resource,sprite,trim){
   ctx.beginPath();ctx.moveTo(-11,-28);ctx.quadraticCurveTo(-9,-15,-11,-1);
   ctx.strokeStyle='#c5ab78';ctx.lineWidth=1;ctx.stroke();
 
-  ctx.fillStyle='#302e26';ctx.textAlign='center';ctx.textBaseline='middle';
-  if(freeport){
-    ctx.font='800 15px system-ui';ctx.fillText('?',1,-20);
-  }else if(sprite.naturalWidth){
-    const frame=sprite.naturalWidth/3,index=RES.indexOf(resource);
-    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,-8,-27,17,17);
-  }
-  ctx.font='800 11px system-ui';
-  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',3,-6.5);
-
   ctx.beginPath();ctx.moveTo(-25,2);ctx.quadraticCurveTo(-4,6,25,1);
   ctx.quadraticCurveTo(21,8,15,10);ctx.lineTo(-17,10);ctx.quadraticCurveTo(-23,8,-25,2);ctx.closePath();
   ctx.fillStyle='#774c36';ctx.strokeStyle='#312e26';ctx.lineWidth=1.6;
   ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-22,4);ctx.quadraticCurveTo(-3,8,21,3.5);
-  ctx.strokeStyle=trim;ctx.lineWidth=1.65;ctx.stroke();
+  ctx.restore();
+}
+
+function sailboat(ctx,resource,sprite,trim){
+  const freeport=resource==='any';
+  const top=11-PORT_HEIGHT;
+  const labelX=PORT_WIDTH*.10, labelY=top+PORT_HEIGHT*.42;
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  ctx.beginPath();ctx.ellipse(0,9,PORT_WIDTH*.43,3,0,0,Math.PI*2);
+  ctx.fillStyle='#142e3673';ctx.fill();
+
+  if(portArtwork.naturalWidth){
+    ctx.drawImage(portArtwork,-PORT_WIDTH/2,top,PORT_WIDTH,PORT_HEIGHT);
+  }else{
+    fallbackSailboat(ctx);
+  }
+  if(trim){
+    ctx.beginPath();ctx.moveTo(-10,7);ctx.quadraticCurveTo(0,8.6,10,7);
+    ctx.strokeStyle=trim;ctx.lineWidth=1.4;ctx.stroke();
+  }
+
+  ctx.fillStyle='#302820';ctx.textAlign='center';ctx.textBaseline='middle';
+  if(freeport){
+    ctx.font='800 11px system-ui';ctx.fillText('?',labelX,labelY-4.2);
+  }else if(sprite.naturalWidth){
+    const frame=sprite.naturalWidth/3,index=RES.indexOf(resource);
+    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,labelX-5,labelY-9.2,10,10);
+  }
+  ctx.font='800 9px system-ui';
+  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',labelX,labelY+5.1);
 }
 
 const clampUnit=value=>Math.max(0,Math.min(1,value));
@@ -2230,6 +2249,8 @@ class BoardView {
     this.resourceSheet=new Image();
     this.resourceSheet.addEventListener('load',()=>this.renderSoon(),{once:true});
     this.resourceSheet.src='resource-sheet.png?v=20';
+    this.onPortLoad=()=>this.renderSoon();
+    if(!portArtwork.naturalWidth)portArtwork.addEventListener('load',this.onPortLoad,{once:true});
     this.onTerrainLoad=()=>{
       if(!this.model)return;
       this.loadTerrain(this.model);
@@ -2251,6 +2272,7 @@ class BoardView {
   }
   dispose(){
     terrainAtlas.removeEventListener('load',this.onTerrainLoad);
+    portArtwork.removeEventListener('load',this.onPortLoad);
     this.resize.disconnect();cancelAnimationFrame(this.pending);this.disposed=true;
   }
   loadTerrain(model){
@@ -2548,7 +2570,7 @@ class BoardView {
       const edge=board.edges[port.edge];
       const owner=(model.buildings?.[edge.a]||model.buildings?.[edge.b])?.owner;
       ctx.save();
-      const trim=owner===undefined?'#dbb178':color(owner).hex;
+      const trim=owner===undefined?null:color(owner).hex;
       ctx.beginPath();ctx.moveTo(back.x,back.y);ctx.lineTo(x,y+this.portScale*6);
       ctx.strokeStyle='#9e8c63';ctx.lineWidth=2.5*this.portScale;ctx.stroke();
       ctx.translate(x,y);ctx.scale(this.portScale,this.portScale);
