@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="23">
-<meta name="amber&#119;ild-build" content="23">
+<meta name="pioneers-build" content="24">
+<meta name="amber&#119;ild-build" content="24">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2192,7 +2192,7 @@ const progress=(start,now,duration)=>clampUnit((now-start)/duration);
 const easeInOut=value=>value*value*(3-2*value);
 const MOTION={road:380,settlement:420,city:460,bandit:800,roll:820,selection:300};
 const BUILDING_CONTACT=.72;
-const TOKEN_OFFSET=-.09, TOKEN_SIZE=.9, BANDIT_SIZE=.86, BANDIT_PERCH=13;
+const TOKEN_SIZE=.9, BANDIT_SIZE=.86, BANDIT_PERCH=13;
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
 const isEdgeSite=type=>type==='road'||type==='startRoad'||type==='charter';
@@ -2537,7 +2537,7 @@ class BoardView {
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
         ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2*zoomRatio;ctx.stroke();
       }
-      ctx.save();ctx.translate(x,y+scale*TOKEN_OFFSET);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
+      ctx.save();ctx.translate(x,y);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
     }
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
@@ -2629,7 +2629,7 @@ class BoardView {
       const fraction=easeInOut(phase);
       const x=from.x+(target.x-from.x)*fraction;
       const banditUnit=markerUnit*BANDIT_SIZE;
-      const perch=scale*TOKEN_OFFSET-tokenUnit*BANDIT_PERCH;
+      const perch=-tokenUnit*BANDIT_PERCH;
       const lift=Math.sin(fraction*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
       const y=from.y+(target.y-from.y)*fraction+perch-lift;
       if(motion&&phase>.72)landingDust(ctx,target.x,target.y+perch,banditUnit,(phase-.72)/.28);
@@ -2639,7 +2639,7 @@ class BoardView {
   }
 }
 
-return {BoardView,MOTION,TOKEN_OFFSET,easeInOut,isEdgeSite,isBanditSite,sameSite};
+return {BoardView,MOTION,easeInOut,isEdgeSite,isBanditSite,sameSite};
 })();
 
 modules["sound.mjs"] = (() => {
@@ -2724,7 +2724,7 @@ modules["harvest.mjs"] = (() => {
 const {CARDS} = modules["rules.ts"];
 const {icon} = modules["icons.mjs"];
 const {resourceArt} = modules["resource-art.mjs"];
-const {easeInOut,TOKEN_OFFSET} = modules["camera.mjs"];
+const {easeInOut} = modules["camera.mjs"];
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 function stockFeedback(vault,delta){
@@ -2843,7 +2843,7 @@ class CardFlights {
       }else if(card.tile){
         const tile=this.view.project(card.tile);
         x=clamp(tile.x,16,Math.max(16,bounds.width-16))+bounds.left;
-        y=clamp(tile.y+this.view.transform.scale*TOKEN_OFFSET,22,Math.max(22,bounds.height-22))+bounds.top;
+        y=clamp(tile.y,22,Math.max(22,bounds.height-22))+bounds.top;
       }else{
         x=bounds.left+bounds.width*.55;y=bounds.top+20;
       }
