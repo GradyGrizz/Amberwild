@@ -108,11 +108,13 @@ async function playRoom(playerCount) {
     assert.deepEqual(opening.slice(playerCount),opening.slice(0,playerCount).reverse());
     assert.equal(snapshot.game.phase,'roll');
     assert.equal(snapshot.game.active,opening[0]);
+    const deckSize=Object.values(rules.CARDS).reduce((total,card)=>total+card.copies,0);
     for (let seat=0;seat<playerCount;seat++){
       const view=await read(seat);
       assert.equal(view.game.rng,undefined);
       assert.equal(view.game.produced,undefined);
       assert.equal(view.game.development.deck,undefined);
+      assert.equal(engine.developmentCardsRemaining(view.game),deckSize);
       assert(rules.sum(view.game.players[seat].stock)>0);
       assert(view.game.players.every(player=>player.id===seat||rules.sum(player.stock)===0&&player.cards.length===0&&player.visibleCount>0));
       assert(view.game.journal.every(event=>!event.text.includes('received')));

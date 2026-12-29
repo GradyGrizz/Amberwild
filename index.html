@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="24">
-<meta name="amber&#119;ild-build" content="24">
+<meta name="pioneers-build" content="25">
+<meta name="amber&#119;ild-build" content="25">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -201,7 +201,7 @@ h1,h2,h3,p,ol,ul {margin:0}
 .ore {--resource:#54637d;--tint:#e5e9e8}
 .gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in 1s ease-in-out both}
 .gain.spent {background:#6f4736}
-.harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:32px;height:39px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 1px #fff9;pointer-events:none;will-change:transform,opacity}
+.harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:33px;height:46px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 0 0 2px #fff7;pointer-events:none;will-change:transform,opacity}
 .harvest-card.stolen-away {border-color:#a35047;box-shadow:0 4px 12px #742b37a0}
 .harvest-card.stolen-in {border-color:#a87941}
 .harvest-card small {position:absolute;right:-5px;top:-4px;border-radius:9px;padding:1px 4px;background:#284337;color:#fffae9;font-size:10px;font-weight:750}
@@ -298,16 +298,6 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 .market-select>svg {margin-bottom:11px;color:#426b56}
 .port-summary {display:grid;gap:3px;border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:12px}
 .port-summary span {color:var(--muted)}
-.development-section {display:grid;gap:6px}
-.development-section+.development-section {border-top:1px solid var(--line);margin-top:13px;padding-top:11px}
-.development-section>h3 {color:var(--green);font:700 18px/1.15 var(--serif)}
-.development-section>h3 small {font:650 11px/1 system-ui,sans-serif;color:var(--muted);margin-left:4px}
-.development-caption {display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
-.development-card {display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:7px;background:#f7f2e4}
-.development-card .card-symbol {display:grid;place-items:center;border-radius:5px;color:#415f50;background:#e5e9d9;width:31px;height:33px}
-.development-card h3 {font-size:13px;color:#29483a}
-.development-card p {font-size:11px;line-height:1.32;color:var(--muted)}
-.development-card small {font-size:10px;color:#735231}
 .bandit-rivals {display:grid;gap:6px}
 .bandit-rival {justify-content:start;text-align:left}
 .bandit-rival svg {color:var(--owner-dark)}
@@ -473,7 +463,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=26">
+<link rel="stylesheet" href="app.css?v=27">
 </head>
 <body>
 <div id="app"></div>
@@ -2116,11 +2106,25 @@ return {icon};
 })();
 
 modules["resource-art.mjs"] = (() => {
+const {CARD_INFO,label} = modules["rules.ts"];
+const {icon} = modules["icons.mjs"];
+const developmentFaces=['knight','victory','roads','monopoly','plenty','back'];
+
 function resourceArt(resource){
   return '<span class="resource-art art-'+resource+'" aria-hidden="true"></span>';
 }
 
-return {resourceArt};
+function developmentArt(kind){
+  const slot=developmentFaces.indexOf(kind);
+  if(slot<0)return '<span class="development-art development-art-fallback" aria-hidden="true">'+icon(CARD_INFO[kind]?.icon??'cards',36)+'</span>';
+  return '<span class="development-art" style="--dev-x:'+(slot%3*50)+'%;--dev-y:'+(Math.floor(slot/3)*100)+'%" aria-hidden="true"></span>';
+}
+
+function handCardLabel(key,count){
+  return key==='development'?'Development hand, '+count+' '+(count===1?'card':'cards'):count+' '+label(key);
+}
+
+return {resourceArt,developmentArt,handCardLabel};
 })();
 
 modules["camera.mjs"] = (() => {
@@ -2725,9 +2729,7 @@ return {createTableAudio};
 })();
 
 modules["harvest.mjs"] = (() => {
-const {CARDS} = modules["rules.ts"];
-const {icon} = modules["icons.mjs"];
-const {resourceArt} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel} = modules["resource-art.mjs"];
 const {easeInOut} = modules["camera.mjs"];
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
@@ -2760,7 +2762,8 @@ class CardFlights {
     const badge=vault.querySelector('[data-total]');
     const count=Math.max(0,Number(badge.dataset.total)-this.held(vault.dataset.cardSlot));
     badge.textContent=count;
-    if(vault.dataset.cardSlot==='development')vault.setAttribute('aria-label','Development hand, '+count+' '+(count===1?'card':'cards'));
+    vault.dataset.count=count;
+    vault.setAttribute('aria-label',handCardLabel(vault.dataset.cardSlot,count));
   }
   clear(){
     cancelAnimationFrame(this.pending);
@@ -2797,7 +2800,7 @@ class CardFlights {
     node.className='harvest-card development-flight';
     node.setAttribute('aria-hidden','true');
     node.style.opacity='0';
-    node.innerHTML=icon(CARDS[kind].icon,25);
+    node.innerHTML=developmentArt(kind);
     document.body.append(node);
     const delay=65,duration=1220;
     this.cards.push({key:'development',count:kind==='victory'?0:1,node,announce,start:performance.now()+delay,duration});
@@ -2896,7 +2899,7 @@ const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
 const {PALETTE,TERRAIN_SHEET} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
-const {resourceArt} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel} = modules["resource-art.mjs"];
 const {createTableAudio} = modules["sound.mjs"];
 const {CardFlights,stockFeedback} = modules["harvest.mjs"];
 const root=document.querySelector('#app');
@@ -3044,7 +3047,7 @@ document.addEventListener('visibilitychange',()=>{
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
     '<div class="brand'+(devSession?' practice-brand':'')+'"><span class="brand-mark">'+icon('brand',24)+'</span><span>'+(devSession?'Practice match':'Pioneer Lands')+'</span></div>'+
-    '<span class="card-deck-source" aria-hidden="true" hidden>'+icon('cards',19)+'</span>'+
+    '<span class="card-deck-source development-back" aria-hidden="true" hidden>'+developmentArt('back')+'</span>'+
     '<nav aria-label="Match controls">'+
     (state?.online?'<span class="room-status" role="status"></span>':'')+
     (devSession?iconButton('replay','dev-replay','Replay test','dev-replay'):'')+
@@ -4014,13 +4017,17 @@ function renderDock(){
   const hot=state.offers.some(o=>o.status==='open'&&o.to===seat);
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
-  const resources=RES.map(r=>'<div class="stock '+r+'" data-resource="'+r+'" data-card-slot="'+r+'" aria-label="'+attr(mine.stock[r]+' '+label(r))+'">'+
-    resourceArt(r)+'<small>'+label(r)+'</small><strong class="stock-count" data-total="'+mine.stock[r]+'">'+
-    Math.max(0,mine.stock[r]-(flights?.held(r)??0))+'</strong></div>').join('');
+  const resources=RES.map(r=>{
+    const count=Math.max(0,mine.stock[r]-(flights?.held(r)??0));
+    return '<div class="stock '+r+'" data-resource="'+r+'" data-card-slot="'+r+'" data-count="'+count+'" role="img" aria-label="'+attr(handCardLabel(r,count))+'">'+
+      '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
+      '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></div>';
+  }).join('');
   const developmentCount=Math.max(0,mine.cards.length-(flights?.held('development')??0));
-  const development=btn('<small>Dev cards</small><strong class="stock-count" data-total="'+mine.cards.length+'">'+developmentCount+'</strong>',
-    'cards',{className:'development-hand',icon:'cards',size:21,attrs:'data-card-slot="development" aria-label="Development hand, '+
-      developmentCount+' '+(developmentCount===1?'card':'cards')+'"'});
+  const development=btn('<span class="hand-card-face development-back">'+developmentArt('back')+'<small>Dev cards</small></span>'+
+    '<strong class="stock-count" data-total="'+mine.cards.length+'">'+developmentCount+'</strong>',
+    'cards',{className:'development-hand',attrs:'data-card-slot="development" data-count="'+developmentCount+'" aria-haspopup="dialog" aria-label="'+
+      attr(handCardLabel('development',developmentCount))+'"'});
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
     active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
     active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
@@ -4033,9 +4040,9 @@ function renderDock(){
     '<div class="turn-actions match-actions">'+
     btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
       {className:'action-button action-trade utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
-    btn('<span class="action-name">Development card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
+    btn('<span class="action-name">Buy dev card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
       {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
-        attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
+        attrs:'aria-label="Buy development card" title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
     primary+'</div></div>';
 }
 
@@ -4424,8 +4431,8 @@ function cardsPanel(){
   if(picking){
     const monopoly=picking.kind==='monopoly';
     const need=monopoly?1:2;
-    return '<div class="development-section"><h3>'+CARD_INFO[picking.kind].name+'</h3>'+
-      '<p class="trade-note">'+CARD_INFO[picking.kind].description+'</p>'+
+    return '<div class="development-section"><div class="development-selection"><span class="development-selection-art">'+developmentArt(picking.kind)+'</span>'+
+      '<div><h3>'+CARD_INFO[picking.kind].name+'</h3><p class="trade-note">'+CARD_INFO[picking.kind].description+'</p></div></div>'+
       '<div class="card-palette">'+RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r)})).join('')+'</div>'+
       '<div class="chosen-development" aria-live="polite">'+(cardResources.length?
         cardResources.map((r,i)=>resourceButton(r,'dev-remove-'+i,{label:'Remove '+label(r)})).join(''):
@@ -4435,15 +4442,15 @@ function cardsPanel(){
   }
   const owned=hand.map(card=>{
     const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
-    return '<article class="development-card"><span class="card-symbol">'+icon(info.icon,22)+'</span><div><h3>'+info.name+'</h3><p>'+
-      info.description+'</p><small>'+escape(reason||'Ready · 1 action point')+'</small></div>'+
+    return '<article class="development-card"><h3>'+info.name+'</h3><div class="development-card-art">'+developmentArt(card.kind)+'</div><p>'+
+      info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready · 1 action point')+'</small>'+
       btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
-        {className:'button primary compact',attrs:reason?'disabled':''})+'</article>';
+        {className:'button primary compact',attrs:'aria-label="Play '+attr(info.name)+'" '+(reason?'disabled':'')})+'</article>';
   }).join('');
-  return '<div class="development-section"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
-    '<p class="development-caption">'+(remaining===null?'':(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+' · ')+
-    recipe(DEVELOPMENT_COST)+'</p>'+
-    (owned||'<p class="empty-note">Buy a Development card from the match toolbar. Cards you can play appear here.</p>')+'</div>';
+  return '<div class="development-section"><div class="development-header"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
+    (remaining===null?'':'<p class="development-caption">'+(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+'</p>')+'</div>'+
+    (owned?'<div class="development-grid">'+owned+'</div>':'<div class="development-empty"><span class="development-back">'+developmentArt('back')+
+      '</span><div><h3>Your hand is empty</h3><p>Buy a card from the match toolbar.</p><div class="development-caption">'+recipe(DEVELOPMENT_COST)+'</div></div></div>')+'</div>';
 }
 
 function results(){

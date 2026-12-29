@@ -21,6 +21,7 @@
 		AA000000000000000000010D /* PioneersUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000020E; };
 		AA000000000000000000010E /* terrain-sheet.webp in Game Assets */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000212; };
 		AA000000000000000000010F /* survey in Game Assets */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000213; };
+		AA0000000000000000000110 /* development-sheet.webp in Game Assets */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000214; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 				AA000000000000000000010A /* pioneers-icon.png in Game Assets */,
 				AA000000000000000000010B /* resource-sheet.png in Game Assets */,
 				AA000000000000000000010E /* terrain-sheet.webp in Game Assets */,
+				AA0000000000000000000110 /* development-sheet.webp in Game Assets */,
 				AA000000000000000000010F /* survey in Game Assets */,
 				AA000000000000000000010C /* sounds in Game Assets */,
 			);
@@ -74,6 +76,7 @@
 		AA0000000000000000000211 /* Pioneers.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pioneers.xcconfig; sourceTree = "<group>"; };
 		AA0000000000000000000212 /* terrain-sheet.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "terrain-sheet.webp"; sourceTree = "<group>"; };
 		AA0000000000000000000213 /* survey */ = {isa = PBXFileReference; lastKnownFileType = folder; path = survey; sourceTree = "<group>"; };
+		AA0000000000000000000214 /* development-sheet.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "development-sheet.webp"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -111,6 +114,7 @@
 				AA000000000000000000020B /* pioneers-icon.png */,
 				AA000000000000000000020C /* resource-sheet.png */,
 				AA0000000000000000000212 /* terrain-sheet.webp */,
+				AA0000000000000000000214 /* development-sheet.webp */,
 				AA0000000000000000000213 /* survey */,
 				AA000000000000000000020D /* sounds */,
 			);

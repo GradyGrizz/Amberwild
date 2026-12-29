@@ -504,6 +504,33 @@ body.app-mode {
 .development-buy .action-name {max-width: 94px; line-height: 1.12}
 .card-drawn {animation: stock-arrival .7s ease-in-out}
 .chosen-development {min-height: 55px; display: flex; align-items: center; gap: 6px; padding-block: 6px}
+.development-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: #203f32 url('development-sheet.webp?v=1') var(--dev-x,0%) var(--dev-y,0%) / 300% 200% no-repeat;
+}
+.development-art-fallback {display: grid; place-items: center; background: #345145; color: #f3d89f}
+.development-section {display: grid; gap: 10px}
+.development-header {display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap}
+.development-header h3,.development-selection h3,.development-empty h3 {color: #243f33; font: 700 20px/1.1 var(--serif)}
+.development-header h3 small {font: 670 12px/1 system-ui,sans-serif; color: #596558; margin-left: 3px}
+.development-caption {display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #596558}
+.development-grid {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+.development-card {display: flex; min-width: 0; flex-direction: column; gap: 7px; padding: 8px; border: 1px solid #b8aa88; border-radius: 11px; background: #fcf8e9; box-shadow: inset 0 0 0 3px #eee5cd,0 2px 3px #263d2e18}
+.development-card:only-child {grid-column: 1 / -1; justify-self: center; width: min(100%,216px)}
+.development-card h3 {display: grid; place-items: center; min-height: 32px; color: #29483a; font: 700 clamp(15px,4.2vw,20px)/1.05 var(--serif); text-align: center}
+.development-card-art {height: clamp(74px,22vw,125px); display: grid; align-content: center; overflow: hidden; border-radius: 6px; border: 1px solid #a09272}
+.development-card:only-child .development-card-art {height: clamp(94px,27vw,140px)}
+.development-card p {margin-bottom: auto; color: #4e584a; font-size: 12px; line-height: 1.31}
+.development-card small {color: #79552d; font-size: 11px; font-weight: 660; line-height: 1.2}
+.development-card .development-ready {color: #326349}
+.development-card .button {min-height: 44px; width: 100%}
+.development-selection,.development-empty {display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; padding: 9px; border: 1px solid #d7ccb1; border-radius: 10px; background: #f7f0df}
+.development-selection-art,.development-empty .development-back {display: block; width: 61px; overflow: hidden; border: 1px solid #aa976e; border-radius: 7px}
+.development-empty .development-back {height: 82px; align-content: center}
+.development-empty p {margin-block: 5px; color: #596558; font-size: 13px}
+.development-selection .trade-note {margin: 5px 0 0}
 @media (max-width: 840px) {
   .action-row {grid-template-columns: .8fr 1.18fr .8fr .75fr 1.2fr}
   .development-buy .action-name {font-size: .68rem; max-width: 71px}
@@ -795,6 +822,7 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   .game-mode .match-actions .action-button > svg {display: none}
   .game-mode .match-actions .action-name {font-size: 10px}
   .game-mode .match-actions .turn-button {padding-inline: 4px; font-size: 10px; gap: 4px}
+  .game-mode .match-actions .waiting-turn {white-space: normal; overflow-wrap: anywhere; text-align: center; padding-inline: 3px}
   .game-mode .match-actions .turn-button svg {width: 14px}
 }
 @media (max-width: 360px) {
@@ -810,8 +838,8 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   transform: translate(-50%,-50%);
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 32px;
+  width: 29px;
+  height: 38px;
   border: 1px solid #c09b62;
   border-radius: 7px;
   color: #ffedc3;
@@ -819,6 +847,8 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   box-shadow: 0 0 12px #e8bc7355;
   pointer-events: none;
 }
+.development-back {background: #1c3c30; color: #faecc7}
+.development-back .development-art {width: 100%}
 .game-mode .hand {
   display: flex;
   align-items: stretch;
@@ -828,26 +858,35 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 }
 .game-mode .hand .stock-row {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   justify-self: start;
 }
-.game-mode .hand .stock {
-  flex: 0 0 auto;
-  width: clamp(39px,11.5vw,48px);
-  height: 52px;
-  padding: 2px 1px 4px;
-  border-radius: 7px;
+.game-mode .dock {--hand-width: clamp(37px,10.75vw,49px); --hand-height: clamp(54px,15.7vw,70px); --hand-art-size: clamp(28px,8.7vw,39px)}
+.game-mode .dock :is(.stock,.development-hand) {
+  position: relative; isolation: isolate; flex: none; width: var(--hand-width); height: var(--hand-height);
+  padding: 0; border: 0; border-radius: 7px; background: none; box-shadow: none;
 }
-.game-mode .hand .stock .resource-art {--art-size: 33px; margin: 0}
-.game-mode .dock :is(.stock,.development-hand) small {
-  font-size: 9px;
-  line-height: 1;
-  font-weight: 750;
-  white-space: nowrap;
+.game-mode .dock :is(.stock,.development-hand)::before {
+  content: ''; position: absolute; inset: 1px -1px 3px 5px; z-index: -1; border-radius: 6px;
+  border: 1px solid #aa9e80; background: #f1e4c7; box-shadow: inset -2px 0 #99846166; opacity: 0;
 }
+.game-mode .dock :is(.stock,.development-hand):not([data-count="0"],[data-count="1"])::before {opacity: 1}
+.hand-card-face {
+  position: absolute; inset: 0 2px 0 0; display: grid; align-content: center; justify-items: center; overflow: hidden;
+  border: 1px solid color-mix(in srgb,var(--resource,#bb9e68) 60%,#f0dfb4); border-radius: 6px; padding-top: 4px;
+  background: linear-gradient(165deg,#fbf8ea,var(--tint,#f5e9ca)); color: var(--resource,#23473a);
+  box-shadow: inset 0 0 0 2px #fff8,0 2px 4px #060d0969;
+}
+.hand-card-face .resource-art {--art-size: var(--hand-art-size); margin: 0}
+.hand-card-face small {width: 100%; padding: 2px 0 1px; text-align: center; font: 700 clamp(9px,2.35vw,11px)/1 var(--serif); white-space: nowrap}
+.game-mode .dock .stock[data-count="0"] .hand-card-face {opacity: .54; filter: saturate(.52)}
+.hand-card-face.development-back {padding: 1px; background: #244737; color: #f5e8be; box-shadow: inset 0 0 0 2px #d6b9764d,0 2px 4px #060d0969}
+.development-hand .hand-card-face .development-art {width: 95%}
+.development-hand:hover .hand-card-face {border-color: #e3c579}
 .game-mode .dock .stock-count {
+  z-index: 1;
   top: 2px;
-  right: 2px;
+  right: 4px;
   min-width: 16px;
   height: 15px;
   padding-inline: 3px;
@@ -855,28 +894,16 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   border-radius: 5px;
 }
 .game-mode .development-hand {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  align-self: stretch;
+  align-self: end;
   justify-self: end;
-  gap: 4px;
-  flex: none;
-  width: 60px;
   min-height: 44px;
-  padding: 3px 2px 5px;
-  border: 1px solid #8a7856;
-  border-radius: 7px;
-  background: #233b30;
-  color: #f5dfb2;
-  box-shadow: inset 0 1px #fff1,0 2px 5px #060d0970;
 }
-.game-mode .development-hand:hover {background-color: #345244; border-color: #c5a773}
+.game-mode .dock .development-hand {width: max(47px,var(--hand-width))}
 .game-mode .development-hand .stock-count {color: #17352a; background: #ead098}
+.game-mode .stock .gain {z-index: 2}
 .harvest-card:is(.stolen-in,.stolen-away) {
   width: 39px;
-  height: 47px;
+  height: 53px;
   border-width: 2px;
   box-shadow: 0 5px 16px #10211ecc,0 0 12px #f8c87860;
 }
@@ -884,24 +911,22 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 .harvest-card:is(.stolen-in,.stolen-away) .resource-art {--art-size: 32px}
 .harvest-card.development-flight {
   width: 43px;
-  height: 53px;
+  height: 59px;
   border: 2px solid #d4ae69;
   border-radius: 8px;
   color: #ffe7b3;
   background: #1c4033;
   box-shadow: 0 5px 18px #10211ee0,0 0 14px #f8c87875,inset 0 0 0 3px #f6d49532;
 }
+.development-flight .development-art {width: 85%; border-radius: 4px}
 @media (min-width: 841px) and ((orientation: portrait) or (min-height: 581px)) {
-  .game-mode .dock {grid-template-columns: minmax(0,1fr) max-content 60px}
+  .game-mode .dock {grid-template-columns: minmax(0,1fr) max-content max(47px,var(--hand-width))}
   .game-mode .hand {display: contents}
   .game-mode .development-hand {grid-area: 1 / 3}
 }
 @media (orientation: landscape) and (max-height: 580px) and (min-width: 630px) {
+  .game-mode .dock {--hand-width: 34px; --hand-height: 48px; --hand-art-size: 28px}
   .game-mode .hand {gap: 4px}
-  .game-mode .hand .stock-row {gap: 3px}
-  .game-mode .hand .stock {width: 34px; height: 46px}
-  .game-mode .hand .stock .resource-art {--art-size: 28px}
-  .game-mode .development-hand {width: 49px}
 }
 
 .multiplayer-page {max-width: 580px; margin-inline: auto}
