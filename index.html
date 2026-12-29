@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="28">
-<meta name="amber&#119;ild-build" content="28">
+<meta name="pioneers-build" content="29">
+<meta name="amber&#119;ild-build" content="29">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -463,7 +463,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=28">
+<link rel="stylesheet" href="app.css?v=29">
 </head>
 <body>
 <div id="app"></div>
@@ -1158,16 +1158,38 @@ function close(state      ,id       ,status                )       {
   state.offers = state.offers.map(o=>o.id===id ? {...o,status} : o);
 }
 
-function expire(state      )       {
-  state.offers = state.offers.map(o=>o.status==='open'?{...o,status:'expired'}:o).slice(-24);
+const tradePending = offer => offer.status==='open'||offer.status==='approved';
+
+function closeTrade(state,offer,status){
+  if(!offer.group){close(state,offer.id,status);return;}
+  state.offers=state.offers.map(o=>{
+    if(o.id===offer.id&&(status==='accepted'||tradePending(o)))return {...o,status};
+    return o.group===offer.group&&tradePending(o)?{...o,status:'cancelled'}:o;
+  });
 }
 
-function openOffer(state      ,from       ,to       ,give    ,want    ,depth       )       {
+function expire(state      )       {
+  state.offers = state.offers.map(o=>tradePending(o)?{...o,status:'expired'}:o).slice(-24);
+}
+
+function openOffer(state      ,from       ,to       ,give    ,want    ,depth       ,group)       {
   const declined=state.players[to].autoDeclineTrades===true;
-  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,status:declined?'rejected':'open'});
-  state.offers = state.offers.filter((o,index,list)=>o.status==='open'||index>=list.length-24);
-  event(state,from,'trade',state.players[from].name+(depth?' sent a counteroffer to ':' offered a trade to ')+state.players[to].name+'.');
+  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,
+    ...(group?{group}:{}),status:declined?'rejected':'open'});
+  state.offers = state.offers.filter((o,index,list)=>tradePending(o)||index>=list.length-24);
+  if(!group||depth)event(state,from,'trade',state.players[from].name+(depth?' sent a counteroffer to ':' offered a trade to ')+state.players[to].name+'.');
   if(declined)event(state,to,'trade',state.players[to].name+' automatically declined the offer.');
+}
+
+function completeTrade(state,offer){
+  const sender=state.players[offer.from], receiver=state.players[offer.to];
+  sender.stock=combine(combine(sender.stock,offer.give,-1),offer.want);
+  receiver.stock=combine(combine(receiver.stock,offer.want,-1),offer.give);
+  sender.stats.trades++;
+  receiver.stats.trades++;
+  state.ap--;
+  closeTrade(state,offer,'accepted');
+  event(state,offer.to,'trade',sender.name+' and '+receiver.name+' traded '+describe(offer.give)+' for '+describe(offer.want)+'.');
 }
 
 function production(state      ,total       )       {
@@ -1417,49 +1439,73 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       event(next,actor,'trade',name+' exchanged '+rate+' '+label(action.give)+' for 1 '+label(action.want)+venue+'.');
       break;
     }
-    case 'offer':
+    case 'offer': {
       if (state.phase!=='actions'||!state.ap) return fail('An action point is required to complete a trade.');
-      if (!Number.isInteger(action.to)||!state.players[action.to]||action.to===actor) return fail('Choose a trading partner.');
       if (!terms(action.give,action.want)) return fail('Offer and request different resources, with at least one on each side.');
       if (!has(player.stock,action.give)) return fail('You cannot afford your offer.');
-      if (state.offers.some(o=>o.status==='open' && ((o.from===actor&&o.to===action.to)||(o.to===actor&&o.from===action.to))))
+      if(action.to===undefined){
+        if(state.offers.some(o=>tradePending(o)&&(o.from===actor||o.to===actor)))
+          return fail('Resolve or cancel your current offer first.');
+        const group=next.nextOffer;
+        event(next,actor,'trade',name+' offered a trade to everyone.');
+        for(const rival of state.players){
+          if(rival.id!==actor)openOffer(next,actor,rival.id,action.give,action.want,0,group);
+        }
+        break;
+      }
+      if (!Number.isInteger(action.to)||!state.players[action.to]||action.to===actor) return fail('Choose a trading partner.');
+      if (state.offers.some(o=>tradePending(o) && ((o.from===actor&&o.to===action.to)||(o.to===actor&&o.from===action.to))))
         return fail('Resolve or cancel your existing offer with this player first.');
       openOffer(next,actor,action.to,action.give,action.want,0);
       break;
+    }
     case 'accept':
     case 'reject':
     case 'cancel':
-    case 'counter': {
-      const offer = state.offers.find(o=>o.id===action.id&&o.status==='open'&&o.turn===state.turn);
+    case 'counter':
+    case 'completeTrade': {
+      const offer = state.offers.find(o=>o.id===action.id&&o.turn===state.turn);
       if (state.phase!=='actions'||!offer||(offer.from!==state.active&&offer.to!==state.active)) return fail('This offer has expired.');
       if (action.type==='cancel') {
         if (offer.from!==actor) return fail('Only the sender can cancel this offer.');
-        close(next,offer.id,'cancelled');
+        if(offer.group&&offer.depth===0){
+          if(!state.offers.some(o=>o.group===offer.group&&tradePending(o)))return fail('This offer has expired.');
+          closeTrade(next,offer,'cancelled');
+        }else{
+          if(!tradePending(offer))return fail('This offer has expired.');
+          close(next,offer.id,'cancelled');
+        }
         event(next,actor,'trade',name+' cancelled a trade offer.');
         break;
       }
+      if(action.type==='completeTrade'){
+        if(offer.from!==actor||offer.status!=='approved')return fail('Choose a player who accepted your offer.');
+        if(!state.ap||!has(player.stock,offer.give)||!has(state.players[offer.to].stock,offer.want))
+          return fail('A player can no longer afford the trade.');
+        completeTrade(next,offer);
+        break;
+      }
       if (offer.to!==actor) return fail('Only the recipient can respond.');
+      if (!tradePending(offer)) return fail('This offer has expired.');
       if (action.type==='reject') {
         close(next,offer.id,'rejected');
         event(next,actor,'trade',name+' declined a trade offer.');
         break;
       }
+      if(offer.status!=='open')return fail('You already accepted this offer.');
       if (!state.ap) return fail('The active player has no action points remaining.');
       if (action.type==='counter') {
         if (offer.depth>=RULES.maxTradeDepth) return fail('This offer has reached its counteroffer limit.');
         if (!terms(action.give,action.want)||!has(player.stock,action.give)) return fail('The counteroffer terms are invalid or unaffordable.');
         close(next,offer.id,'countered');
-        openOffer(next,actor,offer.from,action.give,action.want,offer.depth+1);
+        openOffer(next,actor,offer.from,action.give,action.want,offer.depth+1,offer.group);
       } else {
-        const sender = next.players[offer.from];
+        const sender = state.players[offer.from];
         if (!has(sender.stock,offer.give)||!has(player.stock,offer.want)) return fail('A player can no longer afford the trade.');
-        sender.stock = combine(combine(sender.stock,offer.give,-1),offer.want);
-        player.stock = combine(combine(player.stock,offer.want,-1),offer.give);
-        sender.stats.trades++;
-        player.stats.trades++;
-        next.ap--;
-        close(next,offer.id,'accepted');
-        event(next,actor,'trade',sender.name+' and '+name+' traded '+describe(offer.give)+' for '+describe(offer.want)+'.');
+        if(offer.group&&offer.from===state.active){
+          close(next,offer.id,'approved');
+          event(next,actor,'trade',name+' accepted '+sender.name+'’s offer and is waiting for confirmation.');
+        }else completeTrade(next,offer);
       }
       break;
     }
@@ -1537,7 +1583,7 @@ function available(state      , actor       )           {
   return actions;
 }
 
-return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,apply,botView,available};
+return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,tradePending,apply,botView,available};
 })();
 
 modules["ai.ts"] = (() => {
@@ -1832,7 +1878,7 @@ function initiateTrade(state      ,actor       )              {
         const terms = {give:bag({[give]:1}),want:bag({[want]:1})};
         const value = potential(exchange(stock,terms.give,terms.want),plans,yields)-baseline +
           Math.min(.6,otherYields[want]*.035)+(otherYields[give]===0?.16:0);
-        if (value>best) { best=value; offer={type:'offer',to:partner.id,...terms}; }
+        if (value>best) { best=value; offer={type:'offer',...terms}; }
       }
     }
   }
@@ -2958,7 +3004,7 @@ const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,routeSpan,ownedPorts,exchangeTerms,
-  developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
+  developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,tradePending,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
@@ -3044,7 +3090,7 @@ function matchHistory(){
 let settings=prefs(), saved=decode(read(SLOT));
 let state=null, screen='home', tab='home', camera=null, flights=null, seat=0;
 const history=matchHistory();
-let mode=null, selected=null, charterId=null, panel='', routePlayer=null, tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
+let mode=null, selected=null, charterId=null, panel='', routePlayer=null, tradeTab='offers', tradeGive=empty(), tradeWant=empty();
 let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
 let discardDraft=empty(), cardChoice=null, cardResources=[];
 let pendingWinner=false, victoryTimer=0, lastTurnNotification='';
@@ -3478,6 +3524,7 @@ const devCases=[
     ['sandbox','Practice match','Explore the board with pieces and resources ready.','play'],
     ['discard','Discard on a seven','Roll a seven with eight cards in hand.','cards'],
     ['trade','Incoming trade offer','Try accepting, declining, or countering.','arrows'],
+    ['trade-responses','Choose an accepted trade','Compare responses and trade with one player.','arrows'],
     ['exchange','Exchange resources','Watch an exchange and the resource counts update.','arrows'],
     ['port','2:1 port','Start with access to a resource port.','market'],
     ['freeport','3:1 port','Start with access to a freeport.','market'],
@@ -3530,7 +3577,7 @@ function runDevScenario(key){
   if(!devCases.some(([,items])=>items.some(([id])=>id===key)))return;
   try{
     const map=devOptions.map;
-    let match=newMatch({...settings,map,seed:'',bots:2,animations:true},'practice-'+map);
+    let match=newMatch({...settings,map,seed:'',bots:key==='trade-responses'?3:2,animations:true},'practice-'+map);
     match.active=0;
     match.opening.first=0;
     match.journal=[];
@@ -3576,6 +3623,12 @@ function runDevScenario(key){
         actor=key==='turn'?match.players.length-1:1;
         match.active=actor;
         action=key==='turn'?{type:'end'}:{type:'offer',to:0,give:bag({brick:1}),want:bag({wood:1})};
+      }else if(key==='trade-responses'){
+        match=apply(match,0,{type:'offer',give:bag({wood:1}),want:bag({brick:1})}).state;
+        for(const offer of match.offers){
+          match=apply(match,offer.to,{type:offer.to===3?'reject':'accept',id:offer.id}).state;
+        }
+        toolPanel='trade';
       }else if(key==='exchange'){
         action={type:'market',give:'wood',want:'ore'};
       }else if(port){
@@ -3807,7 +3860,19 @@ async function changeRoom(operation,action,onSuccess){
   const session=roomSession;
   roomBusy=true;refreshRoomPanel();
   try{
-    const result=await roomRequest('/'+session.code+'/'+operation,{revision:roomView.revision,action},session.token);
+    const path='/'+session.code;
+    const canRetry=operation==='move'&&['accept','reject','counter','completeTrade','cancel'].includes(action?.type);
+    let result;
+    for(let remaining=canRetry?RULES.players:1;!result;remaining--){
+      try{
+        result=await roomRequest(path+'/'+operation,{revision:roomView.revision,action},session.token);
+      }catch(error){
+        if(error.status!==409||remaining===1||session!==roomSession||!watchingRoom())throw error;
+        const latest=await roomRequest(path,undefined,session.token);
+        if(session!==roomSession||!watchingRoom())return;
+        updateRoom(latest);
+      }
+    }
     if(session!==roomSession||!watchingRoom())return;
     if(result.left){rememberRoom(null);roomWaiting=false;roomStep='menu';roomView=null;roomError='';}
     else updateRoom(result);
@@ -3918,7 +3983,7 @@ function enterMatch(match,playerSeat=0,practice=null){
   devSession=practice;
   routePlayer=null;
   state=match;seat=playerSeat;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
-  tradeTab='offers';tradeTarget=(seat+1)%match.players.length;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
+  tradeTab='offers';counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
   cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
   closePanel();shell('game');
   if(state.phase==='won')openPanel('results');
@@ -4092,7 +4157,8 @@ function renderSidebar(){
 
 function renderDock(){
   const active=state.active===seat, actions=state.phase==='actions', mine=state.players[seat];
-  const hot=Boolean(incomingOffer());
+  const choiceReady=state.offers.some(o=>o.from===seat&&o.status==='approved');
+  const hot=choiceReady||Boolean(incomingOffer());
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
   const cardAttrs=(key,count)=>'data-card-slot="'+key+'" data-count="'+count+'" style="--hand-depth:'+handDepth(count)+'"'+
@@ -4100,9 +4166,9 @@ function renderDock(){
   const cardLayers=count=>'<span class="hand-card-layers" aria-hidden="true">'+handLayers(count)+'</span>';
   const resources=RES.map(r=>{
     const count=Math.max(0,mine.stock[r]-(flights?.held(r)??0));
-    return '<div class="stock '+r+'" data-resource="'+r+'" role="img" '+cardAttrs(r,count)+'>'+cardLayers(count)+
+    return '<button type="button" class="stock '+r+'" data-action="offer-card-'+r+'" data-resource="'+r+'" aria-haspopup="dialog" title="Offer '+label(r)+'" '+cardAttrs(r,count)+'>'+cardLayers(count)+
       '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
-      '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></div>';
+      '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></button>';
   }).join('');
   const developmentCount=Math.max(0,mine.cards.length-(flights?.held('development')??0));
   const development=btn(cardLayers(developmentCount)+'<span class="hand-card-face development-back">'+developmentArt('back')+'<small>Dev</small></span>'+
@@ -4120,7 +4186,7 @@ function renderDock(){
       Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
     '<div class="turn-actions match-actions">'+
     btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
-      (hot?'<span class="action-cost">Offer waiting</span>':'')+'</span>','trade',
+      (hot?'<span class="action-cost">'+(choiceReady?'Choose a player':'Offer waiting')+'</span>':'')+'</span>','trade',
       {className:'action-button action-trade utility-action '+(hot?'new-offer':''),attrs:'aria-haspopup="dialog"'})+
     btn('<span class="match-action-emblem">'+developmentArt('back')+'</span><span class="match-action-copy"><span class="action-name">Buy dev card</span>'+
       '<span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span></span>','buy-card',
@@ -4183,8 +4249,10 @@ function presentAction(actor,action,result){
     playCard:result.theft?'theft':action.at===undefined?'card':state.bandit!==before.bandit?'claim':'road'}[action.type];
   if(action.type==='roll'||(action.type==='discard'&&actor===seat))discardDraft=empty();
   if(cue)sound(cue,actor===seat?1:.52);
-  if(action.type==='accept'||action.type==='market'){
-    const humanExchange=actor===seat||(action.type==='accept'&&state.offers.some(o=>o.id===action.id&&o.from===seat));
+  const exchange=['accept','completeTrade'].includes(action.type)?
+    state.offers.find(o=>o.id===action.id&&o.status==='accepted'):null;
+  if(exchange||action.type==='market'){
+    const humanExchange=actor===seat||exchange?.from===seat||exchange?.to===seat;
     sound('trade',humanExchange?1:.52);
     if(humanExchange)notice('Trade completed.');
   }
@@ -4220,7 +4288,7 @@ function presentAction(actor,action,result){
     for(const r of RES){
       if(!harvests.some(entry=>entry.resource===r)||!flights.held(r))stockFeedback($('#dock .stock.'+r),change[r]);
     }
-    if(dialog.open&&['accept','market','buyCard','playCard','discard'].includes(action.type)){
+    if(dialog.open&&(exchange||['market','buyCard','playCard','discard'].includes(action.type))){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
   }
@@ -4240,6 +4308,8 @@ function scheduleBot(){
   if(screen!=='game'||!state||state.online||state.phase==='won'||(devSession&&!devSession.autoBots))return;
   const response=state.offers.find(o=>o.status==='open'&&o.to!==0);
   const waiting=state.offers.find(o=>o.status==='open'&&o.to===0&&state.active!==0);
+  const approved=state.active===0?null:state.offers.find(o=>o.status==='approved'&&o.from===state.active&&
+    has(state.players[o.from].stock,o.give)&&has(state.players[o.to].stock,o.want));
   if(state.phase==='discard'){
     const seat=state.players.find(p=>p.id!==0&&state.discards[p.id]>0);
     if(seat)timer=setTimeout(()=>act(seat.id,choose(botView(state,seat.id),seat.id),{quiet:true}),BOT_DELAY_MS);
@@ -4254,7 +4324,14 @@ function scheduleBot(){
   }
   if(waiting){
     if(botDeadline?.id!==waiting.id)botDeadline={id:waiting.id,at:Date.now()+27000};
-    timer=setTimeout(()=>act(waiting.from,{type:'cancel',id:waiting.id},{quiet:true}),Math.max(0,botDeadline.at-Date.now()));
+    timer=setTimeout(()=>{
+      if(approved&&approved.group===waiting.group)act(approved.from,{type:'completeTrade',id:approved.id},{quiet:true});
+      else act(waiting.from,{type:'cancel',id:waiting.id},{quiet:true});
+    },Math.max(0,botDeadline.at-Date.now()));
+    return;
+  }
+  if(approved){
+    timer=setTimeout(()=>act(approved.from,{type:'completeTrade',id:approved.id},{quiet:true}),BOT_DELAY_MS);
     return;
   }
   if(state.active===0)return;
@@ -4332,6 +4409,7 @@ function rulesPage(){
 }
 
 function tradeBlock(){
+  if(state.phase==='won')return 'This match is complete.';
   if(state.phase!=='actions')return state.phase==='roll'?'Roll the dice before trading.':
     state.phase==='bandit'?'Move the bandit before trading.':state.phase==='discard'?'Finish discarding before trading.':'Trading opens after starting placement.';
   if(!state.ap)return 'There are no action points remaining this turn.';
@@ -4357,14 +4435,39 @@ function tradeStatus(o){
   const afford=has(state.players[seat].stock,mine);
   return '<article class="offer '+(o.status==='open'?'offer-open':'')+'"><div class="offer-head"><strong>'+
     (incoming?'From ':'To ')+escape(participant(state,rival))+'</strong><span class="offer-status">'+
-    (o.depth?'Counter · ':'')+label(o.status)+'</span></div><div class="offer-terms"><div><small>You give</small><div>'+bundle(mine)+
+    (o.depth?'Counter · ':'')+(o.status==='approved'?'Accepted':label(o.status))+'</span></div><div class="offer-terms"><div><small>You give</small><div>'+bundle(mine)+
     '</div></div>'+icon('arrows',18)+'<div><small>You receive</small><div>'+bundle(theirs)+'</div></div></div>'+
-    (o.status!=='open'?'':incoming ?
+    (o.status==='approved'&&incoming?'<div class="offer-buttons"><p class="trade-note">Waiting for '+escape(participant(state,rival))+' to choose.</p>'+
+      btn('Withdraw','reject-'+o.id,{className:'button secondary compact'})+'</div>':o.status!=='open'?'':incoming ?
       '<div class="offer-buttons">'+btn('Decline','reject-'+o.id,{className:'button secondary compact'})+
         (o.depth<RULES.maxTradeDepth?btn('Counter','counter-'+o.id,{className:'button secondary compact'}):'')+
         btn('Accept','accept-'+o.id,{className:'button primary compact',attrs:afford?'':'disabled'})+'</div>'+
         (afford?'':'<p class="trade-note">You are missing resources for this offer.</p>'):
       '<div class="offer-buttons">'+btn('Cancel offer','cancel-offer-'+o.id,{className:'button secondary compact'})+'</div>')+'</article>';
+}
+
+function broadcastStatus(offer,replies){
+  const pending=replies.some(tradePending);
+  const text={open:'Awaiting reply',approved:'Accepted',accepted:'Traded',rejected:'Declined',
+    cancelled:'Closed',countered:'Countered',expired:'Expired'};
+  const response=state.players.filter(p=>p.id!==seat).map(player=>{
+    const reply=replies.find(o=>o.from===player.id||o.to===player.id);
+    const status=reply?.status??'open';
+    const counter=reply?.depth>0&&reply.from===player.id&&status==='open';
+    const ready=status==='approved'&&reply.from===seat;
+    const label=counter?'Countered':text[status];
+    return '<div class="trade-response" style="'+colorStyle(player.color)+'" data-response="'+player.id+'"><strong>'+
+      escape(player.name)+'</strong><small>'+label+'</small>'+
+      (ready&&reply.depth>0?'<span class="trade-response-terms">'+bundle(reply.give)+icon('arrow',12)+bundle(reply.want)+'</span>':'')+
+      (ready?btn('Trade','complete-trade-'+reply.id,{className:'button primary compact',
+        attrs:'aria-label="Trade with '+attr(player.name)+'"'+(has(state.players[seat].stock,reply.give)?'':' disabled')}):'')+'</div>';
+  }).join('');
+  return '<article class="offer offer-open broadcast-offer"><div class="offer-head"><strong>Offer to everyone</strong>'+
+    (pending?btn('Cancel offer','cancel-offer-'+offer.id,{className:'button secondary compact'}):'')+'</div>'+
+    '<div class="offer-terms"><div><small>You give</small><div>'+bundle(offer.give)+'</div></div>'+icon('arrows',18)+
+    '<div><small>You receive</small><div>'+bundle(offer.want)+'</div></div></div>'+
+    '<div class="trade-response-grid" role="group" aria-label="Player responses">'+response+'</div>'+
+    (replies.some(o=>o.status==='approved')?'<p class="trade-note">Choose one player to complete the trade.</p>':'')+'</article>';
 }
 
 function quantityRow(title,values,side){
@@ -4427,7 +4530,7 @@ function cardComposer({market,give,want,stock}){
   }).join('');
   return '<div class="card-composer">'+
     '<section class="trade-palette"><h3>Request resources</h3><div class="card-palette">'+receive+'</div></section>'+
-    '<div class="trade-exchange">'+pickedCards('You give',give,'give')+
+    '<div class="trade-exchange">'+pickedCards(market?'You give':'You offer',give,'give')+
       '<span class="trade-exchange-arrow" aria-hidden="true">'+icon('arrows',17)+'</span>'+
       pickedCards('You get',want,'want')+'</div>'+
     '<section class="trade-palette"><h3>Your hand</h3><div class="card-palette">'+
@@ -4436,8 +4539,12 @@ function cardComposer({market,give,want,stock}){
 
 function tradePanel(){
   const related=state.offers.filter(o=>o.to===seat||o.from===seat).slice().reverse();
-  const open=related.filter(o=>o.status==='open');
-  const counter=open.find(o=>o.id===counterId&&o.to===seat);
+  const open=related.filter(tradePending);
+  const counter=open.find(o=>o.id===counterId&&o.to===seat&&o.status==='open');
+  const broadcast=related.find(o=>o.group&&o.depth===0&&o.from===seat&&o.turn===state.turn);
+  const replies=broadcast?related.filter(o=>o.group===broadcast.group):[];
+  const direct=open.filter(o=>o.group!==broadcast?.group||!o.group||o.depth>0&&o.status==='open');
+  const history=related.filter(o=>!tradePending(o)&&(!broadcast||o.group!==broadcast.group));
   if(counterId&&!counter)counterId=null;
   const blocked=tradeBlock(),stock=state.players[seat].stock;
   let content;
@@ -4458,19 +4565,21 @@ function tradePanel(){
         portName(p)+' '+portRatio(p)+':1</span>').join('')+
         (state.active===seat&&state.effects.portUsed?' · Discount used this turn':'')+'</span></div>':'')+'</div>';
   }else{
-    const partner=counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':
-      '<label class="partner">Trading partner<select data-field="tradeTarget">'+state.players.filter(p=>p.id!==seat).map(p=>
-      '<option value="'+p.id+'" '+(p.id===tradeTarget?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>';
-    const canOffer=(counter?state.ap>0:!blocked)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
-    const composer=(counter||!blocked)?'<div class="trade-compose">'+partner+
+    const canStart=!blocked&&!open.length;
+    const canOffer=(counter?state.ap>0:canStart)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
+    const draftVisible=sum(tradeGive)>0||sum(tradeWant)>0;
+    const composer=(counter||canStart||draftVisible)?'<div class="trade-compose">'+
+      (counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':'')+
       cardComposer({market:false,give:tradeGive,want:tradeWant,stock})+
-      '<div class="trade-confirm"><small>Completed trades cost 1 action point.</small>'+
+      '<div class="trade-confirm"><small>'+escape(counter||canStart?'Completed trades cost 1 action point.':
+        blocked||'Resolve or cancel your current offer first.')+'</small>'+
       (counter?btn('Back','discard-counter',{className:'button secondary compact'}):'')+
-      btn(counter?'Send counter':'Send offer','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
-      '</div></div>':'<p class="trade-note">'+escape(blocked)+'</p>';
-    content=(open.length&&!counter?'<div class="offer-list">'+open.map(tradeStatus).join('')+'</div>':'')+
-      composer+(related.some(o=>o.status!=='open')?'<details class="offer-history"><summary>Recent offers</summary>'+
-      related.filter(o=>o.status!=='open').slice(0,5).map(tradeStatus).join('')+'</details>':'');
+      btn(counter?'Send counter':'Offer to everyone','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
+      '</div></div>':blocked&&!open.length?'<p class="trade-note">'+escape(blocked)+'</p>':'';
+    content=(broadcast&&!counter?broadcastStatus(broadcast,replies):'')+
+      (direct.length&&!counter?'<div class="offer-list">'+direct.map(tradeStatus).join('')+'</div>':'')+
+      composer+(history.length?'<details class="offer-history"><summary>Recent offers</summary>'+
+      history.slice(0,5).map(tradeStatus).join('')+'</details>':'');
   }
   const autoDecline=state.players[seat].autoDeclineTrades===true;
   return '<div class="tab-row" role="group" aria-label="Trading method">'+
@@ -4480,6 +4589,49 @@ function tradePanel(){
       '<span class="trade-switch-track" aria-hidden="true"></span>','trade-auto-decline',{
         className:'trade-switch',attrs:'role="switch" aria-label="Auto-decline incoming offers" aria-checked="'+autoDecline+'"'+(state.phase==='won'?' disabled':'')
       })+content;
+}
+
+function offerHandCard(resource,button){
+  const count=state.players[seat].stock[resource];
+  if(!RES.includes(resource)||!count)return;
+  const face=button.querySelector('.hand-card-face');
+  const start=face.getBoundingClientRect();
+  const added=tradeGive[resource]<Math.min(count,RULES.maxOfferAmount);
+  tradeWant[resource]=0;
+  if(added)tradeGive[resource]++;
+  counterId=null;
+  tradeTab='offers';
+  openPanel('trade',{animate:!added||!motionEnabled()});
+  const target=dialog.querySelector('[data-action="trade-remove-give-'+resource+'"] .resource-card-face');
+  if(!target)return;
+  target.scrollIntoView({block:'nearest'});
+  if(!added||!motionEnabled()||!start.width)return;
+  const flight=document.createElement('div');
+  if(typeof flight.showPopover!=='function')return;
+  const end=target.getBoundingClientRect();
+  if(!end.width||!end.height)return;
+  flight.className='trade-card-flight '+resource;
+  flight.setAttribute('popover','manual');
+  flight.setAttribute('aria-hidden','true');
+  flight.style.cssText='left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+
+    'px;--hand-width:'+start.width+'px;--hand-art-size:'+start.width*.74+'px';
+  flight.append(face.cloneNode(true));
+  document.body.append(flight);
+  flight.showPopover();
+  target.classList.add('trade-card-landing');
+  const x=end.left-start.left,y=end.top-start.top;
+  const animation=flight.animate([
+    {transform:'translate(0,0) rotate(0) scale(1)',opacity:1},
+    {transform:'translate('+x*.52+'px,'+(y*.52-14)+'px) rotate(-5deg) scale(1.04)',opacity:1,offset:.52},
+    {transform:'translate('+x+'px,'+y+'px) rotate(0) scale('+end.width/start.width+','+end.height/start.height+')',opacity:.45}
+  ],{duration:530,easing:'ease-in-out',fill:'both'});
+  const cleanup=()=>{
+    target.classList.remove('trade-card-landing');
+    flight.remove();
+    dialog.removeEventListener('close',cleanup);
+  };
+  dialog.addEventListener('close',cleanup,{once:true});
+  animation.finished.then(cleanup,cleanup);
 }
 
 function changeTradeCard(operation,side,resource){
@@ -4582,11 +4734,11 @@ function renderPanel(){
   }
 }
 
-function openPanel(next){
+function openPanel(next,{animate=true}={}){
   flights?.clear();
   panel=next;renderPanel();
   if(!dialog.open){
-    dialog.classList.add('panel-arrived');
+    if(animate)dialog.classList.add('panel-arrived');
     dialog.showModal();
   }
 }
@@ -4674,12 +4826,6 @@ document.addEventListener('submit',async e=>{
   closePanel();
   if(screen==='game')refresh();else renderHome();
   notice(devSession?'Practice settings applied.':persisted?'Settings saved.':'Settings applied for this tab.');
-});
-
-dialog.addEventListener('change',e=>{
-  const field=e.target.dataset.field;
-  if(field==='tradeTarget')tradeTarget=Number(e.target.value);
-  if(field)renderPanel();
 });
 
 root.addEventListener('input',e=>{
@@ -4788,9 +4934,10 @@ document.addEventListener('click',e=>{
     renderBoard();return;
   }
   if(action==='trade'){
-    if(incomingOffer())tradeTab='offers';
+    if(incomingOffer()||state.offers.some(o=>o.from===seat&&o.status==='approved'))tradeTab='offers';
     openPanel('trade');return;
   }
+  if(action.startsWith('offer-card-')){offerHandCard(action.slice(11),button);return;}
   if(action==='trade-auto-decline'&&panel==='trade'){
     act(seat,{type:'tradePreference',autoDecline:state.players[seat].autoDeclineTrades!==true});return;
   }
@@ -4863,7 +5010,7 @@ document.addEventListener('click',e=>{
   }
   if(action==='send-offer'){
     const order=counterId!==null?{type:'counter',id:counterId,give:tradeGive,want:tradeWant}:
-      {type:'offer',to:tradeTarget,give:tradeGive,want:tradeWant};
+      {type:'offer',give:tradeGive,want:tradeWant};
     act(seat,order,{onSuccess:()=>{counterId=null;tradeGive=empty();tradeWant=empty();if(panel==='trade')renderPanel();}});
     return;
   }
@@ -4876,6 +5023,7 @@ document.addEventListener('click',e=>{
     dialog.querySelector('.trade-compose')?.scrollIntoView({block:'nearest'});return;
   }
   if(action.startsWith('cancel-offer-')){act(seat,{type:'cancel',id:Number(action.slice(13))});return;}
+  if(action.startsWith('complete-trade-')){act(seat,{type:'completeTrade',id:Number(action.slice(15))});return;}
   if(action.startsWith('accept-')||action.startsWith('reject-')){
     const [type,id]=action.split('-');act(seat,{type,id:Number(id)});return;
   }

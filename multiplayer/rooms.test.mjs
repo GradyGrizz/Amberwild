@@ -173,7 +173,16 @@ async function playRoom(playerCount) {
     assert.deepEqual(declined.data.game.players[actor].stock,afterTrade);
     assert.equal(declined.data.game.ap,accepted.data.game.ap);
 
-    const ended=await move(actor,declined.data.revision,{type:'end'});
+    const broadcast=await move(actor,declined.data.revision,{type:'offer',give:returnOffer.give,want:returnOffer.want});
+    assert.equal(broadcast.status,200);
+    const sent=broadcast.data.game.offers.filter(offer=>offer.group);
+    assert.equal(sent.length,playerCount-1);
+    for(const offer of sent){
+      const received=(await read(offer.to)).game.offers.filter(item=>item.group===offer.group);
+      assert.deepEqual(received,[offer]);
+      assert.equal(offer.status,offer.to===rival?'rejected':'open');
+    }
+    const ended=await move(actor,broadcast.data.revision,{type:'end'});
     assert.equal(ended.status,200);
     assert.equal(ended.data.game.active,rival);
     if (!live) {
@@ -195,6 +204,48 @@ async function playRoom(playerCount) {
     if (folder) await rm(folder,{recursive:true,force:true});
   }
 }
+
+test('a broadcast trade settles once with the rival the sender chooses',()=>{
+  let game=engine.newMatch({map:'hearth',onlinePlayers:['Host','Dad','Brother','Friend']},'trade-responses');
+  game={...game,phase:'actions',active:0,turn:1,ap:rules.RULES.actions};
+  game.players.forEach(player=>{player.stock=rules.bag({wood:2,brick:2});});
+  const move=(actor,action)=>{
+    const result=engine.apply(game,actor,action);
+    assert(result.ok,result.error);
+    game=result.state;
+  };
+  const order={type:'offer',give:rules.bag({wood:1}),want:rules.bag({brick:1})};
+  const originalAP=game.ap;
+  const stocks=game.players.map(player=>({...player.stock}));
+  move(0,order);
+  const [first,second,third]=game.offers;
+  assert.equal(first.group,second.group);
+  assert.equal(second.group,third.group);
+  move(1,{type:'accept',id:first.id});
+  move(2,{type:'accept',id:second.id});
+  move(3,{type:'reject',id:third.id});
+  assert.deepEqual(game.offers.map(offer=>offer.status),['approved','approved','rejected']);
+  assert.equal(game.ap,originalAP);
+  assert.deepEqual(game.players.map(player=>player.stock),stocks);
+  assert.equal(engine.apply(game,1,{type:'completeTrade',id:first.id}).ok,false);
+  assert.equal(engine.apply(game,0,order).ok,false);
+  move(0,{type:'completeTrade',id:second.id});
+  assert.deepEqual(game.offers.map(offer=>offer.status),['cancelled','accepted','rejected']);
+  assert.equal(game.ap,originalAP-1);
+  assert.deepEqual(game.players.map(player=>[player.stock.wood,player.stock.brick]),[[1,3],[2,2],[3,1],[2,2]]);
+  assert.equal(engine.apply(game,0,{type:'completeTrade',id:first.id}).ok,false);
+  assert.equal(engine.apply(game,0,{type:'completeTrade',id:second.id}).ok,false);
+
+  move(0,order);
+  const [initial,other]=game.offers.slice(-3);
+  move(1,{type:'counter',id:initial.id,give:order.want,want:order.give});
+  move(2,{type:'accept',id:other.id});
+  const counter=game.offers.at(-1);
+  assert.equal(counter.group,initial.group);
+  move(0,{type:'accept',id:counter.id});
+  assert.equal(game.offers.find(offer=>offer.id===other.id).status,'cancelled');
+  assert.equal(game.ap,originalAP-2);
+});
 
 for (const playerCount of [2,3,4]) {
   test(`${playerCount} players can start, trade, auto-decline, and reconnect ${live?'on the hosted server':'across a server restart'}`,
