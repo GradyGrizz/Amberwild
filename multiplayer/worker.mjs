@@ -33,8 +33,17 @@ function playerName(value) {
   return name;
 }
 
-function member(token, name) {
-  return {token, name};
+function member(token, name, layoutVersion) {
+  return {token, name, layoutVersion};
+}
+
+function clientLayout(url) {
+  return url.searchParams.get('layout') === String(boards.BOARD_LAYOUT_VERSION) ? boards.BOARD_LAYOUT_VERSION : 1;
+}
+
+function requireCompatibleLayout(room, layoutVersion) {
+  if ((room.match?.boardLayoutVersion ?? 1) > layoutVersion)
+    throw new RequestError(409, 'Update Pioneer Lands to rejoin this match.');
 }
 
 async function input(request) {
@@ -101,8 +110,10 @@ function snapshot(code, revision, room, seat) {
   };
 }
 
-function startGame(room) {
-  const settings = {map: room.map, onlinePlayers: room.members.map(item => item.name)};
+function startGame(room, layoutVersion) {
+  // Everyone must reproduce the same seeded board, including players on older apps.
+  const boardLayoutVersion = Math.min(layoutVersion, ...room.members.map(player => player.layoutVersion ?? 1));
+  const settings = {map: room.map, boardLayoutVersion, onlinePlayers: room.members.map(item => item.name)};
   const state = engine.newMatch(settings, newCode() + newCode());
   // The public map seed may reproduce terrain. It never determines the private deck or live dice.
   const deck = state.development.deck;
@@ -117,7 +128,7 @@ function startGame(room) {
 function move(room, seat, action) {
   if (!room.match) throw new RequestError(409, 'The host has not started the match.');
   if (!action || typeof action !== 'object' || Array.isArray(action)) throw new RequestError(400, 'Invalid move.');
-  const before = {...room.match, board: boards.makeBoard(room.match.settings.map, room.match.settings.seed),
+  const before = {...room.match, board: boards.makeBoard(room.match.settings.map, room.match.settings.seed, undefined, room.match.boardLayoutVersion),
     rng: randomInteger(0xffffffff) + 1};
   const result = engine.apply(before, seat, action);
   if (!result.ok) throw new RequestError(422, result.error);
@@ -134,12 +145,12 @@ function move(room, seat, action) {
   };
 }
 
-async function create(db, request) {
+async function create(db, request, layoutVersion) {
   const body = await input(request);
   const name = playerName(body.name);
   if (!Object.hasOwn(boards.MAPS, body.map)) throw new RequestError(400, 'Choose a map.');
   const token = crypto.randomUUID();
-  const room = {map: body.map, members: [member(token, name)], match: null, latest: null};
+  const room = {map: body.map, members: [member(token, name, layoutVersion)], match: null, latest: null};
   const now = Date.now();
   await db.prepare('DELETE FROM rooms WHERE expires_at <= ?').bind(now).run();
   for (let i = 0; i < 5; i++) {
@@ -163,29 +174,34 @@ async function update(db, code, revision, room) {
   return Boolean(write.meta.changes);
 }
 
-async function join(db, request, code) {
+async function join(db, request, code, layoutVersion) {
   const body = await input(request);
   const name = playerName(body.name);
   const token = bearer(request) || crypto.randomUUID();
   for (let i = 0; i < 5; i++) {
     const {revision, room} = await readRoom(db, code);
     const seat = room.members.findIndex(item => item.token === token);
-    if (seat >= 0) return {...snapshot(code, revision, room, seat), token};
+    if (seat >= 0) {
+      requireCompatibleLayout(room, layoutVersion);
+      return {...snapshot(code, revision, room, seat), token};
+    }
     if (room.match) throw new RequestError(409, 'This match has already started.');
     if (room.members.length >= rules.RULES.players) throw new RequestError(409, 'This room is full.');
     if (room.members.some(item => item.name.toLowerCase() === name.toLowerCase()))
       throw new RequestError(409, 'That name is taken in this room. Choose another.');
-    room.members.push(member(token, name));
+    room.members.push(member(token, name, layoutVersion));
     if (await update(db, code, revision, room)) return {...snapshot(code, revision + 1, room, room.members.length - 1), token};
   }
   throw new RequestError(409, 'The room changed. Try joining again.');
 }
 
 async function roomRequest(db, request, url, code, operation) {
-  if (operation === 'join' && request.method === 'POST') return join(db, request, code);
+  const layoutVersion = clientLayout(url);
+  if (operation === 'join' && request.method === 'POST') return join(db, request, code, layoutVersion);
   const {revision, room} = await readRoom(db, code);
   const seat = room.members.findIndex(item => item.token === bearer(request));
   if (seat < 0) throw new RequestError(401, 'This device is not signed into that room.');
+  requireCompatibleLayout(room, layoutVersion);
   if (!operation && request.method === 'GET') {
     if (url.searchParams.get('after') === String(revision)) return {revision, unchanged: true};
     return snapshot(code, revision, room, seat);
@@ -198,7 +214,7 @@ async function roomRequest(db, request, url, code, operation) {
     if (seat !== 0) throw new RequestError(403, 'Only the host can start the match.');
     if (room.match) throw new RequestError(409, 'This match has already started.');
     if (room.members.length < rules.RULES.minPlayers) throw new RequestError(409, 'You need at least two players to start.');
-    next = {...room, match: startGame(room)};
+    next = {...room, match: startGame(room, layoutVersion)};
   } else if (operation === 'move') {
     next = move(room, seat, body.action);
   } else if (operation === 'leave') {
@@ -265,7 +281,7 @@ export default {
         if (request.method === 'POST') return respond(200, await submitTerrainVote(env.DB, request));
         return respond(405, {error:'Method not supported.'});
       }
-      if (url.pathname === '/api/v1/rooms' && request.method === 'POST') return respond(201, await create(env.DB, request));
+      if (url.pathname === '/api/v1/rooms' && request.method === 'POST') return respond(201, await create(env.DB, request, clientLayout(url)));
       const match = url.pathname.match(/^\/api\/v1\/rooms\/([A-Z2-9]{6})(?:\/(join|start|move|leave))?$/);
       if (!match || !codePattern.test(match[1])) throw new RequestError(404, 'Room not found. Check the six-character code.');
       return respond(200, await roomRequest(env.DB, request, url, match[1], match[2]));

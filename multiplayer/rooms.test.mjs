@@ -11,8 +11,10 @@ const {engine, boards, rules} = await import('./generated/engine.mjs');
 
 function client(origin) {
   return {
-    async request(path, {token,body,origin: requestOrigin}={}) {
-      const response = await fetch(origin+'/api/v1'+path, {
+    async request(path, {token,body,origin: requestOrigin,legacy=false}={}) {
+      const url = new URL(origin+'/api/v1'+path);
+      if(!legacy)url.searchParams.set('layout',boards.BOARD_LAYOUT_VERSION);
+      const response = await fetch(url, {
         method:body===undefined?'GET':'POST',
         headers:{...(token?{Authorization:'Bearer '+token}:{}),...(requestOrigin?{Origin:requestOrigin}:{}),
           ...(body===undefined?{}:{'Content-Type':'application/json'})},
@@ -44,7 +46,7 @@ async function server(database) {
 }
 
 const live = process.env.PIONEERS_ROOM_TEST_URL ? new URL(process.env.PIONEERS_ROOM_TEST_URL) : null;
-async function playRoom(playerCount) {
+async function playRoom(playerCount, mixed=false) {
   if (live) assert.equal(live.protocol,'https:');
   const folder = live ? null : await mkdtemp(join(tmpdir(),'pioneers-rooms-'));
   let api;
@@ -60,7 +62,7 @@ async function playRoom(playerCount) {
     const path='/rooms/'+code;
     assert.equal((await api.request(path)).status,401);
     assert.equal((await api.request(path+'/start',{token,body:{revision:1}})).status,409);
-    const joinRoom = name => api.request(path+'/join',{body:{name}});
+    const joinRoom = name => api.request(path+'/join',{body:{name},legacy:mixed&&name==='Dad'});
     const names = ['Dad','Brother','Friend'].slice(0,playerCount-1);
     const entries = [created.data,...(await Promise.all(names.map(joinRoom))).map(result => {
       assert.equal(result.status,200);
@@ -69,7 +71,7 @@ async function playRoom(playerCount) {
     })];
     const tokens = new Map(entries.map(entry => [entry.seat,entry.token]));
     const read = async seat => {
-      const result = await api.request(path,{token:tokens.get(seat)});
+      const result = await api.request(path,{token:tokens.get(seat),legacy:mixed&&seat===1});
       assert.equal(result.status,200);
       return result.data;
     };
@@ -82,16 +84,20 @@ async function playRoom(playerCount) {
       assert.deepEqual(began.data.game.bank,rules.bag({wood:19,brick:19,grain:19,wool:19,ore:19}));
       assert.deepEqual((await read(1)).game.bank,began.data.game.bank);
       assert.equal(began.data.game.ap,0);
+      assert.equal(began.data.game.boardLayoutVersion,mixed?1:boards.BOARD_LAYOUT_VERSION);
+      assert.equal((await read(1)).game.boardLayoutVersion,began.data.game.boardLayoutVersion);
+      assert.equal((await api.request(path,{token:tokens.get(1),legacy:true})).status,mixed?200:409);
     }
     assert.equal((await joinRoom('Late arrival')).status,409);
 
-    const move = (seat,revision,action) => api.request(path+'/move',{token:tokens.get(seat),body:{revision,action}});
+    const move = (seat,revision,action) => api.request(path+'/move',
+      {token:tokens.get(seat),body:{revision,action},legacy:mixed&&seat===1});
     let snapshot = began.data;
     const opening = [];
     for(let i=0;i<playerCount*rules.RULES.setupRounds*2;i++){
       const game=snapshot.game, actor=game.active;
       const type=game.phase==='setup-settlement'?'startSettlement':'startRoad';
-      const board=boards.makeBoard(game.settings.map,game.settings.seed);
+      const board=boards.makeBoard(game.settings.map,game.settings.seed,undefined,game.boardLayoutVersion);
       const locations=engine.locations({...game,board},actor,type);
       const variety=at=>new Set(board.vertices[at].tiles.map(tile=>board.tiles[tile].resource)).size;
       const at=type==='startSettlement'?locations.sort((a,b)=>variety(b)-variety(a))[0]:locations[0];
@@ -114,7 +120,7 @@ async function playRoom(playerCount) {
     assert.equal(snapshot.game.phase,'roll');
     assert.equal(snapshot.game.active,opening[0]);
     const deckSize=Object.values(rules.CARDS).reduce((total,card)=>total+card.copies,0);
-    const board=boards.makeBoard(snapshot.game.settings.map,snapshot.game.settings.seed);
+    const board=boards.makeBoard(snapshot.game.settings.map,snapshot.game.settings.seed,undefined,snapshot.game.boardLayoutVersion);
     for (let seat=0;seat<playerCount;seat++){
       const view=await read(seat);
       assert.equal(view.game.rng,undefined);
@@ -136,7 +142,7 @@ async function playRoom(playerCount) {
     let rolled=await move(actor,snapshot.revision,{type:'roll'});
     assert.equal(rolled.status,200);
     if(rolled.data.game.phase==='bandit'){
-      const game={...rolled.data.game,board:boards.makeBoard(rolled.data.game.settings.map,rolled.data.game.settings.seed)};
+      const game={...rolled.data.game,board};
       const at=engine.banditSites(game).find(tile=>engine.banditVictims(game,actor,tile).length===0);
       assert(Number.isInteger(at));
       rolled=await move(actor,rolled.data.revision,{type:'bandit',at});
@@ -252,3 +258,5 @@ for (const playerCount of [2,3,4]) {
   test(`${playerCount} players can start, trade, auto-decline, and reconnect ${live?'on the hosted server':'across a server restart'}`,
     {timeout:live?90_000:25_000}, () => playRoom(playerCount));
 }
+
+if(!live)test('a room shared with an older app keeps the original board layout', {timeout:25_000}, () => playRoom(2,true));

@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="35">
-<meta name="amber&#119;ild-build" content="35">
+<meta name="pioneers-build" content="36">
+<meta name="amber&#119;ild-build" content="36">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -700,6 +700,54 @@ function validateBoard(board       , slots = 4)          {
 
 const NUMBERS = [6,8,5,9,4,10,3,11,6,8,5,9,4,10,3,11,2,12,5,9,6,8,4,10,5,9,3,11,6,8,4,10,2,12];
 const terrainPool = board => board.tiles.map((_,i)=>RES[i%RES.length]);
+const BOARD_LAYOUT_VERSION=2;
+const sameResource=(a,b)=>a===b;
+const matchingNumbers=(a,b)=>a===b||pips(a)===5&&pips(b)===5;
+
+function hexNeighbors(board){
+  return board.tiles.map(tile=>tile.edges.flatMap(edge=>board.edges[edge].tiles.filter(id=>id!==tile.id)));
+}
+
+function spreadHexes(neighbors,pool,random,conflicts,fixed=[]){
+  const values=neighbors.map((_,id)=>fixed[id]);
+  const available=shuffle(pool,random);
+  const open=shuffle(values.map((value,id)=>value===undefined?id:-1).filter(id=>id>=0),random);
+  // Start in the interior, where a tile has the fewest ways to avoid its neighbors.
+  open.sort((a,b)=>neighbors[b].length-neighbors[a].length);
+  const around=(id,value)=>neighbors[id].reduce((count,other)=>
+    count+Number(values[other]!==undefined&&conflicts(value,values[other])),0);
+  for(const id of open){
+    let best=0, clashes=Infinity;
+    for(let i=0;i<available.length;i++){
+      const count=around(id,available[i]);
+      if(count<clashes){best=i;clashes=count;}
+      if(!count)break;
+    }
+    values[id]=available.splice(best,1)[0];
+  }
+  // Preserve the counts while fixing conflicts left over at the end of the draw.
+  for(let pass=0;pass<3;pass++){
+    let moved=false;
+    for(const id of open){
+      const value=values[id], current=around(id,value);
+      if(!current)continue;
+      for(const other of open){
+        const replacement=values[other];
+        if(value===replacement)continue;
+        const before=current+around(other,replacement);
+        values[id]=replacement;values[other]=value;
+        if(around(id,replacement)+around(other,value)<before){moved=true;break;}
+        values[id]=value;values[other]=replacement;
+      }
+    }
+    if(!moved)break;
+  }
+  return values;
+}
+
+function numberClashes(neighbors,numbers){
+  return neighbors.reduce((sum,group,id)=>sum+group.filter(other=>other<id&&matchingNumbers(numbers[id],numbers[other])).length,0);
+}
 
 const MAP_TILE_LIMIT=50, MAP_RADIUS=8, FREEPORT_LIMIT=3;
 const TILE_TYPES=[...RES,'random','hidden','ocean'];
@@ -808,19 +856,36 @@ function customMapIssue(layout){
   return '';
 }
 
-function makeCustomBoard(layout,seed){
+function makeCustomBoard(layout,seed,layoutVersion){
   const board=customGeometry(layout);
   board.custom=true;
   const random={rng:hash('custom-map/'+seed)};
   const types=board.tiles.map(tile=>tile.resource);
   const fixed=new Set(types.filter(type=>RES.includes(type)));
   const missing=shuffle(RES.filter(resource=>!fixed.has(resource)),random);
-  const randomTiles=shuffle(board.tiles.filter(tile=>!RES.includes(types[tile.id])),random);
+  const randomTiles=board.tiles.filter(tile=>!RES.includes(types[tile.id]));
   board.tiles.forEach(tile=>{
     tile.resource=types[tile.id];tile.concealed=tile.resource==='hidden';
   });
-  randomTiles.forEach((tile,i)=>{tile.resource=missing[i]??shuffle(RES,random)[0];});
   const pool=board.tiles.map((_,i)=>NUMBERS[i%NUMBERS.length]);
+  if(layoutVersion===BOARD_LAYOUT_VERSION){
+    const neighbors=hexNeighbors(board);
+    const resources=[...missing];
+    while(resources.length<randomTiles.length)resources.push(...shuffle(RES,random));
+    const terrain=spreadHexes(neighbors,resources.slice(0,randomTiles.length),random,sameResource,
+      types.map(type=>RES.includes(type)?type:undefined));
+    let best=Infinity;
+    for(let attempt=0;attempt<24;attempt++){
+      const numbers=spreadHexes(neighbors,pool,random,matchingNumbers);
+      const clashes=numberClashes(neighbors,numbers);
+      if(clashes>=best)continue;
+      best=clashes;
+      board.tiles.forEach((tile,id)=>{tile.resource=terrain[id];tile.number=numbers[id];});
+      if(!clashes)break;
+    }
+    return board;
+  }
+  shuffle(randomTiles,random).forEach((tile,i)=>{tile.resource=missing[i]??shuffle(RES,random)[0];});
   let best=Infinity;
   for(let attempt=0;attempt<32;attempt++){
     const numbers=shuffle(pool,random);
@@ -846,12 +911,34 @@ function makePreviewBoard(key) {
   return board;
 }
 
-function makeBoard(key        , seed        , customMap)        {
-  if(customMap)return makeCustomBoard(customMap,seed);
+function makeBoard(key,seed,customMap,layoutVersion=1){
+  if(layoutVersion!==1&&layoutVersion!==BOARD_LAYOUT_VERSION)throw new Error('This match uses a newer board layout. Update Pioneer Lands to play.');
+  if(customMap)return makeCustomBoard(customMap,seed,layoutVersion);
   const board = geometry(mapCells(key));
   const random = {rng:hash('map/' + key + '/' + seed)};
   const terrain = terrainPool(board);
   const tokens = NUMBERS.slice(0,board.tiles.length);
+  if(layoutVersion===BOARD_LAYOUT_VERSION){
+    const neighbors=hexNeighbors(board);
+    const averageOdds=tokens.reduce((sum,number)=>sum+pips(number),0)/tokens.length;
+    for(let attempt=0;attempt<96;attempt++){
+      const types=spreadHexes(neighbors,terrain,random,sameResource);
+      if(neighbors.some((list,id)=>list.filter(other=>types[id]===types[other]).length>1))continue;
+      const numbers=spreadHexes(neighbors,tokens,random,matchingNumbers);
+      if(numberClashes(neighbors,numbers))continue;
+      board.tiles.forEach((tile,id)=>{tile.resource=types[id];tile.number=numbers[id];});
+      const balanced=RES.every(resource=>{
+        const rolls=board.tiles.filter(tile=>tile.resource===resource).map(tile=>tile.number);
+        const odds=rolls.reduce((sum,number)=>sum+pips(number),0);
+        const expected=rolls.length*averageOdds;
+        return new Set(rolls).size>=3&&odds>=Math.max(8,expected*.65)&&odds<=expected*1.35;
+      });
+      if(!balanced||!validateBoard(board))continue;
+      board.ports=makePorts(board,key+'/'+seed,MAPS[key].inlandPorts);
+      return board;
+    }
+    throw new Error('This board could not be balanced. Try a different seed.');
+  }
   for (let attempt=0; attempt<256; attempt++) {
     const types = shuffle(terrain,random);
     const numbers = shuffle(tokens,random);
@@ -866,13 +953,13 @@ function makeBoard(key        , seed        , customMap)        {
   throw new Error('This board could not be balanced. Try a different seed.');
 }
 
-return {MAPS,geometry,shoreRings,mapCells,validateBoard,makeBoard,makePreviewBoard,customGeometry,customMapIssue,
+return {MAPS,BOARD_LAYOUT_VERSION,geometry,shoreRings,mapCells,validateBoard,makeBoard,makePreviewBoard,customGeometry,customMapIssue,
   roomForSettlements,tileRevealed,TILE_TYPES,PORT_TYPES,MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell};
 })();
 
 modules["engine.ts"] = (() => {
 const {RES,RULES,COLORS,COST,CARDS,CARD_INFO,CARD_KINDS,DEVELOPMENT_COST,bag,empty,has,sum,combine,hash,nextRandom,rollDice,shuffle,isResource,describe,label} = modules["rules.ts"];
-const {MAPS,makeBoard,customMapIssue,roomForSettlements,tileRevealed} = modules["board.ts"];
+const {MAPS,BOARD_LAYOUT_VERSION,makeBoard,customMapIssue,roomForSettlements,tileRevealed} = modules["board.ts"];
 const newTurnEffects = () => ({portUsed:false,freight:false,cardPlayed:false});
                      
                                                                                                                                
@@ -941,14 +1028,15 @@ function newMatch(overrides                  , seed       , at = Date.now())    
   const settings = settingsOf(overrides);
   settings.seed ||= seed.trim().slice(0,64) || 'first-light';
   if(overrides.customMap&&!settings.customMap)throw new Error(customMapIssue(overrides.customMap));
-  const board = makeBoard(settings.map,settings.seed,settings.customMap);
+  const boardLayoutVersion=overrides.boardLayoutVersion??BOARD_LAYOUT_VERSION;
+  const board = makeBoard(settings.map,settings.seed,settings.customMap,boardLayoutVersion);
   const colors = [settings.color,...COLORS.filter(c=>c.id!==settings.color).map(c=>c.id)];
   const names = overrides.onlinePlayers ?? [settings.name,...['Mira','Rowan','Vale'].slice(0,settings.bots)];
   const players = names.map((name,id)=>({id,name,color:colors[id],stock:empty(),militia:0,developmentPoints:0,freeRoads:0,cards:[],
     stats:{collected:0,roads:0,settlements:0,cities:0,trades:0}}));
   const {first,rolls}=rollForFirstSeat(settings.seed,players.length);
   const tally=rolls.map((totals,seat)=>names[seat]+' '+totals.join(' → ')).join(' · ');
-  return {version:3,local:false,online:!!overrides.onlinePlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
+  return {version:3,boardLayoutVersion,local:false,online:!!overrides.onlinePlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
     setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
     produced:players.map(()=>empty()),harvests:[],discards:players.map(()=>0),rng:hash('dice/'+settings.seed),
     offers:[],nextOffer:1,journal:[{id:1,kind:'setup',actor:first,text:'Opening rolls · '+tally+'. '+names[first]+' won the opening roll.'}],
@@ -1929,7 +2017,7 @@ function decode(raw            )             {
     const playerCount = data.players.length;
     const settings = settingsOf({...data.settings,bots:playerCount-1});
     if(data.settings.customMap&&!settings.customMap)return null;
-    const board = makeBoard(settings.map,settings.seed,settings.customMap);
+    const board = makeBoard(settings.map,settings.seed,settings.customMap,data.boardLayoutVersion);
     const validBag = (stock                       ) => stock && typeof stock==='object' &&
       RES.every(r=>Number.isSafeInteger(stock[r])&&stock[r]>=0);
     if (data.players.some((p,index)=>p.id!==index||typeof p.name!=='string'||!COLORS.some(c=>c.id===p.color)||
@@ -3061,7 +3149,7 @@ return {CardFlights,stockFeedback};
 modules["app.mjs"] = (() => {
 const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips,hash,rollDice} = modules["rules.ts"];
 const BOT_DELAY_MS=850;
-const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
+const {MAPS,BOARD_LAYOUT_VERSION,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,routeSpan,ownedPorts,exchangeTerms,
   bankStock,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,tradePending,botView,setupRound} = modules["engine.ts"];
@@ -3841,7 +3929,7 @@ function watchingRoom(){
 }
 
 function roomRequest(path,body,token){
-  return gameRequest('/rooms'+path,body,token);
+  return gameRequest('/rooms'+path+(path.includes('?')?'&':'?')+'layout='+BOARD_LAYOUT_VERSION,body,token);
 }
 
 async function gameRequest(path,body,token){
@@ -3877,7 +3965,7 @@ function updateRoom(snapshot){
   if(!snapshot.game){refreshRoomPanel();return;}
   const game=snapshot.game;
   const alreadyPlaying=screen==='game'&&state?.online;
-  game.board=alreadyPlaying?state.board:makeBoard(game.settings.map,game.settings.seed);
+  game.board=alreadyPlaying?state.board:makeBoard(game.settings.map,game.settings.seed,undefined,game.boardLayoutVersion);
   game.settings={...game.settings,sound:settings.sound,animations:settings.animations};
   if(!alreadyPlaying){enterMatch(game,snapshot.seat);return;}
   if(previous?.revision===snapshot.revision)return;

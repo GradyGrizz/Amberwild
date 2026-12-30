@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const modules=runInNewContext(html.slice(html.indexOf('const modules ='),html.indexOf('modules["art.mjs"] ='))+'\nmodules');
-const {MAPS,MAP_TILE_LIMIT,customGeometry,customMapIssue,makePreviewBoard,mapCells,tileRevealed}=modules['board.ts'];
+const {MAPS,BOARD_LAYOUT_VERSION,MAP_TILE_LIMIT,customGeometry,customMapIssue,makeBoard,makePreviewBoard,mapCells,tileRevealed}=modules['board.ts'];
 const {RES,bag,rollDice}=modules['rules.ts'];
 const {newMatch,apply,locations,botView,bankStock}=modules['engine.ts'];
 const {encode,decode}=modules['save.ts'];
@@ -73,8 +73,9 @@ test('building and buying have no per-turn cap, and only one older development c
   assert.match(apply(state,actor,{type:'playCard',id:fresh.id}).error,/next turn/);
   state=play(state,roadBuilding);
   assert.match(apply(state,actor,{type:'playCard',id:second.id}).error,/already played/);
+  const woodBeforeFreeRoads=player().stock.wood;
   for(let i=0;i<2;i++)state=play(state,{type:'road',at:locations(state,actor,'road')[0]});
-  assert.equal(player().stock.wood,0);
+  assert.equal(player().stock.wood,woodBeforeFreeRoads);
   assert.equal(player().freeRoads,0);
   assert.match(apply(state,actor,buy).error,/deck is empty/);
 });
@@ -190,6 +191,51 @@ test('new seeds reroll random terrain and numbers, and saved matches keep the sa
   assert.equal(full.board.tiles.length,50);
   assert.equal(full.board.tiles.filter(tile=>tile.resource==='grain').length,46);
   assert(full.board.tiles.every(tile=>tile.number>=2&&tile.number<=12&&tile.number!==7));
+});
+
+test('new preset boards spread resources and common rolls across all maps',()=>{
+  for(const key of Object.keys(MAPS)){
+    const layouts=new Set();
+    for(let i=0;i<20;i++){
+      const {board}=newMatch({map:key},'spread-'+i);
+      const {tiles,edges}=board;
+      const neighbors=tiles.map(()=>[]);
+      for(const edge of edges){
+        if(edge.tiles.length!==2)continue;
+        const [a,b]=edge.tiles.map(id=>tiles[id]);
+        assert.notEqual(a.number,b.number,key);
+        assert(![6,8].includes(a.number)||![6,8].includes(b.number),key);
+        if(a.resource===b.resource){neighbors[a.id].push(b.id);neighbors[b.id].push(a.id);}
+      }
+      assert(neighbors.every(list=>list.length<=1),key);
+      assert(RES.every(resource=>new Set(tiles.filter(tile=>tile.resource===resource).map(tile=>tile.number)).size>=3),key);
+      layouts.add(JSON.stringify(tiles.map(tile=>[tile.resource,tile.number])));
+    }
+    assert.equal(layouts.size,20,key);
+  }
+});
+
+test('unversioned saves keep their original tiles and custom resource placements are respected',()=>{
+  for(const options of [{map:'frontier'},{customMap:layout('hidden')}]){
+    const original=newMatch({...options,boardLayoutVersion:1},'old-layout');
+    const saved=JSON.parse(encode(original));
+    delete saved.boardLayoutVersion;
+    assert.equal(JSON.stringify(decode(JSON.stringify(saved)).board),JSON.stringify(original.board));
+    const current=newMatch(options,'old-layout');
+    assert.equal(current.boardLayoutVersion,BOARD_LAYOUT_VERSION);
+    assert.notEqual(JSON.stringify(current.board.tiles),JSON.stringify(original.board.tiles));
+    assert.equal(JSON.stringify(current.board),JSON.stringify(makeBoard(current.settings.map,current.settings.seed,
+      current.settings.customMap,BOARD_LAYOUT_VERSION)));
+  }
+  const authored=layout();
+  authored.cells.slice(0,5).forEach(cell=>{cell[2]='grain';});
+  const {board}=newMatch({customMap:authored},'authored-wheat');
+  assert(board.tiles.slice(0,5).every(tile=>tile.resource==='grain'));
+  for(const {tiles:[a,b]} of board.edges.filter(edge=>edge.tiles.length===2)){
+    const rolls=[board.tiles[a].number,board.tiles[b].number];
+    assert.notEqual(...rolls);
+    assert(!rolls.every(number=>[6,8].includes(number)));
+  }
 });
 
 test('ocean cells join across shared edges and only land enters gameplay',()=>{
