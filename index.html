@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="34">
-<meta name="amber&#119;ild-build" content="34">
+<meta name="pioneers-build" content="35">
+<meta name="amber&#119;ild-build" content="35">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2678,8 +2678,9 @@ class BoardView {
     const baseScale=fit*MIN_ZOOM;
     const unit=Math.max(.49,Math.min(1.05,baseScale/70))*zoomRatio;
     const markerUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
-    // Keep the enlarged counters inside each hex on dense boards.
-    const tokenUnit=Math.min(markerUnit*TOKEN_SIZE,scale*.044);
+    // Keep the terrain visible around the counters on phone-sized boards.
+    const phoneLayout=w<550||matchMedia('(pointer: coarse) and (max-height: 580px)').matches;
+    const tokenUnit=Math.min(markerUnit*TOKEN_SIZE,scale*(phoneLayout?.030:.044));
     const portUnit=1.31*Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
     this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*tokenUnit/PORT_WIDTH);
     const pulse=1-easeInOut(progress(this.rollStarted,now,MOTION.roll));
