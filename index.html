@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="36">
-<meta name="amber&#119;ild-build" content="36">
+<meta name="pioneers-build" content="37">
+<meta name="amber&#119;ild-build" content="37">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -118,9 +118,6 @@ h1,h2,h3,p,ol,ul {margin:0}
 .dice-result {animation:dice-result .65s ease-in-out}
 @keyframes dice-result {from{box-shadow:inset 0 0 0 1px #f8cf8b,0 0 16px #f8cf8b73}to{box-shadow:0 3px 9px #10272d55}}
 .placement {position:absolute;left:19px;bottom:18px;max-width:calc(100% - 91px);display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #e6d8b8;border-radius:9px;background:#f9f4e7;box-shadow:0 5px 18px #10282496;padding:8px 9px 8px 12px}
-.placement-copy {min-width:0;display:grid;gap:3px}
-.placement-copy strong {font:700 17px/1.05 var(--serif);color:#31483a}
-.placement-copy>span {font-size:11px;color:#555d4b;line-height:1.22}
 .camera-actions {position:absolute;right:20px;bottom:19px;display:grid;gap:4px}
 .camera-actions .icon-button {width:38px;min-height:38px;background:#1b3834;color:#f3e5bb;border-color:#7892888c}
 .camera-actions .icon-button:hover {background:#3a6054}
@@ -192,7 +189,6 @@ h1,h2,h3,p,ol,ul {margin:0}
 .art-grain {--art-x:100%}
 .art-wool,.art-ore {--art-y:100%}
 .stock .resource-art {--art-size:55px;margin-bottom:-1px;margin-left:-2px}
-.quantity-resource .resource-art {--art-size:31px}
 .harvest-card .resource-art {--art-size:28px}
 .wood {--resource:#3c644c;--tint:#e6ebd9}
 .brick {--resource:#9b503d;--tint:#f4e0d4}
@@ -245,7 +241,7 @@ h1,h2,h3,p,ol,ul {margin:0}
 .form-grid label,.partner,.market-select label {display:grid;gap:4px;font-size:12px;font-weight:720;color:#4c5d4d;min-width:0}
 input:not([type=checkbox]):not([type=radio]),select {display:block;width:100%;min-width:0;min-height:41px;border:1px solid #cfc9b7;background:#fffcf3;border-radius:6px;color:#283b2e;padding:6px 9px;font-size:16px}
 .player-colors {display:flex;align-items:center;gap:7px;padding:6px 0 0;margin:12px 0;border:0}
-.player-colors legend,.quantity-group legend {font-size:12px;font-weight:730;color:#4c5d4d;padding:0}
+.player-colors legend {font-size:12px;font-weight:730;color:#4c5d4d;padding:0}
 .color-choice {position:relative;width:37px;height:37px;cursor:pointer}
 .color-choice input {position:absolute;opacity:0;inset:0}
 .color-choice span {display:block;background:var(--owner);border:3px solid #fcf9ed;border-radius:50%;width:37px;height:37px;outline:1px solid #d4cfbf}
@@ -267,15 +263,6 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 .trade-note {font-size:13px;color:#5c6758;line-height:1.42;margin:3px 0 13px}
 .trade-compose {margin-top:8px}
 .partner {grid-template-columns:1fr minmax(120px,53%);align-items:center;margin-bottom:9px}
-.quantity-group {min-width:0;border:0;padding:0;margin:0 0 8px}
-.quantity-row {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px}
-.quantity {border-radius:6px;border:1px solid color-mix(in srgb,var(--resource) 28%,#e6deca);background:var(--tint);color:var(--resource);min-width:0;padding:3px}
-.quantity>div {display:flex;align-items:center;justify-content:center;gap:3px}
-.quantity>div:first-child {margin-bottom:2px}
-.quantity small {font-size:10px;font-weight:730}
-.quantity strong {color:#2c392f;font-size:13px}
-.step-button {border:0;border-radius:4px;background:#fff8;color:#264d3f;font-size:17px;font-weight:750;min-width:22px;min-height:30px;padding:0;flex:1}
-.step-button:disabled {opacity:.38}
 .offer-list {display:grid;gap:6px;margin:0 0 10px}
 .offer {padding:8px;background:#f6f2e6;border:1px solid var(--line);border-radius:6px}
 .offer-open {background:#e9eee1;border-color:#a4b19f}
@@ -343,11 +330,6 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
   .dialog-heading {padding:6px 8px 6px 11px}
   .dialog-heading h2 {font-size:25px}
   .dialog-body {padding:10px 9px 13px}
-  .step-button {min-height:32px}
-  .quantity-row {gap:3px}
-  .quantity>div:first-child {flex-wrap:wrap;gap:0 2px}
-  .quantity-resource .resource-art {--art-size:26px}
-  .quantity small {font-size:9px}
   .trade-confirm {gap:4px}
   .trade-confirm .button {font-size:12px;padding:5px 8px}
 }
@@ -381,8 +363,6 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
   .camera-actions {right:8px;bottom:9px;gap:4px}
   .camera-actions .icon-button {width:39px;min-height:38px}
   .placement {left:8px;bottom:9px;max-width:calc(100% - 61px);gap:5px;padding:5px 6px 5px 8px}
-  .placement-copy strong {font-size:16px}
-  .placement-copy>span {font-size:11px}
   .placement .button {min-height:39px;gap:4px}
   .placement .button svg {width:15px}
   .dock {grid-template-columns:minmax(0,1fr);padding:6px max(7px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));gap:5px}
@@ -460,7 +440,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=30">
+<link rel="stylesheet" href="app.css?v=31">
 </head>
 <body>
 <div id="app"></div>
@@ -2768,9 +2748,10 @@ class BoardView {
     const markerUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
     // Keep the terrain visible around the counters on phone-sized boards.
     const phoneLayout=w<550||matchMedia('(pointer: coarse) and (max-height: 580px)').matches;
-    const tokenUnit=Math.min(markerUnit*TOKEN_SIZE,scale*(phoneLayout?.030:.044));
+    const markerSize=Math.min(markerUnit*TOKEN_SIZE,scale*(phoneLayout?.030:.044));
+    const tokenUnit=markerSize*.9;
     const portUnit=1.31*Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
-    this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*tokenUnit/PORT_WIDTH);
+    this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*markerSize/PORT_WIDTH);
     const pulse=1-easeInOut(progress(this.rollStarted,now,MOTION.roll));
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
@@ -4108,7 +4089,7 @@ function shell(nextScreen){
     '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
     '<div id="placement-ui" class="placement" aria-live="polite"></div>'+
     '<div class="camera-actions">'+iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
-    '<div class="dock" id="dock"></div><section class="development-prompt" id="development-prompt" role="group" aria-labelledby="development-question" hidden></section></main>';
+    '<div class="dock" id="dock"></div><section class="hand-prompt development-prompt" id="development-prompt" role="group" aria-labelledby="development-question" hidden></section></main>';
   $('#dock').addEventListener('scroll',positionDevelopmentPrompt,true);
   // Keep Safari's native page pinch off the board, including the HUD.
   $('.board-card').addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
@@ -4237,15 +4218,10 @@ function renderPlacement(sites=legalSites()){
   const hint=$('#placement-hint');
   const controls=$('#site-controls');
   const inbox=incomingOffer();
-  const discard=state.phase==='discard'&&state.discards[seat];
   if(selected&&!sites.some(site=>sameSite(site,selected)))selected=null;
-  if(discard){
-    node.innerHTML='<div class="placement-copy"><strong>Discard '+state.discards[seat]+' resources</strong><span>Choose which cards to give up.</span></div>'+
-      btn('Choose cards','discard',{className:'button primary compact',icon:'cards'});
-  }else if(inbox){
-    node.innerHTML=quickOffer(inbox);
-  }else node.replaceChildren();
-  node.classList.toggle('quick-offer',!!inbox&&!discard);
+  if(inbox&&!discardGoal())node.innerHTML=quickOffer(inbox);
+  else node.replaceChildren();
+  node.classList.toggle('quick-offer',!!node.innerHTML);
   node.hidden=!node.innerHTML;
 
   const type=sites[0]?.type;
@@ -4320,8 +4296,13 @@ function renderSidebar(){
     iconButton('log','activity','Full activity log','bare')+'</div>'+activity(4)+'</section>';
 }
 
+function discardGoal(){
+  return state.phase==='discard'?(state.discards[seat]??0):0;
+}
+
 function renderDock(){
   const active=state.active===seat, actions=state.phase==='actions', mine=state.players[seat];
+  const discarding=discardGoal()>0;
   const choiceReady=state.offers.some(o=>o.from===seat&&o.status==='approved');
   const hot=choiceReady||Boolean(incomingOffer());
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
@@ -4332,7 +4313,9 @@ function renderDock(){
   const cardLayers=count=>'<span class="hand-card-layers" aria-hidden="true">'+handLayers(count)+'</span>';
   const resources=RES.map(r=>{
     const count=Math.max(0,mine.stock[r]-(flights?.held(r)??0));
-    return '<button type="button" class="stock '+r+'" data-action="offer-card-'+r+'" data-resource="'+r+'" aria-haspopup="dialog" title="Offer '+label(r)+'" '+cardAttrs(r,count)+'>'+cardLayers(count)+
+    return '<button type="button" class="stock '+r+'" data-action="offer-card-'+r+'" data-resource="'+r+'" '+
+      (discarding?'aria-controls="discard-prompt" title="Select '+label(r)+' to discard"':'aria-haspopup="dialog" title="Offer '+label(r)+'"')+
+      ' '+cardAttrs(r,count)+'>'+cardLayers(count)+
       '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
       '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></button>';
   }).join('');
@@ -4360,17 +4343,23 @@ function renderDock(){
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
   dock.style.visibility='';
   dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+victoryStack+development+'</div>'+
+    '<section class="hand-prompt discard-prompt" id="discard-prompt" aria-labelledby="discard-title" hidden>'+
+    '<header><h3 id="discard-title"></h3><span id="discard-progress" aria-live="polite" aria-atomic="true"></span></header>'+
+    '<div class="discard-picks"></div><div class="development-answers">'+
+    iconButton('close','clear-discard','Clear discard selection','development-no')+
+    iconButton('check','submit-discard','Discard cards','development-yes')+'</div></section>'+
     '<div class="turn-dock"><div class="dock-label">'+phaseLabel+'</div>'+
     '<div class="turn-actions match-actions">'+
     btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
       (hot?'<span class="action-cost">'+(choiceReady?'Choose a player':'Offer waiting')+'</span>':'')+'</span>','trade',
-      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),attrs:'aria-haspopup="dialog"'})+
+      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),attrs:'aria-haspopup="dialog" '+(discarding?'disabled':'')})+
     btn('<span class="match-action-emblem">'+developmentArt('back')+'</span><span class="match-action-copy"><span class="action-name">Buy dev card</span>'+
       '<span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span></span>','buy-card',
       {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),
         attrs:'aria-label="Buy development card" title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
     primary+'</div></div>';
   dock.querySelector('.hand').scrollLeft=handScroll;
+  renderDiscardPrompt();
   renderDevelopmentPrompt();
 }
 
@@ -4398,9 +4387,8 @@ function refresh({rolled=false,turnChanged=false}={}){
   renderBank();renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
   if(state.online)updateRoomConnection();
   if(!ready)$('#turn-announcement').textContent='';
-  if(panel==='discard'&&!state.discards[seat])closePanel();
-  if(['trade','awards','activity','discard'].includes(panel))renderPanel();
-  if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
+  if(panel==='trade'&&discardGoal())closePanel();
+  if(['trade','awards','activity'].includes(panel))renderPanel();
   announceTurn();
   scheduleBot();
 }
@@ -4468,14 +4456,15 @@ function presentAction(actor,action,result){
       return [{tile,resource,count:1}];
     });
   }
-  const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,personalTrade?60:rolled?105:theft?165:230):0;
+  const unobstructed=!dialog.open||panel==='trade';
+  const flightDuration=animate&&unobstructed?flights.launch(state.board,harvests,personalTrade?60:rolled?105:theft?165:230):0;
   let drawDuration=0;
   let boughtKind;
   if(actor===seat&&action.type==='buyCard'){
     boughtKind=result.drawn??before.development?.deck?.[0];
     if(boughtKind){
       const announce=()=>notice('Drew '+CARDS[boughtKind].name+(boughtKind==='victory'?' · +1 VP':' · Play from your hand next turn'));
-      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(boughtKind,announce);
+      if(animate&&unobstructed)drawDuration=flights.launchDevelopment(boughtKind,announce);
       else announce();
     }
   }
@@ -4489,7 +4478,7 @@ function presentAction(actor,action,result){
     for(const r of RES){
       if(!harvests.some(entry=>entry.resource===r)||!flights.held(r))stockFeedback($('#dock .stock.'+r),change[r]);
     }
-    if(dialog.open&&['buyCard','playCard','discard'].includes(action.type)){
+    if(dialog.open&&panel!=='trade'&&['buyCard','playCard'].includes(action.type)){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
   }
@@ -4670,26 +4659,34 @@ function broadcastStatus(offer,replies){
     (replies.some(o=>o.status==='approved')?'<p class="trade-note">Choose one player to complete the trade.</p>':'')+'</article>';
 }
 
-function quantityRow(title,values,side){
-  const stock=state.players[seat].stock;
-  return '<fieldset class="quantity-group"><legend>'+title+'</legend><div class="quantity-row">'+RES.map(r=>{
-    const value=values[r];
-    const other=side==='give'?tradeWant[r]:tradeGive[r];
-    const canIncrease=side==='discard'?value<stock[r]&&sum(values)<state.discards[seat]:
-      !other&&value<(side==='give'?Math.min(stock[r],RULES.maxOfferAmount):RULES.maxOfferAmount);
-    return '<div class="quantity '+r+'"><div class="quantity-resource">'+resourceArt(r)+'<small>'+label(r)+'</small></div>'+
-      '<div>'+btn('−','qty-'+side+'-'+r+'-down',{className:'step-button',attrs:'aria-label="Remove '+label(r)+' from '+title.toLowerCase()+'" '+(!value?'disabled':'')})+
-      '<strong>'+value+'</strong>'+btn('+','qty-'+side+'-'+r+'-up',{className:'step-button',attrs:'aria-label="Add '+label(r)+' to '+title.toLowerCase()+'" '+(!canIncrease?'disabled':'')})+'</div></div>';
-  }).join('')+'</div></fieldset>';
-}
+function renderDiscardPrompt(){
+  const prompt=$('#discard-prompt'), goal=discardGoal();
+  prompt.hidden=!goal;
+  if(!goal)return;
 
-function discardPanel(){
-  const goal=state.discards[seat];
-  const picked=sum(discardDraft);
-  return '<p class="trade-note">You have '+handCount(state.players[seat])+' resources. Choose '+goal+' to discard.</p>'+
-    quantityRow('Your selection',discardDraft,'discard')+
-    '<div class="trade-confirm"><small aria-live="polite">'+picked+' of '+goal+' selected</small>'+
-    btn('Discard cards','submit-discard',{className:'button primary',attrs:picked===goal?'':'disabled'})+'</div>';
+  const picked=sum(discardDraft), stock=state.players[seat].stock;
+  prompt.querySelector('h3').textContent='Discard '+goal+' cards';
+  const progress=prompt.querySelector('#discard-progress'), progressLabel=picked+' of '+goal+' selected';
+  if(progress.textContent!==progressLabel)progress.textContent=progressLabel;
+  prompt.querySelector('[data-action="submit-discard"]').disabled=picked!==goal;
+  prompt.querySelector('[data-action="clear-discard"]').disabled=!picked;
+
+  const selection=prompt.querySelector('.discard-picks');
+  const focused=selection.contains(document.activeElement)?document.activeElement.dataset.action:null;
+  selection.innerHTML=picked?RES.filter(r=>discardDraft[r]).map(r=>
+    resourceButton(r,'remove-discard-'+r,{label:'Remove one '+label(r)+' from discards',count:discardDraft[r]})).join(''):
+    '<p>Tap cards in your hand to select them.</p>';
+  for(const button of $('#dock').querySelectorAll('.stock')){
+    const resource=button.dataset.resource, selected=discardDraft[resource];
+    button.classList.toggle('discard-selected',selected>0);
+    button.setAttribute('aria-disabled',String(picked>=goal||selected>=stock[resource]));
+    button.setAttribute('aria-label',handCardLabel(resource,stock[resource])+
+      (selected?', '+selected+' selected for discard':', select to discard'));
+  }
+  if(focused){
+    const resource=focused.slice(15);
+    (selection.querySelector('[data-action="'+focused+'"]')??$('#dock [data-resource="'+resource+'"]'))?.focus({preventScroll:true});
+  }
 }
 
 function banditPanel(){
@@ -4798,12 +4795,19 @@ function offerHandCard(resource,button){
   if(!RES.includes(resource)||!count)return;
   const face=button.querySelector('.hand-card-face');
   const start=face.getBoundingClientRect();
-  const added=tradeGive[resource]<Math.min(count,RULES.maxOfferAmount);
-  tradeWant[resource]=0;
-  if(added)tradeGive[resource]++;
-  counterId=null;
-  tradeTab='offers';
-  openPanel('trade',{animate:!added||!motionEnabled()});
+  let added;
+  if(panel==='trade'){
+    const before=tradeTab==='market'?marketAmount:tradeGive[resource];
+    changeTradeCard('add','give',resource);
+    added=(tradeTab==='market'?marketAmount:tradeGive[resource])>before;
+  }else{
+    added=tradeGive[resource]<Math.min(count,RULES.maxOfferAmount);
+    tradeWant[resource]=0;
+    if(added)tradeGive[resource]++;
+    counterId=null;
+    tradeTab='offers';
+    openPanel('trade',{animate:!added||!motionEnabled()});
+  }
   const target=dialog.querySelector('[data-action="trade-remove-give-'+resource+'"] .resource-card-face');
   if(!target)return;
   target.scrollIntoView({block:'nearest'});
@@ -4923,10 +4927,23 @@ function closeDevelopmentPrompt(restoreFocus=false){
   if(restoreFocus)$('#dock [data-dev-kind="'+kind+'"]')?.focus({preventScroll:true});
 }
 
-window.addEventListener('resize',positionDevelopmentPrompt);
+function positionTradePanel(){
+  if(panel!=='trade')return;
+  const dock=$('#dock').getBoundingClientRect(), board=$('#world').getBoundingClientRect();
+  dialog.style.setProperty('--trade-bottom',Math.max(8,window.innerHeight-dock.top+8)+'px');
+  dialog.style.setProperty('--trade-height',Math.max(210,board.height*.72)+'px');
+}
+
+window.addEventListener('resize',()=>{
+  positionDevelopmentPrompt();
+  positionTradePanel();
+});
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&screen==='game'&&cardChoice!==null){
+  if(event.key!=='Escape'||screen!=='game'||terrainSurvey.open)return;
+  if(cardChoice!==null){
     event.preventDefault();closeDevelopmentPrompt(true);
+  }else if(panel==='trade'){
+    event.preventDefault();closePanel();
   }
 });
 
@@ -4951,7 +4968,7 @@ function results(){
 
 function renderPanel(){
   const identity={rules:['How to play','book'],settings:['Settings','settings'],trade:['Trading post','arrows'],activity:['Activity log','log'],
-    awards:['Bonus standings','flag'],discard:['Discard resources','cards'],
+    awards:['Bonus standings','flag'],
     bandit:['Choose a rival','bandit'],results:['Final standings','trophy'],solo:['Solo setup','play']};
   if(!identity[panel])return;
   const same=dialog.dataset.panel===panel;
@@ -4960,13 +4977,15 @@ function renderPanel(){
   const focus=same&&dialog.contains(document.activeElement)?document.activeElement.dataset.action||document.activeElement.dataset.field:null;
   const inner=panel==='rules'?rulesPage():panel==='settings'?settingsForm():panel==='trade'?tradePanel():
     panel==='activity'?activity(100):panel==='awards'?awardSummary():
-    panel==='discard'?discardPanel():panel==='bandit'?banditPanel():panel==='results'?results():soloSetup();
+    panel==='bandit'?banditPanel():panel==='results'?results():soloSetup();
   dialog.dataset.panel=panel;
   const [title,symbol]=identity[panel];
   dialog.className='dialog app-panel'+(panel==='results'?' result-dialog':'');
+  const showToast=!toast.hidden&&toast.parentElement===dialog;
   dialog.innerHTML='<header class="dialog-heading"><span class="panel-mark">'+icon(symbol,23)+'</span><h2 id="dialog-title">'+title+'</h2>'+
     iconButton('close','close','Close dialog','panel-close')+'</header><div class="dialog-body">'+inner+'</div>';
-  if(!toast.hidden&&toast.parentElement===dialog)dialog.append(toast);
+  if(showToast)dialog.append(toast);
+  positionTradePanel();
   dialog.querySelector('.dialog-body').scrollTop=scroll;
   if(focus){
     const match=[...dialog.querySelectorAll('button,select')].find(e=>e.dataset.action===focus||e.dataset.field===focus);
@@ -4976,11 +4995,13 @@ function renderPanel(){
 
 function openPanel(next,{animate=true}={}){
   closeDevelopmentPrompt();
-  flights?.clear();
+  if(next!=='trade')flights?.clear();
+  if(dialog.open&&(panel==='trade')!==(next==='trade'))closePanel();
   panel=next;renderPanel();
   if(!dialog.open){
     if(animate)dialog.classList.add('panel-arrived');
-    dialog.showModal();
+    if(next==='trade')dialog.show();
+    else dialog.showModal();
   }
 }
 
@@ -5161,7 +5182,7 @@ document.addEventListener('click',e=>{
     $('#dice-ui .sound-toggle')?.focus({preventScroll:true});
     return;
   }
-  if(['activity','awards','results','discard'].includes(action)){openPanel(action);return;}
+  if(['activity','awards','results'].includes(action)){openPanel(action);return;}
   if(action==='rematch'){start({rematch:true});return;}
   if(action==='roll'||action==='end'){act(seat,{type:action});return;}
   if(action==='reset-camera'){camera.reset();return;}
@@ -5177,7 +5198,14 @@ document.addEventListener('click',e=>{
     if(incomingOffer()||state.offers.some(o=>o.from===seat&&o.status==='approved'))tradeTab='offers';
     openPanel('trade');return;
   }
-  if(action.startsWith('offer-card-')){offerHandCard(action.slice(11),button);return;}
+  if(action.startsWith('offer-card-')){
+    const resource=action.slice(11), goal=discardGoal();
+    if(!goal)offerHandCard(resource,button);
+    else if(sum(discardDraft)<goal&&discardDraft[resource]<state.players[seat].stock[resource]){
+      discardDraft[resource]++;renderDiscardPrompt();
+    }
+    return;
+  }
   if(action==='trade-auto-decline'&&panel==='trade'){
     act(seat,{type:'tradePreference',autoDecline:state.players[seat].autoDeclineTrades!==true});return;
   }
@@ -5200,13 +5228,24 @@ document.addEventListener('click',e=>{
     }
     return;
   }
-  if(action==='submit-discard'){act(seat,{type:'discard',cards:discardDraft});return;}
+  if(action==='submit-discard'){
+    const goal=discardGoal();
+    if(goal&&sum(discardDraft)===goal)act(seat,{type:'discard',cards:{...discardDraft}});
+    return;
+  }
+  if(action==='clear-discard'){discardDraft=empty();renderDiscardPrompt();return;}
+  if(action.startsWith('remove-discard-')){
+    const resource=action.slice(15);
+    if(discardDraft[resource]>0){discardDraft[resource]--;renderDiscardPrompt();}
+    return;
+  }
   if(action==='buy-card'){act(seat,{type:'buyCard'});return;}
   if(action==='select-development'){
     const stack=state.players[seat].cards.filter(card=>card.kind===button.dataset.devKind);
     const card=stack.find(card=>!cardPlayBlock(state,seat,card))??stack[0];
     if(!card)return;
     if(cardChoice===card.id){closeDevelopmentPrompt(true);return;}
+    if(panel==='trade')closePanel();
     cardChoice=card.id;cardResources=null;
     renderDevelopmentPrompt();
     $('#development-prompt [data-action="cancel-development"]').focus({preventScroll:true});
@@ -5251,11 +5290,6 @@ document.addEventListener('click',e=>{
   if(action.startsWith('trade-add-')||action.startsWith('trade-remove-')){
     const [,operation,side,resource]=action.split('-');
     changeTradeCard(operation,side,resource);return;
-  }
-  if(action.startsWith('qty-')){
-    const [,side,resource,direction]=action.split('-');
-    const items=side==='discard'?discardDraft:side==='give'?tradeGive:tradeWant;
-    items[resource]+=direction==='up'?1:-1;renderPanel();return;
   }
   if(action==='send-offer'){
     const order=counterId!==null?{type:'counter',id:counterId,give:tradeGive,want:tradeWant}:
@@ -5306,7 +5340,7 @@ async function previewSurveyFold(){
   terrainSurvey.dataset.practice='true';
   terrainSurvey.classList.add('survey-fullscreen');
   terrainSurvey.innerHTML='<div class="survey-heading"><h2 id="terrain-survey-title">Survey animation preview</h2></div>'+
-    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png" width="930" height="605" alt="Terrain sample"></figure></div>';
+    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png?v=2" width="930" height="605" alt="Terrain sample"></figure></div>';
   terrainSurvey.showModal();
   const cancel=event=>event.preventDefault();
   terrainSurvey.addEventListener('cancel',cancel);
@@ -5322,7 +5356,7 @@ function startTerrainSurvey(){
   const ballot='terrain-01';
   // A new preview image is never a ballot change. Keep this list in sync with the server only for approved options.
   const choices=[
-    {id:'softened',name:'Softened detail'},
+    {id:'softened',name:'Slate and Pasture'},
     {id:'painted',name:'Painted atlas'},
     {id:'tabletop',name:'Painted tabletop'},
     {id:'narrow-verges',name:'Narrow Verges',width:1800,height:1044},
@@ -5345,7 +5379,7 @@ function startTerrainSurvey(){
     return true;
   };
 
-  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png" width="'+width+'" height="'+height+'" draggable="false" alt="'+
+  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png'+(id==='softened'?'?v=2':'')+'" width="'+width+'" height="'+height+'" draggable="false" alt="'+
     name+' style on a demo board, with wood, brick, grain, wool, and ore shown individually.">';
 
   function showSlides(index=0){

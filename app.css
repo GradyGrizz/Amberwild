@@ -742,6 +742,7 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 
 .game-mode .topbar,.app-header {background: #142e27}
 .game-mode .dock {
+  position: relative;
   grid-template-columns: max-content minmax(0,1fr);
   align-items: end;
 }
@@ -821,6 +822,17 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
   box-shadow: 0 16px 55px #11282099;
 }
 .app-panel::backdrop {background: #102a27b9; backdrop-filter: blur(3px)}
+.app-panel.dialog[data-panel="trade"] {
+  position: fixed;
+  z-index: 24;
+  inset: auto 0 var(--trade-bottom,8px);
+  margin: 0 auto;
+  max-height: min(50dvh,490px,var(--trade-height,490px),calc(100dvh - var(--trade-bottom,8px) - 12px));
+}
+.app-panel[data-panel="trade"] .dialog-heading {flex: none}
+@media (orientation: landscape) and (max-height: 580px) and (min-width: 630px) {
+  .app-panel.dialog[data-panel="trade"] {left: auto; right: 8px; width: min(440px,65vw)}
+}
 .app-panel .dialog-heading {
   display: grid;
   grid-template-columns: 38px minmax(0,1fr) 44px;
@@ -1017,18 +1029,30 @@ button:where(.button,.icon-button,.action-button,.mode-card):active:not(:disable
 .development-face small {overflow: hidden; text-overflow: ellipsis; font-size: clamp(8px,2.2vw,10px)}
 .development-hand[aria-expanded="true"] .hand-card-face {border-color: #ffe2a2; box-shadow: inset 0 0 0 1px #ffe2a2}
 .victory-hand .hand-card-face {border-color: #d5b36b; background: #615337}
-.development-prompt {
-  position: fixed; z-index: 20; width: min(260px,calc(100vw - 16px)); padding: 12px;
+.hand-prompt {
+  z-index: 20; padding: 12px;
   border: 1px solid #a98d57; border-radius: 12px; background: #f8efd9; color: #1d392e;
   box-shadow: 0 8px 26px #1129228c; text-align: center;
 }
-.development-prompt::after {
+.hand-prompt::after {
   content: ''; position: absolute; left: var(--prompt-pointer); bottom: -6px; width: 10px; height: 10px;
   transform: translateX(-50%) rotate(45deg); background: inherit;
   border-right: 1px solid #a98d57; border-bottom: 1px solid #a98d57; pointer-events: none;
 }
-.development-prompt h3 {font: 700 17px/1.2 var(--serif)}
-.development-prompt p {margin-top: 4px; color: #53645b; font-size: 12px; line-height: 1.35}
+.hand-prompt h3 {font: 700 17px/1.2 var(--serif)}
+.hand-prompt p {margin-top: 4px; color: #53645b; font-size: 12px; line-height: 1.35}
+.development-prompt {position: fixed; width: min(260px,calc(100vw - 16px))}
+.discard-prompt {
+  --prompt-pointer: 24px;
+  position: absolute; inset: auto 8px calc(100% + 8px);
+  width: min(272px,calc(100% - 16px)); padding: 10px; text-align: start;
+}
+.discard-prompt header {display: flex; align-items: baseline; justify-content: space-between; gap: 6px}
+.discard-prompt header span {color: #53645b; font-size: 12px; white-space: nowrap}
+.discard-picks {display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-top: 3px}
+.discard-picks .resource-card-button {min-width: 44px}
+.discard-prompt .development-answers {justify-content: end; margin-top: 5px}
+.stock.discard-selected .hand-card-face {border-color: #f4cd83; box-shadow: inset 0 0 0 1px #f4cd83}
 .development-answers {display: flex; gap: 10px; justify-content: center; margin-top: 9px}
 .development-answers .icon-button {width: 54px; min-height: 44px}
 .development-answers .development-no {background: #a44940; color: #fff5e8; border-color: #863b34}
