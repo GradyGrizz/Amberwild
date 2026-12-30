@@ -78,6 +78,10 @@ async function playRoom(playerCount) {
     const began = await start(0);
     assert.equal(began.status,200);
     assert.equal(began.data.game.players.length,playerCount);
+    if(!live){
+      assert.deepEqual(began.data.game.bank,rules.bag({wood:19,brick:19,grain:19,wool:19,ore:19}));
+      assert.deepEqual((await read(1)).game.bank,began.data.game.bank);
+    }
     assert.equal((await joinRoom('Late arrival')).status,409);
 
     const move = (seat,revision,action) => api.request(path+'/move',{token:tokens.get(seat),body:{revision,action}});

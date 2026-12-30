@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="33">
-<meta name="amber&#119;ild-build" content="33">
+<meta name="pioneers-build" content="34">
+<meta name="amber&#119;ild-build" content="34">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -460,7 +460,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 </head>
 <body>
 <div id="app"></div>
@@ -488,7 +488,7 @@ const DEVELOPMENT_COST = bag({wool:1, grain:1, ore:1});
 const RULES = {
   minPlayers:2, players:4, setupRounds:2, target:12, minTarget:8, maxTarget:18,
   points:{settlement:1, city:3, award:2},
-  marketRate:4, portRate:2, freeportRate:3, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
+  marketRate:4, portRate:2, freeportRate:3, bankSupply:19, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
   routeMinimum:5, militiaMinimum:3,
 };
 const CARDS = {
@@ -965,6 +965,17 @@ function startingResources(board      ,at       )      {
   return stock;
 }
 
+function bankStock(state){
+  if(state.bank)return state.bank;
+  return bag(Object.fromEntries(RES.map(resource=>[resource,
+    Math.max(0,RULES.bankSupply-state.players.reduce((held,player)=>held+player.stock[resource],0))])));
+}
+
+function availableFromBank(state,requested){
+  const stock=bankStock(state);
+  return bag(Object.fromEntries(RES.map(resource=>[resource,Math.min(stock[resource],requested[resource])])));
+}
+
 // A route measures the shortest connection between its most distant
 // junctions. A rival's building can be reached but cannot be passed through.
 function routeSpan(state      ,actor       ,extraEdge,trace=null)         {
@@ -1107,6 +1118,7 @@ function cardPlayBlock(state      ,actor       ,card                )         {
   if(state.active!==actor||state.phase!=='actions')return 'Play cards after rolling on your turn.';
   if(card.bought>=state.turn)return 'Ready on your next turn.';
   if(state.effects.cardPlayed)return 'You already played a card this turn.';
+  if(card.kind==='plenty'&&sum(bankStock(state))<2)return 'The bank has fewer than two resources left.';
   if(card.kind==='caravan'&&state.effects.freight)return 'Use your current freight discount first.';
   if(card.kind==='charter'&&!locations(state,actor,'road').length)return 'There are no connected edges available.';
   return '';
@@ -1190,6 +1202,7 @@ function production(state      ,total       )       {
   state.produced = state.players.map(()=>empty());
   state.harvests = [];
   if (total===RULES.banditRoll) return;
+  const bank=bankStock(state), claims=[];
   for (const tile of state.board.tiles) {
     if (tile.number!==total || tile.id===state.bandit || !tileRevealed(state,tile)) continue;
     const yields=state.players.map(()=>0);
@@ -1199,12 +1212,23 @@ function production(state      ,total       )       {
       yields[building.owner] += building.kind==='city' ? 2 : 1;
     }
     yields.forEach((count,owner)=>{
-      if(!count)return;
-      state.produced[owner][tile.resource] += count;
-      state.players[owner].stock[tile.resource] += count;
-      state.players[owner].stats.collected += count;
-      state.harvests.push({tile:tile.id,owner,resource:tile.resource,count});
+      if(count)claims.push({tile:tile.id,resource:tile.resource,owner,count});
     });
+  }
+  for(const resource of RES){
+    const requests=claims.filter(claim=>claim.resource===resource);
+    let remaining=bank[resource];
+    const demand=requests.reduce((total,request)=>total+request.count,0);
+    if(demand>remaining&&new Set(requests.map(request=>request.owner)).size>1)continue;
+    for(const request of requests){
+      const {owner}=request, count=Math.min(remaining,request.count);
+      if(!count)break;
+      remaining-=count;
+      state.produced[owner][resource] += count;
+      state.players[owner].stock[resource] += count;
+      state.players[owner].stats.collected += count;
+      state.harvests.push({...request,count});
+    }
   }
 }
 
@@ -1265,7 +1289,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         next.phase = 'setup-road';
         event(next,actor,'setup',name+' founded a settlement.');
         if (state.opening && setupRound(state)===2) {
-          const resources = startingResources(state.board,action.at);
+          const resources = availableFromBank(state,startingResources(state.board,action.at));
           player.stock = combine(player.stock,resources);
           if(!state.online)event(next,actor,'setup',name+' received '+describe(resources)+' from their second settlement.');
         }
@@ -1391,22 +1415,25 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if(card.kind==='plenty'){
         if(!Array.isArray(action.resources)||action.resources.length!==2||!action.resources.every(isResource))
           return fail('Choose two resources.');
-        for(const resource of action.resources)player.stock[resource]++;
+        const requested=empty();
+        for(const resource of action.resources)requested[resource]++;
+        if(!has(bankStock(state),requested))return fail('The bank does not have those resources.');
+        player.stock=combine(player.stock,requested);
       }
       if(card.kind==='charter'){
         if(action.at===undefined||!locations(state,actor,'road').includes(action.at))return fail('Select a connected edge for this charter.');
         next.roads[action.at]=actor;
         player.stats.roads++;
       }
-      if(card.kind==='supplies')player.stock=combine(player.stock,COST.road);
+      if(card.kind==='supplies')player.stock=combine(player.stock,availableFromBank(state,COST.road));
       if(card.kind==='granary'){
         const city=Object.values(state.buildings).some(b=>b.owner===actor&&b.kind==='city');
-        player.stock=combine(player.stock,city?bag({grain:2}):bag({grain:1,wool:1}));
+        player.stock=combine(player.stock,availableFromBank(state,city?bag({grain:2}):bag({grain:1,wool:1})));
       }
       if(card.kind==='caravan')next.effects.freight=true;
       if(card.kind==='muster'){
         player.militia++;
-        player.stock.wool++;
+        player.stock.wool+=Math.min(1,bankStock(state).wool);
       }
       player.cards=player.cards.filter(c=>c.id!==card.id);
       next.effects.cardPlayed=true;
@@ -1418,6 +1445,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if (!isResource(action.give)||!isResource(action.want)||action.give===action.want) return fail('Select two different resources.');
       const {rate,port,freight} = exchangeTerms(state,action.give,actor);
       if (player.stock[action.give]<rate) return fail('You need '+rate+' '+label(action.give)+' for this exchange.');
+      if (!bankStock(state)[action.want]) return fail('The bank is out of '+label(action.want)+'.');
       player.stock[action.give] -= rate;
       player.stock[action.want]++;
       player.stats.trades++;
@@ -1514,13 +1542,18 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
     expire(next);
     event(next,contender,'win',next.players[contender].name+' won with '+score(next,contender)+' points.');
   }
+  // Bot lookahead starts with a public bank count and redacted rival hands.
+  if(state.bank){
+    next.bank=bag(Object.fromEntries(RES.map(resource=>[resource,state.bank[resource]+
+      state.players.reduce((delta,p)=>delta+p.stock[resource]-next.players[p.id].stock[resource],0)])));
+  }
   return {ok:true,state:next,theft:theftCard};
 }
 
 // Bots get their own stock and trade terms addressed to them. The roll stream,
 // private inventories, unrelated offers and actual per-player yields stay out.
 function botView(state      ,actor       )        {
-  return {...state,rng:0,produced:[],harvests:[],journal:[],offers:state.offers.filter(o=>o.from===actor||o.to===actor),
+  return {...state,bank:bankStock(state),rng:0,produced:[],harvests:[],journal:[],offers:state.offers.filter(o=>o.from===actor||o.to===actor),
     development:{...state.development,remaining:state.development.deck.length,deck:[]},
     players:state.players.map(p=>({...p,cards:p.id===actor?[...p.cards]:[],stock:p.id===actor?{...p.stock}:empty(),
       visibleCount:p.id===actor?undefined:handCount(p),stats:{...p.stats,collected:0}}))};
@@ -1538,6 +1571,7 @@ function available(state      , actor       )           {
     return victims.length?victims.map(victim=>({type:'bandit',at,victim})):[{type:'bandit',at}];
   });
   const actions          = [{type:'end'}];
+  const bank=bankStock(state);
   for (const type of ['settlement','city','road']){
     if((type==='road'&&state.players[actor].freeRoads>0)||has(state.players[actor].stock,COST[type])){
       for(const at of locations(state,actor,type))actions.push({type,at});
@@ -1558,15 +1592,17 @@ function available(state      , actor       )           {
     }else if(card.kind==='monopoly'){
       for(const resource of RES)actions.push({...play,resource});
     }else if(card.kind==='plenty'){
-      RES.forEach((first,i)=>RES.slice(i).forEach(second=>actions.push({...play,resources:[first,second]})));
+      RES.forEach((first,i)=>RES.slice(i).forEach(second=>{
+        if(bank[first]>=(first===second?2:1)&&bank[second]>0)actions.push({...play,resources:[first,second]});
+      }));
     }else actions.push(play);
   }
   for (const give of RES) if (state.players[actor].stock[give]>=marketRate(state,give))
-    for (const want of RES) if (give!==want) actions.push({type:'market',give,want});
+    for (const want of RES) if (give!==want&&bank[want]>0) actions.push({type:'market',give,want});
   return actions;
 }
 
-return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,tradePending,apply,botView,available};
+return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,bankStock,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,tradePending,apply,botView,available};
 })();
 
 modules["ai.ts"] = (() => {
@@ -2180,7 +2216,9 @@ function developmentArt(kind){
 }
 
 function handCardLabel(key,count){
-  return key==='development'?'Development hand, '+count+' '+(count===1?'card':'cards'):count+' '+label(key);
+  if(key==='development-victory')return 'Victory Point cards, '+count+' '+(count===1?'point':'points')+' already scored';
+  if(key.startsWith('development-'))return CARD_INFO[key.slice(12)].name+', '+count+' '+(count===1?'card':'cards');
+  return count+' '+label(key);
 }
 
 const handDepth=count=>Math.min(4,Math.max(0,count-1));
@@ -2195,18 +2233,17 @@ const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const terrainAtlas=new Image();
 terrainAtlas.src=TERRAIN_SHEET;
-// The shared-edge colors are the same bands composited over the ocean, so
-// their translucent layers won't pick up different colors from tile artwork.
+const SHORE_RIM={width:.066,color:'#d9c995'};
+const SHORE_HIGHLIGHT='#ecd598c7';
 const SHORE_BANDS=[
-  {width:.66,color:'#142f3bd1',blur:15,innerWidth:.14,innerColor:'#183540'},
-  {width:.48,color:'#80adb14a',innerWidth:.28,innerColor:'#365861'},
-  {width:.35,color:'#569b955b',innerWidth:.43,innerColor:'#417074'},
-  {width:.24,color:'#82b1a84c',innerWidth:.59,innerColor:'#548383'},
-  {width:.15,color:'#aed0b79e',innerWidth:.73,innerColor:'#8cb3a3'},
-  {width:.105,color:'#243b379f',innerWidth:.85,innerColor:'#4b6860'},
-  {width:.066,color:'#d9c995',innerWidth:1,innerColor:'#d9c995'}
+  {width:.66,color:'#142f3bd1',blur:15},
+  {width:.48,color:'#80adb14a'},
+  {width:.35,color:'#569b955b'},
+  {width:.24,color:'#82b1a84c'},
+  {width:.15,color:'#aed0b79e'},
+  {width:.105,color:'#243b379f'},
+  SHORE_RIM
 ];
-const SHARED_SHORE_BANDS=[...SHORE_BANDS].reverse();
 
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
@@ -2262,7 +2299,7 @@ function fallbackSailboat(ctx){
 function sailboat(ctx,resource,sprite,trim){
   const freeport=resource==='any';
   const top=11-PORT_HEIGHT;
-  const labelX=PORT_WIDTH*.10, labelY=top+PORT_HEIGHT*.42;
+  const labelX=PORT_WIDTH*.065, markY=top+PORT_HEIGHT*.36, rateY=top+PORT_HEIGHT*.59;
   ctx.lineJoin='round';
   ctx.lineCap='round';
   ctx.beginPath();ctx.ellipse(0,9,PORT_WIDTH*.43,3,0,0,Math.PI*2);
@@ -2280,13 +2317,14 @@ function sailboat(ctx,resource,sprite,trim){
 
   ctx.fillStyle='#302820';ctx.textAlign='center';ctx.textBaseline='middle';
   if(freeport){
-    ctx.font='800 11px system-ui';ctx.fillText('?',labelX,labelY-4.2);
+    ctx.font='800 9px system-ui';ctx.fillText('?',labelX,markY,7);
   }else if(sprite.naturalWidth){
     const frame=sprite.naturalWidth/3,index=RES.indexOf(resource);
-    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,labelX-5,labelY-9.2,10,10);
+    const markSize=9.4;
+    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,labelX-markSize/2,markY-markSize/2,markSize,markSize);
   }
-  ctx.font='800 9px system-ui';
-  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',labelX,labelY+5.1);
+  ctx.font='800 8px system-ui';
+  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',labelX,rateY,PORT_WIDTH*.52);
 }
 
 const clampUnit=value=>Math.max(0,Math.min(1,value));
@@ -2294,7 +2332,7 @@ const progress=(start,now,duration)=>clampUnit((now-start)/duration);
 const easeInOut=value=>value*value*(3-2*value);
 const MOTION={road:380,settlement:420,city:460,bandit:800,roll:820,selection:300};
 const BUILDING_CONTACT=.72;
-const TOKEN_SIZE=.9, BANDIT_SIZE=.86, BANDIT_PERCH=13;
+const TOKEN_SIZE=1.8, BANDIT_SIZE=.86, BANDIT_PERCH=13;
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
 const isEdgeSite=type=>type==='road'||type==='startRoad'||type==='charter';
@@ -2455,7 +2493,7 @@ class BoardView {
     const port=this.model.board.ports.find(item=>{
       const at=this.project(this.portPoint(item));
       const unit=this.portScale;
-      return Math.abs(p.x-at.x)<=25*unit+3 && p.y>=at.y-31*unit-3 && p.y<=at.y+13*unit+3;
+      return Math.abs(p.x-at.x)<=PORT_WIDTH/2*unit+5 && p.y>=at.y-(PORT_HEIGHT-11)*unit-5 && p.y<=at.y+11*unit+5;
     });
     if(port){this.onInspect(port,p);return;}
     const tile=this.model.board.tiles.find(t=>{
@@ -2552,7 +2590,9 @@ class BoardView {
     const edge=this.model.board.edges[port.edge];
     const tile=this.model.board.tiles[edge.tiles[0]];
     const at=this.mid(port.edge);
-    return {x:at.x+(at.x-tile.x)*.43,y:at.y+(at.y-tile.y)*.43};
+    const offset=at.y>tile.y+.1?1.1:.92;
+    const centerOffset=(PORT_HEIGHT/2-11)*this.portScale/this.transform.scale;
+    return {x:at.x+(at.x-tile.x)*offset,y:at.y+(at.y-tile.y)*offset+centerOffset};
   }
   project(point){const {x,y,scale}=this.transform;return {x:x+point.x*scale,y:y+point.y*scale};}
   path(ctx,points){
@@ -2609,19 +2649,20 @@ class BoardView {
           base.textAlign='start';base.textBaseline='alphabetic';
         }else base.drawImage(this.images[t.id],p.x-112*s,p.y-118*s,224*s,236*s);
       }
-      // Mirror the coastal bands in a narrow seam where two land tiles meet.
+      const rimWidth=Math.max(1,SHORE_RIM.width*scale);
+      const highlightWidth=Math.max(1.1,scale*.017);
+      // Land covers half the coastal rim, and the highlight extends onto that land.
       base.beginPath();
       for(const edge of board.edges){
         if(edge.tiles.length!==2)continue;
         const a=this.project(board.vertices[edge.a]), b=this.project(board.vertices[edge.b]);
         base.moveTo(a.x,a.y);base.lineTo(b.x,b.y);
       }
-      const seamWidth=Math.max(1.5,scale*.086);
-      for(const {innerWidth,innerColor} of SHARED_SHORE_BANDS){
-        base.lineWidth=seamWidth*innerWidth;
-        base.strokeStyle=innerColor;base.stroke();
-      }
-      for(const ring of coast){this.path(base,ring);base.lineWidth=Math.max(1.1,scale*.017);base.strokeStyle='#ecd598c7';base.stroke();}
+      base.lineWidth=(rimWidth+highlightWidth)/2;
+      base.strokeStyle=SHORE_RIM.color;base.stroke();
+      base.lineWidth=highlightWidth;
+      base.strokeStyle=SHORE_HIGHLIGHT;base.stroke();
+      for(const ring of coast){this.path(base,ring);base.stroke();}
       if(w>650&&h>300)compass(base,w-(model.hero?54:90),h-63,26);
       if(model.hero&&w>575){
         base.font='10px system-ui';base.letterSpacing='2px';base.fillStyle='#c7d3adba';
@@ -2636,9 +2677,11 @@ class BoardView {
     const zoomRatio=this.zoom/MIN_ZOOM;
     const baseScale=fit*MIN_ZOOM;
     const unit=Math.max(.49,Math.min(1.05,baseScale/70))*zoomRatio;
-    this.portScale=Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
     const markerUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
-    const tokenUnit=markerUnit*TOKEN_SIZE;
+    // Keep the enlarged counters inside each hex on dense boards.
+    const tokenUnit=Math.min(markerUnit*TOKEN_SIZE,scale*.044);
+    const portUnit=1.31*Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
+    this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*tokenUnit/PORT_WIDTH);
     const pulse=1-easeInOut(progress(this.rollStarted,now,MOTION.roll));
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
@@ -2897,18 +2940,24 @@ class CardFlights {
     const start=performance.now()+delay;
     const batch={heard:false};
     let arrival=0;
-    harvests.forEach(({tile,resource,count,outgoing=false,stolen=false,victim,actor},index)=>{
+    harvests.forEach(({tile,resource,count,outgoing=false,stolen=false,victim,actor,exchange,rival},index)=>{
       const node=document.createElement('span');
-      node.className='harvest-card '+resource+(outgoing?' stolen-away':stolen?' stolen-in':'');
-      node.dataset.tile=String(tile);
+      node.className='harvest-card '+resource+(exchange?' exchange-flight':outgoing?' stolen-away':stolen?' stolen-in':'');
+      if(tile!==undefined)node.dataset.tile=String(tile);
       node.dataset.resource=resource;
+      if(exchange){
+        node.dataset.exchange=exchange;
+        node.dataset.direction=outgoing?'out':'in';
+        node.classList.toggle('exchange-stack',count>1);
+      }
       node.setAttribute('aria-hidden','true');
       node.style.opacity='0';
-      node.innerHTML=resourceArt(resource)+(count>1?'<small>+'+count+'</small>':'');
+      node.innerHTML=resourceArt(resource)+(count>1?'<small>'+(outgoing?'−':'+')+count+'</small>':'');
       document.body.append(node);
-      const offset=Math.min(index,8)*82,duration=stolen?1240:1080;
-      this.cards.push({key:resource,tile:board.tiles[tile],count,node,outgoing,stolen,batch,
-        rival:outgoing?actor:victim,start:start+offset,duration});
+      const offset=exchange?(outgoing?0:125)+Math.min(index,8)*36:Math.min(index,8)*82;
+      const duration=exchange?1030:stolen?1240:1080;
+      this.cards.push({key:resource,tile:board.tiles[tile],count,node,outgoing,stolen,exchange,batch,
+        rival:rival??(outgoing?actor:victim),start:start+offset,duration});
       arrival=Math.max(arrival,delay+offset+duration);
     });
     this.schedule();
@@ -2922,7 +2971,7 @@ class CardFlights {
     node.innerHTML=developmentArt(kind);
     document.body.append(node);
     const delay=65,duration=1220;
-    this.cards.push({key:'development',count:kind==='victory'?0:1,node,announce,start:performance.now()+delay,duration});
+    this.cards.push({key:'development-'+kind,count:1,node,announce,start:performance.now()+delay,duration});
     this.deck.hidden=false;
     this.schedule();
     return delay+duration;
@@ -2944,15 +2993,16 @@ class CardFlights {
     const landed=new Map();
     const draws=[];
     this.cards=this.cards.filter(card=>{
-      const target=targets.get(card.key);
+      const key=card.key;
+      const target=targets.get(key);
       const phase=(now-card.start)/card.duration;
-      const development=card.key==='development';
+      const development=Boolean(card.announce);
       if(!target||phase>=1){
         card.node.remove();
-        if(target){
-          landed.set(card.key,(landed.get(card.key)||0)+(card.outgoing?-card.count:card.count));
-          if(development)draws.push(card.announce);
-          else if(!card.batch.heard&&!card.stolen){
+        if(development)draws.push(card.announce);
+        if(target?.vault){
+          landed.set(key,(landed.get(key)||0)+(card.outgoing?-card.count:card.count));
+          if(!development&&!card.batch.heard&&!card.stolen&&!card.exchange){
             card.batch.heard=true;
             this.onHarvest();
           }
@@ -2960,7 +3010,8 @@ class CardFlights {
         return false;
       }
       if(phase<0)return true;
-      const origin=development?this.deck.getBoundingClientRect():card.stolen?
+      const origin=development?this.deck.getBoundingClientRect():card.exchange==='bank'?
+        document.querySelector('[data-bank-resource="'+card.key+'"]')?.getBoundingClientRect():card.stolen||card.exchange==='rival'?
         Array.from(document.querySelectorAll('[data-player="'+card.rival+'"]'),badge=>badge.getBoundingClientRect())
           .find(rect=>rect.width&&rect.bottom>0&&rect.top<bounds.bottom):null;
       let x,y;
@@ -2981,7 +3032,7 @@ class CardFlights {
       const emerge=easeInOut(clamp(phase/.22,0,1));
       const travel=easeInOut(clamp((phase-.12)/.88,0,1));
       const dx=(endX-startX)*travel;
-      const highlight=card.stolen||development;
+      const highlight=card.stolen||development||card.exchange;
       const dy=(endY-startY+lift)*travel-lift*emerge-Math.sin(travel*Math.PI)*(highlight?24:16);
       const scale=.55+(highlight ? .66 : .45)*emerge-.52*travel;
       const tilt=(endX<startX?-1:1)*(highlight?14:8)*Math.sin(travel*Math.PI);
@@ -2992,12 +3043,12 @@ class CardFlights {
     for(const [key,count] of landed){
       const vault=targets.get(key).vault;
       this.count(vault);
-      if(key==='development'){
+      if(key.startsWith('development')){
         vault.classList.remove('card-drawn');
         requestAnimationFrame(()=>vault.classList.add('card-drawn'));
       }else stockFeedback(vault,count);
     }
-    this.deck.hidden=!this.cards.some(card=>card.key==='development');
+    this.deck.hidden=!this.cards.some(card=>card.announce);
     for(const announce of draws)announce();
     if(this.cards.length)this.schedule();
   }
@@ -3012,7 +3063,7 @@ const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
 const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,routeSpan,ownedPorts,exchangeTerms,
-  developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,tradePending,botView,setupRound} = modules["engine.ts"];
+  bankStock,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,tradePending,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
@@ -3100,7 +3151,7 @@ let state=null, screen='home', tab='home', camera=null, flights=null, seat=0;
 const history=matchHistory();
 let mode=null, selected=null, charterId=null, panel='', routePlayer=null, tradeTab='offers', tradeGive=empty(), tradeWant=empty();
 let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
-let discardDraft=empty(), cardChoice=null, cardResources=[];
+let discardDraft=empty(), cardChoice=null, cardResources=null;
 let pendingWinner=false, victoryTimer=0, lastTurnNotification='';
 let terrainSurveyAvailable=false;
 let devEnabled=read(DEV_SLOT)==='enabled', devSession=null;
@@ -3166,13 +3217,26 @@ document.addEventListener('visibilitychange',()=>{
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
     '<div class="brand'+(devSession?' practice-brand':'')+'"><span class="brand-mark">'+icon('brand',24)+'</span><span>'+(devSession?'Practice match':'Pioneer Lands')+'</span></div>'+
-    '<span class="card-deck-source development-back" aria-hidden="true" hidden>'+developmentArt('back')+'</span>'+
+    '<span class="card-deck-source" aria-hidden="true" hidden>'+developmentArt('back')+'</span>'+
     '<nav aria-label="Match controls">'+
     (state?.online?'<span class="room-status" role="status"></span>':'')+
     (devSession?iconButton('replay','dev-replay','Replay test','dev-replay'):'')+
     btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
     btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="'+(devSession?'Back to Dev Tools':'Leave match')+'"'})+
-    '</nav></div></header>';
+    '</nav></div><div class="resource-bank" id="resource-bank" role="group" aria-label="Resource bank"></div></header>';
+}
+
+const visibleBank=()=>state.online?state.bank:bankStock(state);
+
+function renderBank(){
+  const stock=visibleBank();
+  $('#resource-bank').innerHTML='<span class="bank-title">'+icon('market',16)+'<span>Bank</span></span>'+
+    RES.map(resource=>{
+      const count=stock?.[resource];
+      const description=label(resource)+(count===undefined?' · Count unavailable':' · '+count+' left');
+      return '<span class="bank-card '+resource+'" data-bank-resource="'+resource+'" role="img" aria-label="'+
+        attr(description)+'" title="'+attr(description)+'">'+resourceArt(resource)+'<b aria-hidden="true">'+(count??'–')+'</b></span>';
+    }).join('');
 }
 
 function miniature(key,context='picker'){
@@ -3624,7 +3688,6 @@ function runDevScenario(key){
       }else if(key==='play-card'){
         const kind=devOptions.card==='victory'?'knight':devOptions.card;
         match.players[0].cards.push({id:match.development.nextId++,kind,bought:0});
-        toolPanel='cards';
       }else if(key==='turn'||key==='trade'){
         actor=key==='turn'?match.players.length-1:1;
         match.active=actor;
@@ -3821,6 +3884,12 @@ function updateRoom(snapshot){
     const {actor,action,theft,drawn}=snapshot.event;
     presentAction(actor,action,{state:game,theft,drawn});
   }else{
+    const completed=game.offers.find(offer=>offer.status==='accepted'&&(offer.from===seat||offer.to===seat)&&
+      state.offers.some(previousOffer=>previousOffer.id===offer.id&&tradePending(previousOffer)));
+    if(completed){
+      presentAction(completed.to,{type:'accept',id:completed.id},{state:game});
+      return;
+    }
     const turnChanged=state.active!==game.active||state.turn!==game.turn||state.phase!==game.phase;
     state=game;
     if(turnChanged){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
@@ -3940,7 +4009,7 @@ function shell(nextScreen){
   screen=nextScreen;
   document.body.classList.toggle('game-mode',screen==='game');
   document.body.classList.toggle('app-mode',screen==='home');
-  if(screen==='home'){renderHome();return;}
+  if(screen==='home'){cardChoice=null;cardResources=null;renderHome();return;}
   root.innerHTML=header()+
     '<main class="match"><div class="mobile-standing" id="mobile-standing"></div>'+
     '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap a highlighted site or use arrow keys to select one. Use plus, minus, or zero to adjust zoom."></canvas>'+
@@ -3950,7 +4019,8 @@ function shell(nextScreen){
     '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
     '<div id="placement-ui" class="placement" aria-live="polite"></div>'+
     '<div class="camera-actions">'+iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
-    '<div class="dock" id="dock"></div></main>';
+    '<div class="dock" id="dock"></div><section class="development-prompt" id="development-prompt" role="group" aria-labelledby="development-question" hidden></section></main>';
+  $('#dock').addEventListener('scroll',positionDevelopmentPrompt,true);
   // Keep Safari's native page pinch off the board, including the HUD.
   $('.board-card').addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
   // Handle control taps even when the browser suppresses a click after a board gesture.
@@ -3990,7 +4060,7 @@ function enterMatch(match,playerSeat=0,practice=null){
   routePlayer=null;
   state=match;seat=playerSeat;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
   tradeTab='offers';counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
-  cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
+  cardChoice=null;cardResources=null;marketGive=null;marketWant=null;marketAmount=0;
   closePanel();shell('game');
   if(state.phase==='won')openPanel('results');
 }
@@ -4167,6 +4237,7 @@ function renderDock(){
   const hot=choiceReady||Boolean(incomingOffer());
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
+  const dock=$('#dock'), handScroll=dock.querySelector('.hand')?.scrollLeft??0;
   const cardAttrs=(key,count)=>'data-card-slot="'+key+'" data-count="'+count+'" style="--hand-depth:'+handDepth(count)+'"'+
     ' aria-label="'+attr(handCardLabel(key,count))+'"'+(count||flights?.moving(key)?'':' hidden');
   const cardLayers=count=>'<span class="hand-card-layers" aria-hidden="true">'+handLayers(count)+'</span>';
@@ -4176,18 +4247,30 @@ function renderDock(){
       '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
       '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></button>';
   }).join('');
-  const developmentCount=Math.max(0,mine.cards.length-(flights?.held('development')??0));
-  const development=btn(cardLayers(developmentCount)+'<span class="hand-card-face development-back">'+developmentArt('back')+'<small>Dev</small></span>'+
-    '<strong class="stock-count" data-total="'+mine.cards.length+'">'+developmentCount+'</strong>',
-    'cards',{className:'development-hand',attrs:cardAttrs('development',developmentCount)+' aria-haspopup="dialog"'});
+  const totals=new Map();
+  for(const {kind} of mine.cards)totals.set(kind,(totals.get(kind)??0)+1);
+  const developmentFace=(kind,name,count,total)=>cardLayers(count)+
+    '<span class="hand-card-face development-face">'+developmentArt(kind)+'<small>'+name+'</small></span>'+
+    '<strong class="stock-count" aria-hidden="true" data-total="'+total+'">'+count+'</strong>';
+  const development=Object.keys(CARD_INFO).filter(kind=>totals.has(kind)).map(kind=>{
+    const key='development-'+kind;
+    const total=totals.get(kind);
+    const count=Math.max(0,total-(flights?.held(key)??0));
+    const name={roads:'Roads',plenty:'Plenty'}[kind]??CARD_INFO[kind].name;
+    return btn(developmentFace(kind,name,count,total),
+      'select-development',{className:'development-hand',attrs:cardAttrs(key,count)+
+        ' data-dev-kind="'+kind+'" aria-controls="development-prompt" aria-expanded="false"'});
+  }).join('');
+  const victory=Math.max(0,mine.developmentPoints-(flights?.held('development-victory')??0));
+  const victoryStack=mine.developmentPoints?'<div class="development-hand victory-hand" role="img" '+
+    cardAttrs('development-victory',victory)+'>'+developmentFace('victory','Victory',victory,mine.developmentPoints)+'</div>':'';
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
     active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
     active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
     '<span class="waiting-turn">'+(state.phase==='discard'?'Discarding cards':
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
-  const dock=$('#dock'), handScroll=dock.querySelector('.hand')?.scrollLeft??0;
   dock.style.visibility='';
-  dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+development+'</div>'+
+  dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+victoryStack+development+'</div>'+
     '<div class="turn-dock"><div class="dock-label">'+phaseLabel+'</div>'+
     '<div class="turn-actions match-actions">'+
     btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
@@ -4199,6 +4282,7 @@ function renderDock(){
         attrs:'aria-label="Buy development card" title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
     primary+'</div></div>';
   dock.querySelector('.hand').scrollLeft=handScroll;
+  renderDevelopmentPrompt();
 }
 
 function announceTurn(){
@@ -4222,11 +4306,11 @@ function refresh({rolled=false,turnChanged=false}={}){
   $('#match-heading').innerHTML='<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
     (ready?icon('bell',13):dot())+escape(phase)+'</span>';
   const sites=legalSites();
-  renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
+  renderBank();renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
   if(state.online)updateRoomConnection();
   if(!ready)$('#turn-announcement').textContent='';
   if(panel==='discard'&&!state.discards[seat])closePanel();
-  if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
+  if(['trade','awards','activity','discard'].includes(panel))renderPanel();
   if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
   announceTurn();
   scheduleBot();
@@ -4256,10 +4340,13 @@ function presentAction(actor,action,result){
   if(cue)sound(cue,actor===seat?1:.52);
   const exchange=['accept','completeTrade'].includes(action.type)?
     state.offers.find(o=>o.id===action.id&&o.status==='accepted'):null;
-  if(exchange||action.type==='market'){
-    const humanExchange=actor===seat||exchange?.from===seat||exchange?.to===seat;
-    sound('trade',humanExchange?1:.52);
-    if(humanExchange)notice('Trade completed.');
+  const personalTrade=action.type==='market'?actor===seat:exchange&&(exchange.from===seat||exchange.to===seat);
+  const approval=actor===seat&&action.type==='accept'&&state.offers.some(o=>o.id===action.id&&o.status==='approved');
+  if((personalTrade||approval)&&panel==='trade')closePanel();
+  if(exchange||action.type==='market')sound('trade',personalTrade?1:.52);
+  if(personalTrade){
+    marketGive=null;marketWant=null;marketAmount=0;counterId=null;tradeGive=empty();tradeWant=empty();
+    notice('Trade completed.');
   }
   saveMatch();
   const animate=motionEnabled()&&!document.hidden;
@@ -4267,33 +4354,53 @@ function presentAction(actor,action,result){
   const change=Object.fromEntries(RES.map(r=>[r,state.players[seat].stock[r]-before.players[seat].stock[r]]));
   const theft=result.theft;
   let harvests=[];
-  if(theft&&(seat===theft.actor||seat===theft.victim)){
+  if(personalTrade&&exchange){
+    const sent=exchange.from===seat;
+    const give=sent?exchange.give:exchange.want, want=sent?exchange.want:exchange.give;
+    const rival=sent?exchange.to:exchange.from;
+    harvests=RES.flatMap(resource=>[
+      ...(give[resource]?[{resource,count:give[resource],outgoing:true,exchange:'rival',rival}]:[]),
+      ...(want[resource]?[{resource,count:want[resource],exchange:'rival',rival}]:[])
+    ]);
+  }else if(personalTrade){
+    harvests=RES.filter(resource=>change[resource]).map(resource=>({
+      resource,count:Math.abs(change[resource]),outgoing:change[resource]<0,exchange:'bank'
+    }));
+  }else if(theft&&(seat===theft.actor||seat===theft.victim)){
     harvests=[{...theft,outgoing:seat===theft.victim,stolen:true}];
   }else if(rolled){
     harvests=state.harvests.filter(entry=>entry.owner===seat);
   }else if(action.type==='startSettlement'&&actor===seat){
+    const remaining={...change};
     harvests=state.board.vertices[action.at].tiles.flatMap(tile=>{
       const resource=state.board.tiles[tile].resource;
-      return change[resource]>0?[{tile,resource,count:1}]:[];
+      if(remaining[resource]<=0)return [];
+      remaining[resource]--;
+      return [{tile,resource,count:1}];
     });
   }
-  const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,rolled?105:theft?165:230):0;
+  const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,personalTrade?60:rolled?105:theft?165:230):0;
   let drawDuration=0;
+  let boughtKind;
   if(actor===seat&&action.type==='buyCard'){
-    const kind=result.drawn??before.development?.deck?.[0];
-    const announce=()=>notice('Drew '+CARDS[kind].name+(kind==='victory'?' · +1 VP':' · Play from your hand next turn'));
-    if(kind){
-      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(kind,announce);
+    boughtKind=result.drawn??before.development?.deck?.[0];
+    if(boughtKind){
+      const announce=()=>notice('Drew '+CARDS[boughtKind].name+(boughtKind==='victory'?' · +1 VP':' · Play from your hand next turn'));
+      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(boughtKind,announce);
       else announce();
     }
   }
   if(rolled&&harvests.length&&!animate)sound('harvest',.55);
   refresh({rolled,turnChanged:before.active!==state.active});
+  if(personalTrade)$('#dock .hand').scrollLeft=0;
+  if(boughtKind&&boughtKind!=='victory'){
+    $('#dock [data-dev-kind="'+boughtKind+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   if(animate){
     for(const r of RES){
       if(!harvests.some(entry=>entry.resource===r)||!flights.held(r))stockFeedback($('#dock .stock.'+r),change[r]);
     }
-    if(dialog.open&&(exchange||['market','buyCard','playCard','discard'].includes(action.type))){
+    if(dialog.open&&['buyCard','playCard','discard'].includes(action.type)){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
   }
@@ -4404,7 +4511,7 @@ function rulesPage(){
     '<section><h3>Roll and harvest</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>Once the roll is resolved, you can build, trade, and buy development cards as long as you can afford them. Tap End turn when you’re done.</p></section>'+
     '<section><h3>Build from your network</h3><div class="rule-costs">'+['road','settlement','city'].map(t=>'<div>'+icon(t,20)+'<strong>'+label(t)+'</strong>'+shortCost(t)+'</div>').join('')+'</div>'+
     '<p>After rolling, tap a gold ring at a legal site and confirm the build. Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
-    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
+    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn.</p><p>The bank starts with '+RULES.bankSupply+' cards of each resource. Spent and discarded resources go back to the bank. If the bank can’t cover a harvest, a sole claimant takes what remains. If multiple players claim the resource, they skip it.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
     '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. You can buy cards while the deck has cards left. Play up to one development card per turn, purchased on an earlier turn. A Victory Point card scores immediately when drawn.</p><ul>'+
     Object.values(CARDS).map(c=>'<li><strong>'+c.name+'</strong> · '+c.description+'</li>').join('')+'</ul></section>'+
     '<section><h3>Race to the target</h3><p>A settlement is worth '+RULES.points.settlement+' point and a city is worth '+RULES.points.city+' total. Each bonus is worth '+RULES.points.award+' points and goes to the sole leader. A tie leaves that bonus unclaimed.</p><ul>'+
@@ -4521,9 +4628,10 @@ function pickedCards(title,values,side){
 }
 
 function cardComposer({market,give,want,stock}){
+  const bank=market?visibleBank():null;
   const receive=RES.map(r=>resourceButton(r,'trade-add-want-'+r,{
-    disabled:market?marketGive===r:give[r]>0||want[r]>=RULES.maxOfferAmount,
-    label:'Request one '+label(r),
+    disabled:market?marketGive===r||bank?.[r]===0:give[r]>0||want[r]>=RULES.maxOfferAmount,
+    label:bank?.[r]===0?'Bank is out of '+label(r):'Request one '+label(r),
   })).join('');
   const held=RES.filter(r=>stock[r]>0).map(r=>{
     const remaining=Math.max(0,stock[r]-give[r]);
@@ -4558,11 +4666,12 @@ function tradePanel(){
     const give=bag(marketGive?{[marketGive]:marketAmount}:{}), want=bag(marketWant?{[marketWant]:1}:{});
     const venue=terms?.port?portName(terms.port):'Market';
     const rate=terms?.rate??RULES.marketRate;
-    const canExchange=!blocked&&terms&&marketWant&&marketAmount===rate&&stock[marketGive]>=rate&&marketGive!==marketWant;
+    const soldOut=marketWant&&visibleBank()?.[marketWant]===0;
+    const canExchange=!blocked&&!soldOut&&terms&&marketWant&&marketAmount===rate&&stock[marketGive]>=rate&&marketGive!==marketWant;
     const rateNote=marketGive?venue+' · '+marketAmount+' of '+rate+' '+label(marketGive)+' selected':
       'Choose a resource from your hand to see its rate.';
     content='<div class="trade-compose">'+cardComposer({market:true,give,want,stock})+
-      '<div class="trade-confirm"><small aria-live="polite">'+escape(blocked||rateNote)+'</small>'+
+      '<div class="trade-confirm"><small aria-live="polite">'+escape(blocked||(soldOut?'The bank is out of '+label(marketWant)+'.':rateNote))+'</small>'+
       btn('Exchange','exchange',{className:'button primary',icon:'market',attrs:canExchange?'':'disabled'})+'</div>'+
       (ports.length?'<div class="port-summary"><strong>Your ports</strong><span>'+ports.map(p=>
         '<span class="port-chip">'+(p.resource==='any'?'<span class="any-port-resources">'+['wood','brick','grain'].map(resourceArt).join('')+'</span>':resourceArt(p.resource))+
@@ -4665,34 +4774,72 @@ function changeTradeCard(operation,side,resource){
   renderPanel();
 }
 
-function cardsPanel(){
-  const hand=state.players[seat].cards;
-  const remaining=developmentCardsRemaining(state);
-  const picking=hand.find(card=>card.id===cardChoice);
-  if(picking){
-    const monopoly=picking.kind==='monopoly';
-    const need=monopoly?1:2;
-    return '<div class="development-section"><div class="development-selection"><span class="development-selection-art">'+developmentArt(picking.kind)+'</span>'+
-      '<div><h3>'+CARD_INFO[picking.kind].name+'</h3><p class="trade-note">'+CARD_INFO[picking.kind].description+'</p></div></div>'+
-      '<div class="card-palette">'+RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r)})).join('')+'</div>'+
-      '<div class="chosen-development" aria-live="polite">'+(cardResources.length?
-        cardResources.map((r,i)=>resourceButton(r,'dev-remove-'+i,{label:'Remove '+label(r)})).join(''):
-        '<small>Choose '+(monopoly?'one':'two')+'</small>')+'</div>'+
-      '<div class="dialog-actions">'+btn('Back','dev-back',{className:'button secondary'})+
-      btn('Play card','dev-confirm',{className:'button primary',icon:'check',attrs:cardResources.length===need?'':'disabled'})+'</div></div>';
-  }
-  const owned=hand.map(card=>{
-    const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
-    return '<article class="development-card"><div class="development-card-art">'+developmentArt(card.kind)+'</div><h3>'+info.name+'</h3>'+
-      '<div class="development-card-copy"><p>'+info.description+'</p><small class="'+(reason?'':'development-ready')+'">'+escape(reason||'Ready to play')+'</small></div>'+
-      btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
-        {className:'button primary compact',attrs:'aria-label="Play '+attr(info.name)+'" '+(reason?'disabled':'')})+'</article>';
-  }).join('');
-  return '<div class="development-section"><div class="development-header"><h3>Your hand <small>'+hand.length+'</small></h3>'+
-    (remaining===null?'':'<p class="development-caption">'+(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+'</p>')+'</div>'+
-    (owned?'<div class="development-grid">'+owned+'</div>':'<div class="development-empty"><span class="development-back">'+developmentArt('back')+
-      '</span><div><h3>Your hand is empty</h3><p>Buy a card from the match toolbar.</p><div class="development-caption">'+recipe(DEVELOPMENT_COST)+'</div></div></div>')+'</div>';
+function positionDevelopmentPrompt(){
+  const prompt=$('#development-prompt');
+  const card=state?.players[seat].cards.find(item=>item.id===cardChoice);
+  const anchor=card&&$('#dock [data-dev-kind="'+card.kind+'"]');
+  if(!prompt||prompt.hidden||!anchor)return;
+  const stack=anchor.getBoundingClientRect();
+  const hand=anchor.parentElement.getBoundingClientRect();
+  const visibleLeft=Math.max(stack.left,hand.left), visibleRight=Math.min(stack.right,hand.right);
+  prompt.style.visibility=visibleLeft<visibleRight?'':'hidden';
+  const center=(visibleLeft+visibleRight)/2;
+  const left=Math.max(8,Math.min(center-prompt.offsetWidth/2,document.documentElement.clientWidth-prompt.offsetWidth-8));
+  prompt.style.left=left+'px';
+  prompt.style.bottom=Math.max(8,window.innerHeight-stack.top+9)+'px';
+  prompt.style.setProperty('--prompt-pointer',Math.max(12,Math.min(prompt.offsetWidth-12,center-left))+'px');
 }
+
+function renderDevelopmentPrompt(){
+  const prompt=$('#development-prompt');
+  const card=state.players[seat].cards.find(item=>item.id===cardChoice);
+  if(!card){cardChoice=null;cardResources=null;}
+  $('#dock').querySelectorAll('[data-dev-kind]').forEach(button=>
+    button.setAttribute('aria-expanded',String(cardChoice!==null&&button.dataset.devKind===card.kind)));
+  prompt.hidden=cardChoice===null;
+  if(prompt.hidden){prompt.replaceChildren();return;}
+  const info=CARD_INFO[card.kind];
+  const reason=cardPlayBlock(state,seat,card);
+  const count=card.kind==='monopoly'?1:2;
+  const picking=cardResources!==null&&!reason;
+  const stock=card.kind==='plenty'&&picking?visibleBank():null;
+  const answer=picking?'Choose '+(count===1?'one resource':'two resources'):'Play '+info.name+'?';
+  const content='<h3 id="development-question">'+answer+'</h3>'+
+    (picking?'<div class="development-palette" role="group" aria-label="Available resources">'+
+      RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r),disabled:count===2&&
+        (cardResources.length===2||stock?.[r]<=cardResources.filter(pick=>pick===r).length)})).join('')+'</div>'+
+      '<div class="development-picks" aria-live="polite">'+(cardResources.length?
+        cardResources.map((r,i)=>btn(resourceArt(r),'dev-remove-'+i,{className:'icon-button development-pick '+r,
+          attrs:'aria-label="Remove '+label(r)+'"'})).join(''):'<small>Tap a resource to select it.</small>')+'</div>':
+      '<p>'+escape(reason||info.description)+'</p>')+
+    '<div class="development-answers">'+iconButton('close','cancel-development','Cancel card play','development-no')+
+      btn(icon('check',21),'confirm-development',{className:'icon-button development-yes',
+        attrs:'aria-label="Play '+attr(info.name)+'" '+(reason||(picking&&cardResources.length!==count)?'disabled':'')})+'</div>';
+  const focus=prompt.contains(document.activeElement)?document.activeElement.dataset.action:null;
+  if(prompt.innerHTML!==content){
+    prompt.innerHTML=content;
+    if(focus){
+      const control=prompt.querySelector('[data-action="'+focus+'"]');
+      (control&&!control.disabled?control:prompt.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+    }
+  }
+  positionDevelopmentPrompt();
+}
+
+function closeDevelopmentPrompt(restoreFocus=false){
+  if(cardChoice===null)return;
+  const kind=state.players[seat].cards.find(card=>card.id===cardChoice)?.kind;
+  cardChoice=null;cardResources=null;
+  renderDevelopmentPrompt();
+  if(restoreFocus)$('#dock [data-dev-kind="'+kind+'"]')?.focus({preventScroll:true});
+}
+
+window.addEventListener('resize',positionDevelopmentPrompt);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&screen==='game'&&cardChoice!==null){
+    event.preventDefault();closeDevelopmentPrompt(true);
+  }
+});
 
 function results(){
   const ordered=[...state.players].sort((a,b)=>score(state,b.id)-score(state,a.id)||Number(b.id===state.winner)-Number(a.id===state.winner));
@@ -4715,7 +4862,7 @@ function results(){
 
 function renderPanel(){
   const identity={rules:['How to play','book'],settings:['Settings','settings'],trade:['Trading post','arrows'],activity:['Activity log','log'],
-    awards:['Bonus standings','flag'],cards:['Development cards','cards'],discard:['Discard resources','cards'],
+    awards:['Bonus standings','flag'],discard:['Discard resources','cards'],
     bandit:['Choose a rival','bandit'],results:['Final standings','trophy'],solo:['Solo setup','play']};
   if(!identity[panel])return;
   const same=dialog.dataset.panel===panel;
@@ -4723,7 +4870,7 @@ function renderPanel(){
   const scroll=same?oldBody?.scrollTop||0:0;
   const focus=same&&dialog.contains(document.activeElement)?document.activeElement.dataset.action||document.activeElement.dataset.field:null;
   const inner=panel==='rules'?rulesPage():panel==='settings'?settingsForm():panel==='trade'?tradePanel():
-    panel==='activity'?activity(100):panel==='awards'?awardSummary():panel==='cards'?cardsPanel():
+    panel==='activity'?activity(100):panel==='awards'?awardSummary():
     panel==='discard'?discardPanel():panel==='bandit'?banditPanel():panel==='results'?results():soloSetup();
   dialog.dataset.panel=panel;
   const [title,symbol]=identity[panel];
@@ -4739,6 +4886,7 @@ function renderPanel(){
 }
 
 function openPanel(next,{animate=true}={}){
+  closeDevelopmentPrompt();
   flights?.clear();
   panel=next;renderPanel();
   if(!dialog.open){
@@ -4748,7 +4896,6 @@ function openPanel(next,{animate=true}={}){
 }
 
 function closePanel(){
-  if(panel==='cards'){cardChoice=null;cardResources=[];}
   panel='';
   if(toast.parentElement===dialog)document.body.append(toast);
   if(dialog.open)dialog.close();
@@ -4756,7 +4903,6 @@ function closePanel(){
 
 dialog.addEventListener('close',()=>{
   if(!dialog.open){
-    if(panel==='cards'){cardChoice=null;cardResources=[];}
     panel='';if(toast.parentElement===dialog)document.body.append(toast);
   }
 });
@@ -4844,6 +4990,7 @@ root.addEventListener('change',e=>{
 
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]');
+  if(cardChoice!==null&&!e.target.closest('#development-prompt,[data-dev-kind]'))closeDevelopmentPrompt();
   if(!button||button.disabled)return;
   const action=button.dataset.action;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
@@ -4925,7 +5072,7 @@ document.addEventListener('click',e=>{
     $('#dice-ui .sound-toggle')?.focus({preventScroll:true});
     return;
   }
-  if(['activity','awards','cards','results','discard'].includes(action)){openPanel(action);return;}
+  if(['activity','awards','results','discard'].includes(action)){openPanel(action);return;}
   if(action==='rematch'){start({rematch:true});return;}
   if(action==='roll'||action==='end'){act(seat,{type:action});return;}
   if(action==='reset-camera'){camera.reset();return;}
@@ -4966,41 +5113,50 @@ document.addEventListener('click',e=>{
   }
   if(action==='submit-discard'){act(seat,{type:'discard',cards:discardDraft});return;}
   if(action==='buy-card'){act(seat,{type:'buyCard'});return;}
-  if(action.startsWith('play-card-')){
-    const id=Number(action.slice(10));
-    const card=state.players[seat].cards.find(c=>c.id===id);
+  if(action==='select-development'){
+    const stack=state.players[seat].cards.filter(card=>card.kind===button.dataset.devKind);
+    const card=stack.find(card=>!cardPlayBlock(state,seat,card))??stack[0];
     if(!card)return;
-    const blocked=cardPlayBlock(state,seat,card);
-    if(blocked){notice(blocked);return;}
-    if(card.kind==='monopoly'||card.kind==='plenty'){
-      cardChoice=id;cardResources=[];renderPanel();return;
-    }
-    if(card.kind!=='charter'&&card.kind!=='knight'){act(seat,{type:'playCard',id});return;}
-    mode=card.kind;selected=null;charterId=id;closePanel();renderPlacement();renderBoard();
-    $('#world').focus({preventScroll:true});
+    if(cardChoice===card.id){closeDevelopmentPrompt(true);return;}
+    cardChoice=card.id;cardResources=null;
+    renderDevelopmentPrompt();
+    $('#development-prompt [data-action="cancel-development"]').focus({preventScroll:true});
     return;
   }
-  if(action==='dev-back'){cardChoice=null;cardResources=[];renderPanel();return;}
-  if(action.startsWith('dev-resource-')||action.startsWith('dev-remove-')||action==='dev-confirm'){
+  if(action==='cancel-development'){closeDevelopmentPrompt(true);return;}
+  if(action==='confirm-development'||action.startsWith('dev-resource-')||action.startsWith('dev-remove-')){
     const card=state.players[seat].cards.find(item=>item.id===cardChoice);
-    if(!card||panel!=='cards')return;
-    if(action.startsWith('dev-resource-')){
-      const resource=action.slice(13);
-      if(RES.includes(resource)){
-        if(card.kind==='monopoly')cardResources=[resource];
-        else if(cardResources.length<2)cardResources.push(resource);
+    if(!card||cardPlayBlock(state,seat,card))return;
+    const needsResources=card.kind==='monopoly'||card.kind==='plenty';
+    if(action==='confirm-development'){
+      if(needsResources&&cardResources===null){
+        cardResources=[];renderDevelopmentPrompt();
+        $('#development-prompt .development-palette button').focus({preventScroll:true});
+      }else if(card.kind==='charter'||card.kind==='knight'){
+        mode=card.kind;selected=null;charterId=card.id;
+        closeDevelopmentPrompt();renderPlacement();renderBoard();
+        $('#world').focus({preventScroll:true});
+      }else{
+        const order={type:'playCard',id:card.id};
+        if(card.kind==='monopoly')order.resource=cardResources[0];
+        if(card.kind==='plenty')order.resources=[...cardResources];
+        act(seat,order);
       }
-    }else if(action.startsWith('dev-remove-'))cardResources.splice(Number(action.slice(11)),1);
-    else{
-      const order=card.kind==='monopoly'?{resource:cardResources[0]}:{resources:cardResources};
-      act(seat,{type:'playCard',id:card.id,...order},{onSuccess:()=>{cardChoice=null;cardResources=[];if(panel==='cards')closePanel();}});
       return;
     }
-    renderPanel();return;
+    if(!cardResources)return;
+    if(action.startsWith('dev-remove-')){
+      cardResources.splice(Number(action.slice(11)),1);
+    }else{
+      const resource=action.slice(13);
+      if(card.kind==='monopoly')cardResources=[resource];
+      else if(cardResources.length<2)cardResources.push(resource);
+    }
+    renderDevelopmentPrompt();return;
   }
   if(action==='exchange'){
     if(marketGive&&marketWant&&marketAmount===exchangeTerms(state,marketGive,seat).rate)
-      act(seat,{type:'market',give:marketGive,want:marketWant},{onSuccess:()=>{marketGive=null;marketWant=null;marketAmount=0;if(panel==='trade')renderPanel();}});
+      act(seat,{type:'market',give:marketGive,want:marketWant});
     return;
   }
   if(action.startsWith('trade-add-')||action.startsWith('trade-remove-')){

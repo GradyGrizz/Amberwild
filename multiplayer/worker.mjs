@@ -71,6 +71,7 @@ function privateView(match, seat) {
   return {
     ...publicMatch,
     settings: {...match.settings, name: match.players[seat].name},
+    bank: engine.bankStock(match),
     development: {remaining: match.development.deck.length},
     harvests: match.harvests.filter(entry => entry.owner === seat),
     discards: match.discards.map((count, id) => id === seat ? count : 0),

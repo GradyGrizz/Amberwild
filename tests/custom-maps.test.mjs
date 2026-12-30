@@ -7,7 +7,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const modules=runInNewContext(html.slice(html.indexOf('const modules ='),html.indexOf('modules["art.mjs"] ='))+'\nmodules');
 const {MAPS,MAP_TILE_LIMIT,customGeometry,customMapIssue,makePreviewBoard,mapCells,tileRevealed}=modules['board.ts'];
 const {RES,bag,rollDice}=modules['rules.ts'];
-const {newMatch,apply,locations,botView}=modules['engine.ts'];
+const {newMatch,apply,locations,botView,bankStock}=modules['engine.ts'];
 const {encode,decode}=modules['save.ts'];
 const {choose}=modules['ai.ts'];
 
@@ -77,6 +77,39 @@ test('building and buying have no per-turn cap, and only one older development c
   assert.equal(player().stock.wood,0);
   assert.equal(player().freeRoads,0);
   assert.match(apply(state,actor,buy).error,/deck is empty/);
+});
+
+test('the bank tracks held cards and handles scarce harvests and exchanges',()=>{
+  const state=newMatch({bots:1},'bank-supply');
+  state.phase='roll';
+  state.active=0;
+  state.turn=1;
+  state.board.ports=[];
+  const tile=state.board.tiles.find(tile=>tile.resource==='wood');
+  for(const hex of state.board.tiles)hex.number=3;
+  tile.number=6;
+  while(rollDice({rng:state.rng}).reduce((a,b)=>a+b)!==6)state.rng++;
+  state.players[0].stock=bag({wood:18});
+  state.players[1].stock=bag({wool:19});
+  state.buildings={
+    [tile.vertices[0]]:{owner:0,kind:'city'},
+    [tile.vertices[3]]:{owner:1,kind:'settlement'}
+  };
+  assert.equal(bankStock(state).wood,1);
+  const shared=play(state,{type:'roll'});
+  assert.equal(shared.harvests.length,0);
+  assert.equal(bankStock(shared).wood,1);
+
+  delete state.buildings[tile.vertices[3]];
+  const sole=play(state,{type:'roll'});
+  assert.equal(sole.players[0].stock.wood,19);
+  assert.equal(sole.harvests[0].count,1);
+  assert.equal(bankStock(sole).wood,0);
+  assert.match(apply(sole,0,{type:'market',give:'wood',want:'wool'}).error,/bank is out/i);
+  const traded=play(sole,{type:'market',give:'wood',want:'brick'});
+  assert.equal(bankStock(traded).wood,4);
+  assert.equal(bankStock(traded).brick,18);
+  assert.equal(bankStock(botView(traded,0)).wool,0);
 });
 
 test('solo matches with one to three bots keep their difficulty and opening order after reload',()=>{
