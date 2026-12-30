@@ -6,7 +6,7 @@ import WebKit
 final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
     private static let saveKeys: Set<String> = [
         "pioneers.preferences.v1", "pioneers.match.v1", "pioneers.history.v1",
-        "pioneers.online-room.v1", "pioneers.custom-maps.v1", "pioneers.terrain-survey.v1"
+        "pioneers.online-room.v1", "pioneers.custom-maps.v1", "pioneers.terrain-survey.v1", "pioneers.dev-tools.v1"
     ]
     private static let sounds: Set<String> = [
         "bandit", "card", "dice-1", "dice-2", "harvest", "piece-1", "piece-2",

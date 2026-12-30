@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="28">
-<meta name="amber&#119;ild-build" content="28">
+<meta name="pioneers-build" content="35">
+<meta name="amber&#119;ild-build" content="35">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -115,7 +115,7 @@ h1,h2,h3,p,ol,ul {margin:0}
 .die i {width:3px;height:3px;border-radius:100%}
 .die .pip {background:#354c43}
 .dice-frame>span:last-child {width:68px}
-.dice-result {animation:dice-result .43s ease-out}
+.dice-result {animation:dice-result .65s ease-in-out}
 @keyframes dice-result {from{box-shadow:inset 0 0 0 1px #f8cf8b,0 0 16px #f8cf8b73}to{box-shadow:0 3px 9px #10272d55}}
 .placement {position:absolute;left:19px;bottom:18px;max-width:calc(100% - 91px);display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid #e6d8b8;border-radius:9px;background:#f9f4e7;box-shadow:0 5px 18px #10282496;padding:8px 9px 8px 12px}
 .placement-copy {min-width:0;display:grid;gap:3px}
@@ -199,17 +199,17 @@ h1,h2,h3,p,ol,ul {margin:0}
 .grain {--resource:#88601e;--tint:#f6ead0}
 .wool {--resource:#346b52;--tint:#deefe2}
 .ore {--resource:#54637d;--tint:#e5e9e8}
-.gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in .72s ease both}
+.gain {position:absolute;left:3px;top:3px;background:#397052;color:#fff8e3;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;pointer-events:none;animation:gain-in 1s ease-in-out both}
 .gain.spent {background:#6f4736}
-.harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:32px;height:39px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 1px #fff9;pointer-events:none;will-change:transform,opacity}
+.harvest-card {position:fixed;inset:0 auto auto 0;z-index:2;display:grid;place-items:center;width:33px;height:46px;border:1px solid var(--resource);border-radius:6px;color:var(--resource);background:var(--tint);box-shadow:0 4px 10px #172a248f,inset 0 0 0 2px #fff7;pointer-events:none;will-change:transform,opacity}
 .harvest-card.stolen-away {border-color:#a35047;box-shadow:0 4px 12px #742b37a0}
 .harvest-card.stolen-in {border-color:#a87941}
 .harvest-card small {position:absolute;right:-5px;top:-4px;border-radius:9px;padding:1px 4px;background:#284337;color:#fffae9;font-size:10px;font-weight:750}
-.stock.arrived {animation:stock-arrival .38s ease-out}
-.turn-arrived {animation:turn-arrival .36s ease-out}
-.dialog.panel-arrived {animation:panel-arrival .18s ease-out}
-.card-action {animation:card-action .38s ease-out}
-.card-received {animation:card-received .38s ease-out}
+.stock.arrived {animation:stock-arrival .62s ease-in-out}
+.turn-arrived {animation:turn-arrival .52s ease-in-out}
+.dialog.panel-arrived {animation:panel-arrival .3s ease-in-out}
+.card-action {animation:card-action .6s ease-in-out}
+.card-received {animation:card-received .58s ease-in-out}
 @keyframes gain-in {0%{transform:translateY(5px);opacity:0}22%,74%{opacity:1}100%{transform:translateY(-4px);opacity:0}}
 @keyframes stock-arrival {35%{box-shadow:0 0 0 2px #f8d790,0 0 18px #f8d79069}}
 @keyframes turn-arrival {from{opacity:.62;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
@@ -232,9 +232,6 @@ h1,h2,h3,p,ol,ul {margin:0}
 .turn-dock .button.primary {background:var(--table-accent);border-color:#edc88f;color:#233328;box-shadow:0 2px 0 #836038}
 .turn-dock .button.primary:not(:disabled):hover {background:#f1cc91}
 .waiting-turn {display:grid;place-items:center;min-height:62px;white-space:nowrap;padding:0 6px;font-size:12px;font-weight:680;color:var(--table-muted)}
-.ap {display:inline-flex;gap:3px}
-.ap i {width:7px;height:7px;border:1px solid #7f9787;border-radius:50%}
-.ap i.filled {background:var(--table-accent);border-color:var(--table-accent)}
 .mobile-standing,.mobile-only {display:none}
 .dialog {border:1px solid #c9c2ad;border-radius:13px;background:#fcf9ed;color:var(--ink);padding:0;width:min(560px,calc(100% - 28px));max-height:min(84dvh,740px);box-shadow:0 20px 60px #172d25aa;overflow:hidden}
 .dialog[open] {display:flex;flex-direction:column}
@@ -298,22 +295,12 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 .market-select>svg {margin-bottom:11px;color:#426b56}
 .port-summary {display:grid;gap:3px;border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:12px}
 .port-summary span {color:var(--muted)}
-.development-section {display:grid;gap:6px}
-.development-section+.development-section {border-top:1px solid var(--line);margin-top:13px;padding-top:11px}
-.development-section>h3 {color:var(--green);font:700 18px/1.15 var(--serif)}
-.development-section>h3 small {font:650 11px/1 system-ui,sans-serif;color:var(--muted);margin-left:4px}
-.development-caption {display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
-.development-card {display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:7px;background:#f7f2e4}
-.development-card .card-symbol {display:grid;place-items:center;border-radius:5px;color:#415f50;background:#e5e9d9;width:31px;height:33px}
-.development-card h3 {font-size:13px;color:#29483a}
-.development-card p {font-size:11px;line-height:1.32;color:var(--muted)}
-.development-card small {font-size:10px;color:#735231}
 .bandit-rivals {display:grid;gap:6px}
 .bandit-rival {justify-content:start;text-align:left}
 .bandit-rival svg {color:var(--owner-dark)}
 .bandit-rival small {margin-left:auto;color:var(--muted);font-weight:550}
 .victory {text-align:center;padding:7px 0 17px}
-.victory-medal {display:grid;place-items:center;margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:#eed5a3;color:#77521d;border:1px solid #cfab67;animation:victory-in .4s ease-out both}
+.victory-medal {display:grid;place-items:center;margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:#eed5a3;color:#77521d;border:1px solid #cfab67;animation:victory-in .68s ease-in-out both}
 @keyframes victory-in {from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
 .victory h3 {font:500 36px/1 var(--serif);letter-spacing:-.04em;color:var(--green)}
 .victory p {font-size:13px;color:#68725e;margin-top:7px}
@@ -473,7 +460,7 @@ input[type=checkbox] {accent-color:var(--green);width:17px;height:17px}
 }
 
 </style>
-<link rel="stylesheet" href="app.css?v=28">
+<link rel="stylesheet" href="app.css?v=30">
 </head>
 <body>
 <div id="app"></div>
@@ -499,10 +486,10 @@ const COST = {
                                       
 const DEVELOPMENT_COST = bag({wool:1, grain:1, ore:1});
 const RULES = {
-  minPlayers:2, players:4, setupRounds:2, actions:3, target:12, minTarget:8, maxTarget:18,
+  minPlayers:2, players:4, setupRounds:2, target:12, minTarget:8, maxTarget:18,
   points:{settlement:1, city:3, award:2},
-  marketRate:4, portRate:2, freeportRate:3, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
-  routeMinimum:5, militiaMinimum:3, cardLimit:4,
+  marketRate:4, portRate:2, freeportRate:3, bankSupply:19, banditRoll:7, discardLimit:7, maxOfferAmount:99, maxTradeDepth:3,
+  routeMinimum:5, militiaMinimum:3,
 };
 const CARDS = {
   knight:{name:'Knight', icon:'shield', description:'Move the bandit, steal a resource, and recruit a knight.', copies:14},
@@ -962,7 +949,7 @@ function newMatch(overrides                  , seed       , at = Date.now())    
   const {first,rolls}=rollForFirstSeat(settings.seed,players.length);
   const tally=rolls.map((totals,seat)=>names[seat]+' '+totals.join(' → ')).join(' · ');
   return {version:3,local:false,online:!!overrides.onlinePlayers,settings,board,players,buildings:{},roads:{},phase:'setup-settlement',active:first,turn:0,
-    ap:0,setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
+    setupSite:null,opening:{first,completed:0},dice:null,bandit:null,effects:newTurnEffects(),development:newDevelopment(settings.seed),
     produced:players.map(()=>empty()),harvests:[],discards:players.map(()=>0),rng:hash('dice/'+settings.seed),
     offers:[],nextOffer:1,journal:[{id:1,kind:'setup',actor:first,text:'Opening rolls · '+tally+'. '+names[first]+' won the opening roll.'}],
     nextEvent:2,winner:null,startedAt:at,finishedAt:null};
@@ -978,9 +965,20 @@ function startingResources(board      ,at       )      {
   return stock;
 }
 
+function bankStock(state){
+  if(state.bank)return state.bank;
+  return bag(Object.fromEntries(RES.map(resource=>[resource,
+    Math.max(0,RULES.bankSupply-state.players.reduce((held,player)=>held+player.stock[resource],0))])));
+}
+
+function availableFromBank(state,requested){
+  const stock=bankStock(state);
+  return bag(Object.fromEntries(RES.map(resource=>[resource,Math.min(stock[resource],requested[resource])])));
+}
+
 // A route measures the shortest connection between its most distant
 // junctions. A rival's building can be reached but cannot be passed through.
-function routeSpan(state      ,actor       ,extraEdge        )         {
+function routeSpan(state      ,actor       ,extraEdge,trace=null)         {
   const links=new Map                 ();
   const roadIds=Object.keys(state.roads).map(Number).filter(id=>state.roads[id]===actor);
   if(extraEdge!==undefined)roadIds.push(extraEdge);
@@ -994,14 +992,30 @@ function routeSpan(state      ,actor       ,extraEdge        )         {
   let longest=0;
   for(const first of links.keys()){
     const distances=new Map([[first,0]]);
+    const parents=trace?new Map():null;
     const queue=[first];
     for(const at of queue){
       const distance=distances.get(at) ;
-      longest=Math.max(longest,distance);
+      if(distance>longest){
+        longest=distance;
+        if(trace){
+          trace.length=0;
+          for(let vertex=at;parents.has(vertex);){
+            const previous=parents.get(vertex);
+            const edge=state.board.vertices[vertex].edges.find(id=>{
+              const {a,b}=state.board.edges[id];
+              return a===previous||b===previous;
+            });
+            trace.unshift(edge);
+            vertex=previous;
+          }
+        }
+      }
       if(at!==first&&state.buildings[at]&&state.buildings[at].owner!==actor)continue;
       for(const next of links.get(at) ){
         if(distances.has(next))continue;
         distances.set(next,distance+1);
+        parents?.set(next,at);
         queue.push(next);
       }
     }
@@ -1094,17 +1108,17 @@ function developmentCardsRemaining(state){
 }
 
 function cardPurchaseBlock(state      ,actor       )         {
-  if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Buy cards during your action phase.';
+  if(state.active!==actor||state.phase!=='actions')return 'Buy cards after rolling on your turn.';
   if(developmentCardsRemaining(state)===0)return 'The development deck is empty.';
-  if(state.players[actor].cards.length>=RULES.cardLimit)return 'Play a card to make room in your hand.';
   if(!has(state.players[actor].stock,DEVELOPMENT_COST))return 'Requires '+describe(DEVELOPMENT_COST)+'.';
   return '';
 }
 
 function cardPlayBlock(state      ,actor       ,card                )         {
-  if(state.active!==actor||state.phase!=='actions'||!state.ap)return 'Play cards during your action phase.';
+  if(state.active!==actor||state.phase!=='actions')return 'Play cards after rolling on your turn.';
   if(card.bought>=state.turn)return 'Ready on your next turn.';
   if(state.effects.cardPlayed)return 'You already played a card this turn.';
+  if(card.kind==='plenty'&&sum(bankStock(state))<2)return 'The bank has fewer than two resources left.';
   if(card.kind==='caravan'&&state.effects.freight)return 'Use your current freight discount first.';
   if(card.kind==='charter'&&!locations(state,actor,'road').length)return 'There are no connected edges available.';
   return '';
@@ -1114,7 +1128,6 @@ function constructionBlock(state      , actor       , type      )         {
   if (state.active!==actor) return 'Wait for your turn.';
   if (state.phase!=='actions') return state.phase==='roll' ? 'Roll the dice first.' : 'Finish starting placement first.';
   const free=type==='road'&&state.players[actor].freeRoads>0;
-  if (!state.ap&&!free) return 'No action points remain.';
   if (!locations(state,actor,type).length) return type==='settlement' ? 'Extend a road to an empty site at least two edges from other structures.' :
     type==='city' ? 'You need a settlement to upgrade.' : 'There are no connected edges available.';
   if(free)return '';
@@ -1152,20 +1165,44 @@ function close(state      ,id       ,status                )       {
   state.offers = state.offers.map(o=>o.id===id ? {...o,status} : o);
 }
 
-function expire(state      )       {
-  state.offers = state.offers.map(o=>o.status==='open'?{...o,status:'expired'}:o).slice(-24);
+const tradePending = offer => offer.status==='open'||offer.status==='approved';
+
+function closeTrade(state,offer,status){
+  if(!offer.group){close(state,offer.id,status);return;}
+  state.offers=state.offers.map(o=>{
+    if(o.id===offer.id&&(status==='accepted'||tradePending(o)))return {...o,status};
+    return o.group===offer.group&&tradePending(o)?{...o,status:'cancelled'}:o;
+  });
 }
 
-function openOffer(state      ,from       ,to       ,give    ,want    ,depth       )       {
-  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,status:'open'});
-  state.offers = state.offers.filter((o,index,list)=>o.status==='open'||index>=list.length-24);
-  event(state,from,'trade',state.players[from].name+(depth?' sent a counteroffer to ':' offered a trade to ')+state.players[to].name+'.');
+function expire(state      )       {
+  state.offers = state.offers.map(o=>tradePending(o)?{...o,status:'expired'}:o).slice(-24);
+}
+
+function openOffer(state      ,from       ,to       ,give    ,want    ,depth       ,group)       {
+  const declined=state.players[to].autoDeclineTrades===true;
+  state.offers.push({id:state.nextOffer++,from,to,give:{...give},want:{...want},turn:state.turn,depth,
+    ...(group?{group}:{}),status:declined?'rejected':'open'});
+  state.offers = state.offers.filter((o,index,list)=>tradePending(o)||index>=list.length-24);
+  if(!group||depth)event(state,from,'trade',state.players[from].name+(depth?' sent a counteroffer to ':' offered a trade to ')+state.players[to].name+'.');
+  if(declined)event(state,to,'trade',state.players[to].name+' automatically declined the offer.');
+}
+
+function completeTrade(state,offer){
+  const sender=state.players[offer.from], receiver=state.players[offer.to];
+  sender.stock=combine(combine(sender.stock,offer.give,-1),offer.want);
+  receiver.stock=combine(combine(receiver.stock,offer.want,-1),offer.give);
+  sender.stats.trades++;
+  receiver.stats.trades++;
+  closeTrade(state,offer,'accepted');
+  event(state,offer.to,'trade',sender.name+' and '+receiver.name+' traded '+describe(offer.give)+' for '+describe(offer.want)+'.');
 }
 
 function production(state      ,total       )       {
   state.produced = state.players.map(()=>empty());
   state.harvests = [];
   if (total===RULES.banditRoll) return;
+  const bank=bankStock(state), claims=[];
   for (const tile of state.board.tiles) {
     if (tile.number!==total || tile.id===state.bandit || !tileRevealed(state,tile)) continue;
     const yields=state.players.map(()=>0);
@@ -1175,12 +1212,23 @@ function production(state      ,total       )       {
       yields[building.owner] += building.kind==='city' ? 2 : 1;
     }
     yields.forEach((count,owner)=>{
-      if(!count)return;
-      state.produced[owner][tile.resource] += count;
-      state.players[owner].stock[tile.resource] += count;
-      state.players[owner].stats.collected += count;
-      state.harvests.push({tile:tile.id,owner,resource:tile.resource,count});
+      if(count)claims.push({tile:tile.id,resource:tile.resource,owner,count});
     });
+  }
+  for(const resource of RES){
+    const requests=claims.filter(claim=>claim.resource===resource);
+    let remaining=bank[resource];
+    const demand=requests.reduce((total,request)=>total+request.count,0);
+    if(demand>remaining&&new Set(requests.map(request=>request.owner)).size>1)continue;
+    for(const request of requests){
+      const {owner}=request, count=Math.min(remaining,request.count);
+      if(!count)break;
+      remaining-=count;
+      state.produced[owner][resource] += count;
+      state.players[owner].stock[resource] += count;
+      state.players[owner].stats.collected += count;
+      state.harvests.push({...request,count});
+    }
   }
 }
 
@@ -1210,13 +1258,25 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
   const fail = (error       )         => ({ok:false,error});
   if (!Number.isInteger(actor)||!state.players[actor]||!action||typeof action.type!=='string') return fail('Unknown player or action.');
   if (state.phase==='won') return fail('This match has ended.');
-  const reactive = action.type==='accept'||action.type==='reject'||action.type==='cancel'||action.type==='counter'||action.type==='discard';
+  const reactive = ['accept','reject','cancel','counter','discard','tradePreference'].includes(action.type);
   if (!reactive && state.active!==actor) return fail('Wait for your turn.');
   const next = draft(state);
   const player = next.players[actor];
   const name = player.name;
   let theftCard=null;
   switch (action.type) {
+    case 'tradePreference': {
+      if(typeof action.autoDecline!=='boolean')return fail('Choose whether to decline incoming offers.');
+      player.autoDeclineTrades=action.autoDecline;
+      if(action.autoDecline){
+        for(const offer of state.offers){
+          if(offer.to!==actor||offer.status!=='open')continue;
+          close(next,offer.id,'rejected');
+          event(next,actor,'trade',name+' automatically declined an offer from '+state.players[offer.from].name+'.');
+        }
+      }
+      break;
+    }
     case 'startSettlement':
     case 'startRoad': {
       const isSettlement = action.type==='startSettlement';
@@ -1229,7 +1289,7 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         next.phase = 'setup-road';
         event(next,actor,'setup',name+' founded a settlement.');
         if (state.opening && setupRound(state)===2) {
-          const resources = startingResources(state.board,action.at);
+          const resources = availableFromBank(state,startingResources(state.board,action.at));
           player.stock = combine(player.stock,resources);
           if(!state.online)event(next,actor,'setup',name+' received '+describe(resources)+' from their second settlement.');
         }
@@ -1257,7 +1317,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if (state.phase!=='roll') return fail('The dice can only be rolled once per turn.');
       next.dice = rollDice(next);
       const total = next.dice[0]+next.dice[1];
-      next.ap = RULES.actions;
       next.phase = 'actions';
       if(total===RULES.banditRoll){
         next.discards=state.players.map(discardCount);
@@ -1296,7 +1355,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       next.active = (actor+1)%state.players.length;
       next.turn++;
       next.phase = 'roll';
-      next.ap = 0;
       next.effects = newTurnEffects();
       break;
     case 'road':
@@ -1316,7 +1374,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
         if (action.type==='settlement') player.stats.settlements++;
         else player.stats.cities++;
       }
-      if(!free)next.ap--;
       event(next,actor,'build',name+(action.type==='city'?' upgraded a city.':' built a '+action.type+'.'));
       break;
     }
@@ -1329,7 +1386,6 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if(kind==='victory')player.developmentPoints++;
       else player.cards.push({id:state.development.nextId,kind,bought:state.turn});
       next.development={deck,nextId:state.development.nextId+1};
-      next.ap--;
       event(next,actor,'development',kind==='victory'?name+' gained a development victory point.':name+' drew a development card.');
       break;
     }
@@ -1359,93 +1415,117 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
       if(card.kind==='plenty'){
         if(!Array.isArray(action.resources)||action.resources.length!==2||!action.resources.every(isResource))
           return fail('Choose two resources.');
-        for(const resource of action.resources)player.stock[resource]++;
+        const requested=empty();
+        for(const resource of action.resources)requested[resource]++;
+        if(!has(bankStock(state),requested))return fail('The bank does not have those resources.');
+        player.stock=combine(player.stock,requested);
       }
       if(card.kind==='charter'){
         if(action.at===undefined||!locations(state,actor,'road').includes(action.at))return fail('Select a connected edge for this charter.');
         next.roads[action.at]=actor;
         player.stats.roads++;
       }
-      if(card.kind==='supplies')player.stock=combine(player.stock,COST.road);
+      if(card.kind==='supplies')player.stock=combine(player.stock,availableFromBank(state,COST.road));
       if(card.kind==='granary'){
         const city=Object.values(state.buildings).some(b=>b.owner===actor&&b.kind==='city');
-        player.stock=combine(player.stock,city?bag({grain:2}):bag({grain:1,wool:1}));
+        player.stock=combine(player.stock,availableFromBank(state,city?bag({grain:2}):bag({grain:1,wool:1})));
       }
       if(card.kind==='caravan')next.effects.freight=true;
       if(card.kind==='muster'){
         player.militia++;
-        player.stock.wool++;
+        player.stock.wool+=Math.min(1,bankStock(state).wool);
       }
       player.cards=player.cards.filter(c=>c.id!==card.id);
       next.effects.cardPlayed=true;
-      next.ap--;
       event(next,actor,'development',name+' played '+CARD_INFO[card.kind].name+(card.kind==='muster'?' · '+player.militia+' companies.':'.'));
       break;
     }
     case 'market': {
-      if (state.phase!=='actions'||!state.ap) return fail('An action point is required.');
+      if (state.phase!=='actions') return fail('Exchange resources after rolling on your turn.');
       if (!isResource(action.give)||!isResource(action.want)||action.give===action.want) return fail('Select two different resources.');
       const {rate,port,freight} = exchangeTerms(state,action.give,actor);
       if (player.stock[action.give]<rate) return fail('You need '+rate+' '+label(action.give)+' for this exchange.');
+      if (!bankStock(state)[action.want]) return fail('The bank is out of '+label(action.want)+'.');
       player.stock[action.give] -= rate;
       player.stock[action.want]++;
       player.stats.trades++;
-      next.ap--;
       if(port)next.effects.portUsed=true;
       if(freight)next.effects.freight=false;
       const venue=port?(port.resource==='any'?' at a freeport':' at a '+label(port.resource)+' port'):'';
       event(next,actor,'trade',name+' exchanged '+rate+' '+label(action.give)+' for 1 '+label(action.want)+venue+'.');
       break;
     }
-    case 'offer':
-      if (state.phase!=='actions'||!state.ap) return fail('An action point is required to complete a trade.');
-      if (!Number.isInteger(action.to)||!state.players[action.to]||action.to===actor) return fail('Choose a trading partner.');
+    case 'offer': {
+      if (state.phase!=='actions') return fail('Offer trades after rolling on your turn.');
       if (!terms(action.give,action.want)) return fail('Offer and request different resources, with at least one on each side.');
       if (!has(player.stock,action.give)) return fail('You cannot afford your offer.');
-      if (state.offers.some(o=>o.status==='open' && ((o.from===actor&&o.to===action.to)||(o.to===actor&&o.from===action.to))))
+      if(action.to===undefined){
+        if(state.offers.some(o=>tradePending(o)&&(o.from===actor||o.to===actor)))
+          return fail('Resolve or cancel your current offer first.');
+        const group=next.nextOffer;
+        event(next,actor,'trade',name+' offered a trade to everyone.');
+        for(const rival of state.players){
+          if(rival.id!==actor)openOffer(next,actor,rival.id,action.give,action.want,0,group);
+        }
+        break;
+      }
+      if (!Number.isInteger(action.to)||!state.players[action.to]||action.to===actor) return fail('Choose a trading partner.');
+      if (state.offers.some(o=>tradePending(o) && ((o.from===actor&&o.to===action.to)||(o.to===actor&&o.from===action.to))))
         return fail('Resolve or cancel your existing offer with this player first.');
       openOffer(next,actor,action.to,action.give,action.want,0);
       break;
+    }
     case 'accept':
     case 'reject':
     case 'cancel':
-    case 'counter': {
-      const offer = state.offers.find(o=>o.id===action.id&&o.status==='open'&&o.turn===state.turn);
+    case 'counter':
+    case 'completeTrade': {
+      const offer = state.offers.find(o=>o.id===action.id&&o.turn===state.turn);
       if (state.phase!=='actions'||!offer||(offer.from!==state.active&&offer.to!==state.active)) return fail('This offer has expired.');
       if (action.type==='cancel') {
         if (offer.from!==actor) return fail('Only the sender can cancel this offer.');
-        close(next,offer.id,'cancelled');
+        if(offer.group&&offer.depth===0){
+          if(!state.offers.some(o=>o.group===offer.group&&tradePending(o)))return fail('This offer has expired.');
+          closeTrade(next,offer,'cancelled');
+        }else{
+          if(!tradePending(offer))return fail('This offer has expired.');
+          close(next,offer.id,'cancelled');
+        }
         event(next,actor,'trade',name+' cancelled a trade offer.');
         break;
       }
+      if(action.type==='completeTrade'){
+        if(offer.from!==actor||offer.status!=='approved')return fail('Choose a player who accepted your offer.');
+        if(!has(player.stock,offer.give)||!has(state.players[offer.to].stock,offer.want))
+          return fail('A player can no longer afford the trade.');
+        completeTrade(next,offer);
+        break;
+      }
       if (offer.to!==actor) return fail('Only the recipient can respond.');
+      if (!tradePending(offer)) return fail('This offer has expired.');
       if (action.type==='reject') {
         close(next,offer.id,'rejected');
         event(next,actor,'trade',name+' declined a trade offer.');
         break;
       }
-      if (!state.ap) return fail('The active player has no action points remaining.');
+      if(offer.status!=='open')return fail('You already accepted this offer.');
       if (action.type==='counter') {
         if (offer.depth>=RULES.maxTradeDepth) return fail('This offer has reached its counteroffer limit.');
         if (!terms(action.give,action.want)||!has(player.stock,action.give)) return fail('The counteroffer terms are invalid or unaffordable.');
         close(next,offer.id,'countered');
-        openOffer(next,actor,offer.from,action.give,action.want,offer.depth+1);
+        openOffer(next,actor,offer.from,action.give,action.want,offer.depth+1,offer.group);
       } else {
-        const sender = next.players[offer.from];
+        const sender = state.players[offer.from];
         if (!has(sender.stock,offer.give)||!has(player.stock,offer.want)) return fail('A player can no longer afford the trade.');
-        sender.stock = combine(combine(sender.stock,offer.give,-1),offer.want);
-        player.stock = combine(combine(player.stock,offer.want,-1),offer.give);
-        sender.stats.trades++;
-        player.stats.trades++;
-        next.ap--;
-        close(next,offer.id,'accepted');
-        event(next,actor,'trade',sender.name+' and '+name+' traded '+describe(offer.give)+' for '+describe(offer.want)+'.');
+        if(offer.group&&offer.from===state.active){
+          close(next,offer.id,'approved');
+          event(next,actor,'trade',name+' accepted '+sender.name+'’s offer and is waiting for confirmation.');
+        }else completeTrade(next,offer);
       }
       break;
     }
     default: return fail('Unknown action.');
   }
-  if (next.phase==='actions' && !next.ap) expire(next);
   if(action.type==='road'||action.type==='settlement'||action.type==='playCard'){
     const old=bonuses(state), updated=bonuses(next);
     for(const [key,name] of [['route','Trade Route'],['militia','Militia Standard']]         ){
@@ -1462,20 +1542,25 @@ function apply(state      ,actor       ,action       ,now = Date.now())         
     expire(next);
     event(next,contender,'win',next.players[contender].name+' won with '+score(next,contender)+' points.');
   }
+  // Bot lookahead starts with a public bank count and redacted rival hands.
+  if(state.bank){
+    next.bank=bag(Object.fromEntries(RES.map(resource=>[resource,state.bank[resource]+
+      state.players.reduce((delta,p)=>delta+p.stock[resource]-next.players[p.id].stock[resource],0)])));
+  }
   return {ok:true,state:next,theft:theftCard};
 }
 
 // Bots get their own stock and trade terms addressed to them. The roll stream,
 // private inventories, unrelated offers and actual per-player yields stay out.
 function botView(state      ,actor       )        {
-  return {...state,rng:0,produced:[],harvests:[],journal:[],offers:state.offers.filter(o=>o.from===actor||o.to===actor),
+  return {...state,bank:bankStock(state),rng:0,produced:[],harvests:[],journal:[],offers:state.offers.filter(o=>o.from===actor||o.to===actor),
     development:{...state.development,remaining:state.development.deck.length,deck:[]},
     players:state.players.map(p=>({...p,cards:p.id===actor?[...p.cards]:[],stock:p.id===actor?{...p.stock}:empty(),
       visibleCount:p.id===actor?undefined:handCount(p),stats:{...p.stats,collected:0}}))};
 }
 
 function available(state      , actor       )           {
-  if (state.active!==actor||state.phase==='won') return [];
+  if (state.active!==actor||state.phase==='won'||state.phase==='discard') return [];
   if (state.phase==='setup-settlement'||state.phase==='setup-road') {
     const type = state.phase==='setup-settlement' ? 'startSettlement' : 'startRoad';
     return locations(state,actor,type).map(at=>({type,at}));
@@ -1486,13 +1571,11 @@ function available(state      , actor       )           {
     return victims.length?victims.map(victim=>({type:'bandit',at,victim})):[{type:'bandit',at}];
   });
   const actions          = [{type:'end'}];
-  if(state.players[actor].freeRoads>0){
-    for(const at of locations(state,actor,'road'))actions.push({type:'road',at});
-  }
-  if (!state.ap) return actions;
+  const bank=bankStock(state);
   for (const type of ['settlement','city','road']){
-    if(type==='road'&&state.players[actor].freeRoads>0)continue;
-    if(has(state.players[actor].stock,COST[type]))for(const at of locations(state,actor,type))actions.push({type,at});
+    if((type==='road'&&state.players[actor].freeRoads>0)||has(state.players[actor].stock,COST[type])){
+      for(const at of locations(state,actor,type))actions.push({type,at});
+    }
   }
   if(!cardPurchaseBlock(state,actor))actions.push({type:'buyCard'});
   for(const card of state.players[actor].cards){
@@ -1509,15 +1592,17 @@ function available(state      , actor       )           {
     }else if(card.kind==='monopoly'){
       for(const resource of RES)actions.push({...play,resource});
     }else if(card.kind==='plenty'){
-      RES.forEach((first,i)=>RES.slice(i).forEach(second=>actions.push({...play,resources:[first,second]})));
+      RES.forEach((first,i)=>RES.slice(i).forEach(second=>{
+        if(bank[first]>=(first===second?2:1)&&bank[second]>0)actions.push({...play,resources:[first,second]});
+      }));
     }else actions.push(play);
   }
   for (const give of RES) if (state.players[actor].stock[give]>=marketRate(state,give))
-    for (const want of RES) if (give!==want) actions.push({type:'market',give,want});
+    for (const want of RES) if (give!==want&&bank[want]>0) actions.push({type:'market',give,want});
   return actions;
 }
 
-return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,apply,botView,available};
+return {newTurnEffects,DEFAULTS,settingsOf,openingSeat,newDevelopment,newMatch,setupRound,startingResources,bankStock,routeSpan,bonuses,score,spacing,connected,locations,banditSites,handCount,discardCount,banditVictims,ownedPorts,exchangeTerms,marketRate,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,constructionBlock,tradePending,apply,botView,available};
 })();
 
 modules["ai.ts"] = (() => {
@@ -1680,7 +1765,7 @@ function rank(state      ,actor       )                                 {
       case 'bandit': value=12+banditValue(action);break;
       case 'buyCard': {
         const cards=state.players[actor].cards.length;
-        value=2.7-cards*1.14+(cards===0&&state.ap>1?.3:0)+(points+1>=target?1.6:0);
+        value=2.7-cards*1.14+(cards===0?.3:0)+(points+1>=target?1.6:0);
         break;
       }
       case 'playCard': {
@@ -1705,7 +1790,7 @@ function rank(state      ,actor       )                                 {
         if(kind==='granary')value=2.0+(potential(combine(stock,bag({grain:1,wool:1})),plans,yields)-baseline);
         if(kind==='caravan'){
           const candidates=RES.filter(r=>stock[r]>=marketRate(state,r)-1);
-          value=state.ap<2||!candidates.length ? -.8 : 1.3;
+          value=!candidates.length ? -.8 : 1.3;
           if(value>0&&plans.some(p=>RES.some(r=>stock[r]<p.cost[r])))value+=1.4;
         }
         if(kind==='muster'){
@@ -1728,7 +1813,7 @@ function rank(state      ,actor       )                                 {
       case 'roll': value = 50; break;
     }
     if (ease && action.type!=='end' && value>-0.6 && value<90) {
-      const noise = (hash(state.settings.seed+'/'+actor+'/'+state.turn+'/'+state.ap+'/'+actionKey(action))%1000)/1000;
+      const noise = (hash(state.settings.seed+'/'+actor+'/'+state.turn+'/'+actionKey(action))%1000)/1000;
       value += (noise-.5)*(state.turn?2.2:9);
     }
     return {action,value};
@@ -1739,15 +1824,15 @@ function choose(state      ,actor       )         {
   if(state.phase==='discard'&&state.discards[actor])return {type:'discard',cards:selectDiscards(state,actor)};
   const ranked = rank(state,actor);
   if (!ranked.length || ranked[0].value<=0) return {type:'end'};
-  if (state.settings.difficulty!=='hard'||state.phase!=='actions'||state.ap<2||ranked[0].value>=100) return ranked[0].action;
+  if (state.settings.difficulty!=='hard'||state.phase!=='actions'||ranked[0].value>=100) return ranked[0].action;
   // A bounded beam of 4 × 3 × 2, from the bot's redacted view.
-  const explore = (position      ,depth       ,width       )         => {
-    if (!depth || position.phase!=='actions' || !position.ap) return 0;
+  const explore = (position,width) => {
+    if (width<2||position.phase!=='actions') return 0;
     let best = 0;
     for (const {action,value} of rank(position,actor).slice(0,width)) {
       if (action.type==='end'||value<-.3) continue;
       const outcome = apply(position,actor,action,position.startedAt);
-      if (outcome.ok) best = Math.max(best,value+0.63*explore(outcome.state,depth-1,width-1));
+      if (outcome.ok) best = Math.max(best,value+0.63*explore(outcome.state,width-1));
     }
     return best;
   };
@@ -1757,7 +1842,7 @@ function choose(state      ,actor       )         {
     if (action.type==='end'||value<-.3) continue;
     const outcome = apply(state,actor,action,state.startedAt);
     if (!outcome.ok) continue;
-    const line = value+0.63*explore(outcome.state,state.ap-1,3);
+    const line = value+0.63*explore(outcome.state,3);
     if (line>best) { best=line; pick=action; }
   }
   return pick;
@@ -1792,7 +1877,7 @@ function answerTrade(state      ,actor       ,offer      )         {
 }
 
 function initiateTrade(state      ,actor       )              {
-  if (state.phase!=='actions'||state.active!==actor||!state.ap||
+  if (state.phase!=='actions'||state.active!==actor||
     state.offers.some(o=>o.from===actor&&o.turn===state.turn)) return null;
   const stock = state.players[actor].stock;
   const yields = output(state,actor);
@@ -1802,7 +1887,7 @@ function initiateTrade(state      ,actor       )              {
   let best = .75;
   let offer             = null;
   for (const partner of state.players) {
-    if (partner.id===actor||score(state,partner.id)>=state.settings.target-2 ||
+    if (partner.id===actor||partner.autoDeclineTrades===true||score(state,partner.id)>=state.settings.target-2 ||
         state.offers.some(o=>o.from===actor&&o.to===partner.id&&state.turn-o.turn<9)) continue;
     const otherYields = output(state,partner.id);
     for (const want of RES) {
@@ -1812,7 +1897,7 @@ function initiateTrade(state      ,actor       )              {
         const terms = {give:bag({[give]:1}),want:bag({[want]:1})};
         const value = potential(exchange(stock,terms.give,terms.want),plans,yields)-baseline +
           Math.min(.6,otherYields[want]*.035)+(otherYields[give]===0?.16:0);
-        if (value>best) { best=value; offer={type:'offer',to:partner.id,...terms}; }
+        if (value>best) { best=value; offer={type:'offer',...terms}; }
       }
     }
   }
@@ -1840,7 +1925,6 @@ function decode(raw            )             {
       data.players.length<RULES.minPlayers || data.players.length>RULES.players || !Array.isArray(data.journal) || !Array.isArray(data.offers) ||
       !Number.isSafeInteger(data.rng)||data.rng<1||data.rng>0xffffffff||
       !Number.isSafeInteger(data.turn)||data.turn<0||!Number.isInteger(data.active)||!data.players[data.active]||
-      !Number.isInteger(data.ap)||data.ap<0||data.ap>RULES.actions||
       !['setup-settlement','setup-road','roll','discard','bandit','actions','won'].includes(data.phase)) return null;
     const playerCount = data.players.length;
     const settings = settingsOf({...data.settings,bots:playerCount-1});
@@ -1882,6 +1966,7 @@ function decode(raw            )             {
       data.discards=data.players.map(p=>data.phase==='bandit'?discardCount(p):0);
       if(data.discards.some(Boolean))data.phase='discard';
     }
+    delete data.ap;
     const state = {...data,settings,board,opening:data.opening??null,harvests:data.harvests??[]}         ;
     if(state.discards.length!==playerCount||state.discards.some((count,id)=>!Number.isSafeInteger(count)||count<0||
        (count>0&&count!==discardCount(state.players[id])))||(state.phase==='discard')!==state.discards.some(Boolean)||
@@ -1895,7 +1980,7 @@ function decode(raw            )             {
     const cardIds=new Set        ();
     for(const player of state.players){
       if(!Number.isInteger(player.militia)||player.militia<0||!Number.isSafeInteger(player.freeRoads)||player.freeRoads<0||
-        !Number.isSafeInteger(player.developmentPoints)||player.developmentPoints<0||!Array.isArray(player.cards)||player.cards.length>RULES.cardLimit)return null;
+        !Number.isSafeInteger(player.developmentPoints)||player.developmentPoints<0||!Array.isArray(player.cards))return null;
       for(const card of player.cards){
         if(!Number.isSafeInteger(card.id)||card.id<1||card.id>=state.development.nextId||cardIds.has(card.id)||
            (!Object.hasOwn(CARD_INFO,card.kind)||card.kind==='victory')||!Number.isInteger(card.bought)||card.bought<1||card.bought>state.turn)return null;
@@ -1923,12 +2008,13 @@ return {SLOT,encode,decode};
 
 modules["art.mjs"] = (() => {
 const {hash,pips,RES,COLORS} = modules["rules.ts"];
+const TERRAIN_SHEET='terrain-sheet.webp?v=22';
 const PALETTE = {
   wood:{base:'#284f3d',highlight:'#3f7453',dark:'#132e26',ink:'#315c43',name:'Pine forest'},
   brick:{base:'#aa583c',highlight:'#e99166',dark:'#76392d',ink:'#a8543d',name:'Clay ridge'},
   grain:{base:'#bd8b24',highlight:'#f3ca58',dark:'#765821',ink:'#93651c',name:'Grain fields'},
-  wool:{base:'#8ab694',highlight:'#c1e3bd',dark:'#517b60',ink:'#42725a',name:'Sheep pasture'},
-  ore:{base:'#5a7685',highlight:'#aac0cc',dark:'#334854',ink:'#526d7d',name:'Ore mountains'},
+  wool:{base:'#879757',highlight:'#b9c287',dark:'#50663f',ink:'#42725a',name:'Sheep pasture'},
+  ore:{base:'#77766e',highlight:'#bbb7aa',dark:'#494943',ink:'#526d7d',name:'Ore mountains'},
 };
 
 function polygon(ctx,points,fill,stroke,width=1) {
@@ -2056,7 +2142,7 @@ function compass(ctx,x,y,r) {
 
 function resourceColor(index) {return PALETTE[RES[index]].ink;}
 
-return {PALETTE,terrain,piece,banditPiece,token,compass,resourceColor};
+return {PALETTE,TERRAIN_SHEET,terrain,piece,banditPiece,token,compass,resourceColor};
 })();
 
 modules["icons.mjs"] = (() => {
@@ -2103,6 +2189,7 @@ const SHAPES = {
   sound:'<path d="m3 9 4 0 5-4v14l-5-4H3zm12 .2a4 4 0 0 1 0 5.6m2.4-8.2a7.8 7.8 0 0 1 0 10.8"/>',
   mute:'<path d="m3 9 4 0 5-4v14l-5-4H3zm12 1 5 5m0-5-5 5"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  replay:'<path d="M4 11a8 8 0 1 1 2.3 6.7M4 11V5m0 6h6"/>',
   shuffle:'<path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2.5 0 4-2 5.5-4m3-5c1.4-2 3.1-3 5.5-3h2m-4-4 4 4-4 4"/>',
 };
 
@@ -2114,19 +2201,50 @@ return {icon};
 })();
 
 modules["resource-art.mjs"] = (() => {
+const {CARD_INFO,label} = modules["rules.ts"];
+const {icon} = modules["icons.mjs"];
+const developmentFaces=['knight','victory','roads','monopoly','plenty','back'];
+
 function resourceArt(resource){
   return '<span class="resource-art art-'+resource+'" aria-hidden="true"></span>';
 }
 
-return {resourceArt};
+function developmentArt(kind){
+  const slot=developmentFaces.indexOf(kind);
+  if(slot<0)return '<span class="development-art development-art-fallback" aria-hidden="true">'+icon(CARD_INFO[kind]?.icon??'cards',36)+'</span>';
+  return '<span class="development-art" style="--dev-x:'+(slot%3*50)+'%;--dev-y:'+(Math.floor(slot/3)*100)+'%" aria-hidden="true"></span>';
+}
+
+function handCardLabel(key,count){
+  if(key==='development-victory')return 'Victory Point cards, '+count+' '+(count===1?'point':'points')+' already scored';
+  if(key.startsWith('development-'))return CARD_INFO[key.slice(12)].name+', '+count+' '+(count===1?'card':'cards');
+  return count+' '+label(key);
+}
+
+const handDepth=count=>Math.min(4,Math.max(0,count-1));
+const handLayers=count=>Array.from({length:handDepth(count)},(_,i)=>'<i style="--layer:'+(i+1)+'"></i>').join('');
+
+return {resourceArt,developmentArt,handCardLabel,handDepth,handLayers};
 })();
 
 modules["camera.mjs"] = (() => {
-const {terrain,piece,banditPiece,token,compass} = modules["art.mjs"];
+const {TERRAIN_SHEET,terrain,piece,banditPiece,token,compass} = modules["art.mjs"];
 const {COLORS,RES,RULES,hash,nextRandom} = modules["rules.ts"];
 const {shoreRings} = modules["board.ts"];
 const terrainAtlas=new Image();
-terrainAtlas.src='terrain-sheet.webp?v=20';
+terrainAtlas.src=TERRAIN_SHEET;
+const SHORE_RIM={width:.066,color:'#d9c995'};
+const SHORE_HIGHLIGHT='#ecd598c7';
+const SHORE_BANDS=[
+  {width:.66,color:'#142f3bd1',blur:15},
+  {width:.48,color:'#80adb14a'},
+  {width:.35,color:'#569b955b'},
+  {width:.24,color:'#82b1a84c'},
+  {width:.15,color:'#aed0b79e'},
+  {width:.105,color:'#243b379f'},
+  SHORE_RIM
+];
+
 function ocean(ctx,w,h) {
   ctx.fillStyle='#285356';ctx.fillRect(0,0,w,h);
   ctx.save();
@@ -2181,7 +2299,7 @@ function fallbackSailboat(ctx){
 function sailboat(ctx,resource,sprite,trim){
   const freeport=resource==='any';
   const top=11-PORT_HEIGHT;
-  const labelX=PORT_WIDTH*.10, labelY=top+PORT_HEIGHT*.42;
+  const labelX=PORT_WIDTH*.065, markY=top+PORT_HEIGHT*.36, rateY=top+PORT_HEIGHT*.59;
   ctx.lineJoin='round';
   ctx.lineCap='round';
   ctx.beginPath();ctx.ellipse(0,9,PORT_WIDTH*.43,3,0,0,Math.PI*2);
@@ -2199,20 +2317,22 @@ function sailboat(ctx,resource,sprite,trim){
 
   ctx.fillStyle='#302820';ctx.textAlign='center';ctx.textBaseline='middle';
   if(freeport){
-    ctx.font='800 11px system-ui';ctx.fillText('?',labelX,labelY-4.2);
+    ctx.font='800 9px system-ui';ctx.fillText('?',labelX,markY,7);
   }else if(sprite.naturalWidth){
     const frame=sprite.naturalWidth/3,index=RES.indexOf(resource);
-    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,labelX-5,labelY-9.2,10,10);
+    const markSize=9.4;
+    ctx.drawImage(sprite,index%3*frame,Math.floor(index/3)*frame,frame,frame,labelX-markSize/2,markY-markSize/2,markSize,markSize);
   }
-  ctx.font='800 9px system-ui';
-  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',labelX,labelY+5.1);
+  ctx.font='800 8px system-ui';
+  ctx.fillText((freeport?RULES.freeportRate:RULES.portRate)+':1',labelX,rateY,PORT_WIDTH*.52);
 }
 
 const clampUnit=value=>Math.max(0,Math.min(1,value));
 const progress=(start,now,duration)=>clampUnit((now-start)/duration);
-const easeOut=value=>1-(1-value)**3;
-const MOTION={road:340,settlement:420,city:440,bandit:480,roll:650};
-const TOKEN_OFFSET=.12, BANDIT_PERCH=12;
+const easeInOut=value=>value*value*(3-2*value);
+const MOTION={road:380,settlement:420,city:460,bandit:800,roll:820,selection:300};
+const BUILDING_CONTACT=.72;
+const TOKEN_SIZE=1.8, BANDIT_SIZE=.86, BANDIT_PERCH=13;
 const MIN_ZOOM=.82, MAX_ZOOM=3.4;
 const clampZoom=value=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));
 const isEdgeSite=type=>type==='road'||type==='startRoad'||type==='charter';
@@ -2333,7 +2453,7 @@ class BoardView {
       this.paint(now);
       this.onFrame?.();
       if(this.roadMotion.size||this.buildingMotion.size||this.banditMotion||
-        now<this.rollStarted+MOTION.roll||now<this.selectionStarted+220)this.renderSoon();
+        now<this.rollStarted+MOTION.roll||now<this.selectionStarted+MOTION.selection)this.renderSoon();
     });
   }
   reset(){this.zoom=1;this.dx=0;this.dy=0;this.renderSoon();}
@@ -2373,7 +2493,7 @@ class BoardView {
     const port=this.model.board.ports.find(item=>{
       const at=this.project(this.portPoint(item));
       const unit=this.portScale;
-      return Math.abs(p.x-at.x)<=25*unit+3 && p.y>=at.y-31*unit-3 && p.y<=at.y+13*unit+3;
+      return Math.abs(p.x-at.x)<=PORT_WIDTH/2*unit+5 && p.y>=at.y-(PORT_HEIGHT-11)*unit-5 && p.y<=at.y+11*unit+5;
     });
     if(port){this.onInspect(port,p);return;}
     const tile=this.model.board.tiles.find(t=>{
@@ -2470,7 +2590,9 @@ class BoardView {
     const edge=this.model.board.edges[port.edge];
     const tile=this.model.board.tiles[edge.tiles[0]];
     const at=this.mid(port.edge);
-    return {x:at.x+(at.x-tile.x)*.43,y:at.y+(at.y-tile.y)*.43};
+    const offset=at.y>tile.y+.1?1.1:.92;
+    const centerOffset=(PORT_HEIGHT/2-11)*this.portScale/this.transform.scale;
+    return {x:at.x+(at.x-tile.x)*offset,y:at.y+(at.y-tile.y)*offset+centerOffset};
   }
   project(point){const {x,y,scale}=this.transform;return {x:x+point.x*scale,y:y+point.y*scale};}
   path(ctx,points){
@@ -2508,7 +2630,7 @@ class BoardView {
       ocean(base,w,h);
       const coast=this.rings.map(ring=>ring.map(id=>this.project(board.vertices[id])));
       base.lineJoin='round';base.lineCap='round';
-      for(const [width,color,blur] of [[.66,'#142f3bd1',15],[.48,'#80adb14a',0],[.35,'#569b955b',0],[.24,'#82b1a84c',0],[.15,'#aed0b79e',0],[.105,'#243b379f',0],[.066,'#d9c995',0]]){
+      for(const {width,color,blur=0} of SHORE_BANDS){
         base.shadowBlur=blur;base.shadowColor='#092c33df';base.shadowOffsetY=blur?5:0;
         for(const ring of coast){
           this.path(base,ring);base.lineWidth=Math.max(width*scale,1);base.strokeStyle=color;base.stroke();
@@ -2527,7 +2649,20 @@ class BoardView {
           base.textAlign='start';base.textBaseline='alphabetic';
         }else base.drawImage(this.images[t.id],p.x-112*s,p.y-118*s,224*s,236*s);
       }
-      for(const ring of coast){this.path(base,ring);base.lineWidth=Math.max(1.1,scale*.017);base.strokeStyle='#ecd598c7';base.stroke();}
+      const rimWidth=Math.max(1,SHORE_RIM.width*scale);
+      const highlightWidth=Math.max(1.1,scale*.017);
+      // Land covers half the coastal rim, and the highlight extends onto that land.
+      base.beginPath();
+      for(const edge of board.edges){
+        if(edge.tiles.length!==2)continue;
+        const a=this.project(board.vertices[edge.a]), b=this.project(board.vertices[edge.b]);
+        base.moveTo(a.x,a.y);base.lineTo(b.x,b.y);
+      }
+      base.lineWidth=(rimWidth+highlightWidth)/2;
+      base.strokeStyle=SHORE_RIM.color;base.stroke();
+      base.lineWidth=highlightWidth;
+      base.strokeStyle=SHORE_HIGHLIGHT;base.stroke();
+      for(const ring of coast){this.path(base,ring);base.stroke();}
       if(w>650&&h>300)compass(base,w-(model.hero?54:90),h-63,26);
       if(model.hero&&w>575){
         base.font='10px system-ui';base.letterSpacing='2px';base.fillStyle='#c7d3adba';
@@ -2542,9 +2677,13 @@ class BoardView {
     const zoomRatio=this.zoom/MIN_ZOOM;
     const baseScale=fit*MIN_ZOOM;
     const unit=Math.max(.49,Math.min(1.05,baseScale/70))*zoomRatio;
-    this.portScale=Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
-    const tokenUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
-    const pulse=1-progress(this.rollStarted,now,MOTION.roll);
+    const markerUnit=Math.min(w<550?.64:.74,board.custom?baseScale/36:1)*zoomRatio;
+    // Keep the terrain visible around the counters on phone-sized boards.
+    const phoneLayout=w<550||matchMedia('(pointer: coarse) and (max-height: 580px)').matches;
+    const tokenUnit=Math.min(markerUnit*TOKEN_SIZE,scale*(phoneLayout?.030:.044));
+    const portUnit=1.31*Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
+    this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*tokenUnit/PORT_WIDTH);
+    const pulse=1-easeInOut(progress(this.rollStarted,now,MOTION.roll));
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
       if(this.hiddenTiles.has(t.id))continue;
@@ -2559,7 +2698,7 @@ class BoardView {
         ctx.fillStyle='rgba(255,230,153,'+(pulse*.28)+')';ctx.fill();
         ctx.strokeStyle='rgba(251,218,115,'+(pulse*.65)+')';ctx.lineWidth=2*zoomRatio;ctx.stroke();
       }
-      ctx.save();ctx.translate(x,y+scale*TOKEN_OFFSET);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
+      ctx.save();ctx.translate(x,y);ctx.scale(tokenUnit,tokenUnit);token(ctx,0,0,t.number,active);ctx.restore();
     }
     const seat=model.seat??0;
     const own=model.players?.[seat]?.color||'amber';
@@ -2583,11 +2722,16 @@ class BoardView {
       const b=board.vertices[motion?.reversed?edge.a:edge.b];
       const middle=this.project({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
       const phase=motion?progress(motion.start,now,motion.duration):1;
-      const build=easeOut(phase);
+      const build=easeInOut(phase);
       const dx=(b.x-a.x)*scale*.68,dy=(b.y-a.y)*scale*.68;
       const x=middle.x-dx/2,y=middle.y-dy/2;
       const tipX=x+dx*build,tipY=y+dy*build;
       ctx.save();ctx.lineCap='round';ctx.globalAlpha=preview?.68:Math.min(1,build*4);
+      if(!preview&&model.highlightedRoads?.includes(id)){
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tipX,tipY);
+        ctx.strokeStyle='#ffe19d';ctx.lineWidth=14*unit;
+        ctx.shadowColor='#ffc355';ctx.shadowBlur=10*zoomRatio;ctx.stroke();ctx.shadowBlur=0;
+      }
       for(const [size,stroke,offset] of [[10,'#233b32b9',1.5],[7.7,palette.dark,0],[5.2,palette.hex,-1],[1.1,'#fff0ba92',-2.3]]){
         ctx.beginPath();ctx.moveTo(x,y+offset*unit);ctx.lineTo(tipX,tipY+offset*unit);
         ctx.strokeStyle=stroke;ctx.lineWidth=size*unit;ctx.stroke();
@@ -2612,7 +2756,7 @@ class BoardView {
       }
       const city=site.type==='city',edge=isEdgeSite(site.type);
       const radius=(edge?4.5:city?10:6.2)*unit+1.2*zoomRatio;
-      const focus=site===this.selected?easeOut(progress(this.selectionStarted,now,220)):1;
+      const focus=site===this.selected?easeInOut(progress(this.selectionStarted,now,MOTION.selection)):1;
       ctx.save();
       ctx.shadowColor='#ffcf62';ctx.shadowBlur=(active?14:6)*zoomRatio;
       ctx.beginPath();ctx.arc(x,y,active?radius+3*focus*zoomRatio:radius,0,Math.PI*2);
@@ -2625,15 +2769,16 @@ class BoardView {
       const motion=this.buildingMotion.get(id);
       const phase=motion?progress(motion.start,now,motion.duration):1;
       const tint=model.players?.[building.owner]?.color||own;
-      const fall=clampUnit(phase/.62);
-      const lift=Math.min(43,baseScale*.9)*zoomRatio*(1-fall)**2;
-      const settle=Math.sin(clampUnit((phase-.62)/.38)*Math.PI);
+      const fall=clampUnit(phase/BUILDING_CONTACT)**2;
+      const lift=Math.min(34,baseScale*.72)*zoomRatio*(1-fall);
+      const rebound=clampUnit((phase-BUILDING_CONTACT)/(1-BUILDING_CONTACT));
+      const bounce=8*unit*rebound*(1-rebound);
       if(motion?.before&&fall<1){
         ctx.save();ctx.globalAlpha=1-fall;piece(ctx,x,y,motion.before.kind,tint,unit);ctx.restore();
       }
-      if(phase>.56)landingDust(ctx,x,y,unit,(phase-.56)/.44);
-      ctx.save();ctx.globalAlpha=Math.min(1,phase*7);
-      piece(ctx,x,y-lift-settle*2*unit,building.kind,tint,unit*(.82+.18*fall+.08*settle));
+      if(rebound>0)landingDust(ctx,x,y,unit*.85,rebound);
+      ctx.save();ctx.globalAlpha=easeInOut(clampUnit(phase/.15));
+      piece(ctx,x,y-lift-bounce,building.kind,tint,unit*(.94+.06*fall));
       ctx.restore();
     }
     if(ghost&&!isEdgeSite(ghost.type)&&!isBanditSite(ghost.type)){
@@ -2647,19 +2792,20 @@ class BoardView {
       const motion=banditPreview?null:this.banditMotion;
       const phase=motion?progress(motion.start,now,MOTION.bandit):1;
       const from=Number.isInteger(motion?.from)?this.project(board.tiles[motion.from]):target;
-      const fraction=easeOut(phase);
+      const fraction=easeInOut(phase);
       const x=from.x+(target.x-from.x)*fraction;
-      const perch=scale*TOKEN_OFFSET-tokenUnit*BANDIT_PERCH;
-      const lift=Math.sin(phase*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
+      const banditUnit=markerUnit*BANDIT_SIZE;
+      const perch=-tokenUnit*BANDIT_PERCH;
+      const lift=Math.sin(fraction*Math.PI)*Math.min(30,baseScale*.7)*zoomRatio;
       const y=from.y+(target.y-from.y)*fraction+perch-lift;
-      if(motion&&phase>.72)landingDust(ctx,target.x,target.y+perch,tokenUnit,(phase-.72)/.28);
+      if(motion&&phase>.72)landingDust(ctx,target.x,target.y+perch,banditUnit,(phase-.72)/.28);
       const opacity=banditPreview ? .76 : motion&&from===target ? Math.min(1,phase*6) : 1;
-      banditPiece(ctx,x,y,tokenUnit,opacity);
+      banditPiece(ctx,x,y,banditUnit,opacity);
     }
   }
 }
 
-return {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite};
+return {BoardView,MOTION,easeInOut,isEdgeSite,isBanditSite,sameSite};
 })();
 
 modules["sound.mjs"] = (() => {
@@ -2741,13 +2887,12 @@ return {createTableAudio};
 })();
 
 modules["harvest.mjs"] = (() => {
-const {CARDS} = modules["rules.ts"];
-const {icon} = modules["icons.mjs"];
-const {resourceArt} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel,handDepth,handLayers} = modules["resource-art.mjs"];
+const {easeInOut} = modules["camera.mjs"];
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 function stockFeedback(vault,delta){
-  if(!vault||!delta)return;
+  if(!vault||vault.hidden||!delta)return;
   vault.classList.remove('arrived');
   vault.querySelector('.gain')?.remove();
   const badge=document.createElement('span');
@@ -2771,11 +2916,17 @@ class CardFlights {
   held(key){
     return this.cards.reduce((total,card)=>total+(card.key===key?(card.outgoing?-card.count:card.count):0),0);
   }
+  moving(key){return this.cards.some(card=>card.key===key);}
   count(vault){
+    const key=vault.dataset.cardSlot;
     const badge=vault.querySelector('[data-total]');
-    const count=Math.max(0,Number(badge.dataset.total)-this.held(vault.dataset.cardSlot));
+    const count=Math.max(0,Number(badge.dataset.total)-this.held(key));
     badge.textContent=count;
-    if(vault.dataset.cardSlot==='development')vault.setAttribute('aria-label','Development hand, '+count+' '+(count===1?'card':'cards'));
+    vault.dataset.count=count;
+    vault.style.setProperty('--hand-depth',handDepth(count));
+    vault.querySelector('.hand-card-layers').innerHTML=handLayers(count);
+    vault.hidden=count===0&&!this.moving(key);
+    vault.setAttribute('aria-label',handCardLabel(key,count));
   }
   clear(){
     cancelAnimationFrame(this.pending);
@@ -2790,18 +2941,24 @@ class CardFlights {
     const start=performance.now()+delay;
     const batch={heard:false};
     let arrival=0;
-    harvests.forEach(({tile,resource,count,outgoing=false,stolen=false,victim,actor},index)=>{
+    harvests.forEach(({tile,resource,count,outgoing=false,stolen=false,victim,actor,exchange,rival},index)=>{
       const node=document.createElement('span');
-      node.className='harvest-card '+resource+(outgoing?' stolen-away':stolen?' stolen-in':'');
-      node.dataset.tile=String(tile);
+      node.className='harvest-card '+resource+(exchange?' exchange-flight':outgoing?' stolen-away':stolen?' stolen-in':'');
+      if(tile!==undefined)node.dataset.tile=String(tile);
       node.dataset.resource=resource;
+      if(exchange){
+        node.dataset.exchange=exchange;
+        node.dataset.direction=outgoing?'out':'in';
+        node.classList.toggle('exchange-stack',count>1);
+      }
       node.setAttribute('aria-hidden','true');
       node.style.opacity='0';
-      node.innerHTML=resourceArt(resource)+(count>1?'<small>+'+count+'</small>':'');
+      node.innerHTML=resourceArt(resource)+(count>1?'<small>'+(outgoing?'−':'+')+count+'</small>':'');
       document.body.append(node);
-      const offset=Math.min(index,8)*56,duration=stolen?820:540;
-      this.cards.push({key:resource,tile:board.tiles[tile],count,node,outgoing,stolen,batch,
-        rival:outgoing?actor:victim,start:start+offset,duration});
+      const offset=exchange?(outgoing?0:125)+Math.min(index,8)*36:Math.min(index,8)*82;
+      const duration=exchange?1030:stolen?1240:1080;
+      this.cards.push({key:resource,tile:board.tiles[tile],count,node,outgoing,stolen,exchange,batch,
+        rival:rival??(outgoing?actor:victim),start:start+offset,duration});
       arrival=Math.max(arrival,delay+offset+duration);
     });
     this.schedule();
@@ -2812,10 +2969,10 @@ class CardFlights {
     node.className='harvest-card development-flight';
     node.setAttribute('aria-hidden','true');
     node.style.opacity='0';
-    node.innerHTML=icon(CARDS[kind].icon,25);
+    node.innerHTML=developmentArt(kind);
     document.body.append(node);
-    const delay=65,duration=780;
-    this.cards.push({key:'development',count:kind==='victory'?0:1,node,announce,start:performance.now()+delay,duration});
+    const delay=65,duration=1220;
+    this.cards.push({key:'development-'+kind,count:1,node,announce,start:performance.now()+delay,duration});
     this.deck.hidden=false;
     this.schedule();
     return delay+duration;
@@ -2831,21 +2988,22 @@ class CardFlights {
     }
     const bounds=this.view.canvas.getBoundingClientRect();
     const targets=new Map();
-    for(const vault of this.dock.querySelectorAll('[data-card-slot]')){
-      targets.set(vault.dataset.cardSlot,{vault,rect:vault.getBoundingClientRect()});
+    for(const vault of this.dock.querySelectorAll('[data-card-slot]:not([hidden])')){
+      targets.set(vault.dataset.cardSlot,{vault,rect:vault.querySelector('.hand-card-face').getBoundingClientRect()});
     }
     const landed=new Map();
     const draws=[];
     this.cards=this.cards.filter(card=>{
-      const target=targets.get(card.key);
+      const key=card.key;
+      const target=targets.get(key);
       const phase=(now-card.start)/card.duration;
-      const development=card.key==='development';
+      const development=Boolean(card.announce);
       if(!target||phase>=1){
         card.node.remove();
-        if(target){
-          landed.set(card.key,(landed.get(card.key)||0)+(card.outgoing?-card.count:card.count));
-          if(development)draws.push(card.announce);
-          else if(!card.batch.heard&&!card.stolen){
+        if(development)draws.push(card.announce);
+        if(target?.vault){
+          landed.set(key,(landed.get(key)||0)+(card.outgoing?-card.count:card.count));
+          if(!development&&!card.batch.heard&&!card.stolen&&!card.exchange){
             card.batch.heard=true;
             this.onHarvest();
           }
@@ -2853,7 +3011,8 @@ class CardFlights {
         return false;
       }
       if(phase<0)return true;
-      const origin=development?this.deck.getBoundingClientRect():card.stolen?
+      const origin=development?this.deck.getBoundingClientRect():card.exchange==='bank'?
+        document.querySelector('[data-bank-resource="'+card.key+'"]')?.getBoundingClientRect():card.stolen||card.exchange==='rival'?
         Array.from(document.querySelectorAll('[data-player="'+card.rival+'"]'),badge=>badge.getBoundingClientRect())
           .find(rect=>rect.width&&rect.bottom>0&&rect.top<bounds.bottom):null;
       let x,y;
@@ -2862,7 +3021,7 @@ class CardFlights {
       }else if(card.tile){
         const tile=this.view.project(card.tile);
         x=clamp(tile.x,16,Math.max(16,bounds.width-16))+bounds.left;
-        y=clamp(tile.y+this.view.transform.scale*.12,22,Math.max(22,bounds.height-22))+bounds.top;
+        y=clamp(tile.y,22,Math.max(22,bounds.height-22))+bounds.top;
       }else{
         x=bounds.left+bounds.width*.55;y=bounds.top+20;
       }
@@ -2871,26 +3030,26 @@ class CardFlights {
       const handY=target.rect.top+target.rect.height*.42;
       const startX=card.outgoing?handX:x,startY=card.outgoing?handY:y;
       const endX=card.outgoing?x:handX,endY=card.outgoing?y:handY;
-      const fly=clamp((phase-.24)/.76,0,1);
-      const travel=fly*fly*(3-2*fly);
+      const emerge=easeInOut(clamp(phase/.22,0,1));
+      const travel=easeInOut(clamp((phase-.12)/.88,0,1));
       const dx=(endX-startX)*travel;
-      const highlight=card.stolen||development;
-      const dy=(endY-startY+lift)*travel-lift*Math.min(1,phase/.24)-Math.sin(travel*Math.PI)*(highlight?24:16);
-      const scale=.55+(highlight ? .66 : .45)*Math.min(1,phase/.20)-.52*travel;
-      const tilt=(endX<startX?-1:1)*(highlight?14:8)*Math.sin(phase*Math.PI);
+      const highlight=card.stolen||development||card.exchange;
+      const dy=(endY-startY+lift)*travel-lift*emerge-Math.sin(travel*Math.PI)*(highlight?24:16);
+      const scale=.55+(highlight ? .66 : .45)*emerge-.52*travel;
+      const tilt=(endX<startX?-1:1)*(highlight?14:8)*Math.sin(travel*Math.PI);
       card.node.style.transform='translate3d('+(startX+dx)+'px,'+(startY+dy)+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')';
-      card.node.style.opacity=String(Math.min(1,phase*10,(1-phase)*9));
+      card.node.style.opacity=String(easeInOut(clamp(Math.min(phase/.14,(1-phase)/.14),0,1)));
       return true;
     });
     for(const [key,count] of landed){
       const vault=targets.get(key).vault;
       this.count(vault);
-      if(key==='development'){
+      if(key.startsWith('development')){
         vault.classList.remove('card-drawn');
         requestAnimationFrame(()=>vault.classList.add('card-drawn'));
       }else stockFeedback(vault,count);
     }
-    this.deck.hidden=!this.cards.some(card=>card.key==='development');
+    this.deck.hidden=!this.cards.some(card=>card.announce);
     for(const announce of draws)announce();
     if(this.cards.length)this.schedule();
   }
@@ -2900,18 +3059,18 @@ return {CardFlights,stockFeedback};
 })();
 
 modules["app.mjs"] = (() => {
-const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips} = modules["rules.ts"];
+const {RES,COST,RULES,CARDS,CARD_INFO,DEVELOPMENT_COST,COLORS,bag,empty,sum,has,label,pips,hash,rollDice} = modules["rules.ts"];
 const BOT_DELAY_MS=850;
 const {MAPS,makeBoard,makePreviewBoard,mapCells,customGeometry,customMapIssue,tileRevealed,TILE_TYPES,PORT_TYPES,
   MAP_TILE_LIMIT,FREEPORT_LIMIT,ADJACENT,validCell} = modules["board.ts"];
-const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,ownedPorts,exchangeTerms,
-  developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,botView,setupRound} = modules["engine.ts"];
+const {DEFAULTS,settingsOf,newMatch,apply,score,locations,constructionBlock,bonuses,routeSpan,ownedPorts,exchangeTerms,
+  bankStock,developmentCardsRemaining,cardPurchaseBlock,cardPlayBlock,banditSites,banditVictims,handCount,tradePending,botView,setupRound} = modules["engine.ts"];
 const {choose,answerTrade,initiateTrade} = modules["ai.ts"];
 const {SLOT,encode,decode} = modules["save.ts"];
 const {BoardView,MOTION,isEdgeSite,isBanditSite,sameSite} = modules["camera.mjs"];
-const {PALETTE} = modules["art.mjs"];
+const {PALETTE,TERRAIN_SHEET} = modules["art.mjs"];
 const {icon} = modules["icons.mjs"];
-const {resourceArt} = modules["resource-art.mjs"];
+const {resourceArt,developmentArt,handCardLabel,handDepth,handLayers} = modules["resource-art.mjs"];
 const {createTableAudio} = modules["sound.mjs"];
 const {CardFlights,stockFeedback} = modules["harvest.mjs"];
 const root=document.querySelector('#app');
@@ -2923,6 +3082,7 @@ const HISTORY='pioneers.history.v1';
 const ROOM_SLOT='pioneers.online-room.v1';
 const CUSTOM_SLOT='pioneers.custom-maps.v1';
 const SURVEY_SLOT='pioneers.terrain-survey.v1';
+const DEV_SLOT='pioneers.dev-tools.v1';
 const nativeStorage=window.PioneersNative;
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -2990,11 +3150,13 @@ function matchHistory(){
 let settings=prefs(), saved=decode(read(SLOT));
 let state=null, screen='home', tab='home', camera=null, flights=null, seat=0;
 const history=matchHistory();
-let mode=null, selected=null, charterId=null, panel='', tradeTab='offers', tradeTarget=1, tradeGive=empty(), tradeWant=empty();
+let mode=null, selected=null, charterId=null, panel='', routePlayer=null, tradeTab='offers', tradeGive=empty(), tradeWant=empty();
 let marketGive=null, marketWant=null, marketAmount=0, counterId=null, toastTimer=0, timer=0, botDeadline=null, storageWarning=false;
-let discardDraft=empty(), cardChoice=null, cardResources=[];
+let discardDraft=empty(), cardChoice=null, cardResources=null;
 let pendingWinner=false, victoryTimer=0, lastTurnNotification='';
 let terrainSurveyAvailable=false;
+let devEnabled=read(DEV_SLOT)==='enabled', devSession=null;
+const devOptions={map:settings.map,total:'random',resource:'grain',card:'knight'};
 const roomSetting=nativeStorage?(nativeStorage.roomHost?'https://'+nativeStorage.roomHost:''):$('meta[name="pioneers-room-server"]').content;
 const roomServer=roomSetting==='same-origin'&&location.protocol!=='file:'?location.origin:
   /^https:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(roomSetting)?roomSetting.replace(/\/$/,''):'';
@@ -3025,7 +3187,7 @@ function sound(type,gain=1){
 }
 
 function saveMatch(){
-  if(!state||state.online)return;
+  if(!state||state.online||devSession)return;
   saved=state;
   recordResult(state);
   if(!write(SLOT,encode(state))&&!storageWarning){
@@ -3055,21 +3217,49 @@ document.addEventListener('visibilitychange',()=>{
 
 function header(){
   return '<header class="topbar"><div class="topbar-inner">'+
-    '<div class="brand"><span class="brand-mark">'+icon('brand',24)+'</span><span>Pioneer Lands</span></div>'+
-    '<span class="card-deck-source" aria-hidden="true" hidden>'+icon('cards',19)+'</span>'+
+    '<div class="brand'+(devSession?' practice-brand':'')+'"><span class="brand-mark">'+icon('brand',24)+'</span><span>'+(devSession?'Practice match':'Pioneer Lands')+'</span></div>'+
+    '<span class="card-deck-source" aria-hidden="true" hidden>'+developmentArt('back')+'</span>'+
     '<nav aria-label="Match controls">'+
     (state?.online?'<span class="room-status" role="status"></span>':'')+
+    (devSession?iconButton('replay','dev-replay','Replay test','dev-replay'):'')+
     btn('<span>Settings</span>','settings',{className:'nav-button',icon:'settings',attrs:'aria-label="Settings"'})+
-    btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="Leave match"'})+
-    '</nav></div></header>';
+    btn('<span>Leave</span>','leave-match',{className:'nav-button leave-match',icon:'back',attrs:'aria-label="'+(devSession?'Back to Dev Tools':'Leave match')+'"'})+
+    '</nav></div><div class="resource-bank" id="resource-bank" role="group" aria-label="Resource bank"></div></header>';
 }
 
-function miniature(key){
+const visibleBank=()=>state.online?state.bank:bankStock(state);
+
+function renderBank(){
+  const stock=visibleBank();
+  $('#resource-bank').innerHTML='<span class="bank-title">'+icon('market',16)+'<span>Bank</span></span>'+
+    RES.map(resource=>{
+      const count=stock?.[resource];
+      const description=label(resource)+(count===undefined?' · Count unavailable':' · '+count+' left');
+      return '<span class="bank-card '+resource+'" data-bank-resource="'+resource+'" role="img" aria-label="'+
+        attr(description)+'" title="'+attr(description)+'">'+resourceArt(resource)+'<b aria-hidden="true">'+(count??'–')+'</b></span>';
+    }).join('');
+}
+
+function miniature(key,context='picker'){
   const b=previews[key],{minX,maxX,minY,maxY}=b.bounds;
   const scale=Math.min(28/(maxX-minX),30/(maxY-minY));
   const ox=18-(minX+maxX)*scale/2,oy=17-(minY+maxY)*scale/2;
-  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true">'+b.tiles.map(tile=>
-    '<polygon points="'+tile.vertices.map(id=>{const v=b.vertices[id];return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);}).join(' ')+'" fill="'+PALETTE[tile.resource].highlight+'" stroke="#34554e" stroke-width=".55"/>').join('')+'</svg>';
+  const prefix='terrain-'+context+'-'+key+'-';
+  const patterns=RES.map((resource,slot)=>{
+    const x=slot%3*512,y=Math.floor(slot/3)*512;
+    return '<pattern id="'+prefix+resource+'" width="1" height="1" viewBox="'+x+' '+y+' 512 512" preserveAspectRatio="xMidYMid slice">'+
+      '<rect x="'+x+'" y="'+y+'" width="512" height="512" fill="'+PALETTE[resource].highlight+'"/>'+
+      '<image href="'+TERRAIN_SHEET+'" width="1536" height="1024"/></pattern>';
+  }).join('');
+  const hexes=b.tiles.map(tile=>{
+    const points=tile.vertices.map(id=>{
+      const v=b.vertices[id];
+      return (ox+v.x*scale).toFixed(2)+','+(oy+v.y*scale).toFixed(2);
+    }).join(' ');
+    const fill=RES.includes(tile.resource)?'url(#'+prefix+tile.resource+')':'#285356';
+    return '<polygon points="'+points+'" fill="'+fill+'" stroke="#34554e" stroke-width=".55"/>';
+  }).join('');
+  return '<svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true"><defs>'+patterns+'</defs>'+hexes+'</svg>';
 }
 
 const tabs = [
@@ -3113,7 +3303,7 @@ function intro(title,detail){
 
 function featuredMap(){
   return '<section class="solo-feature" aria-label="Featured map"><h2 class="section-label">Featured map</h2>'+
-    btn('<span class="feature-art">'+miniature('evermere')+'</span><span class="feature-copy">'+
+    btn('<span class="feature-art">'+miniature('evermere','featured')+'</span><span class="feature-copy">'+
       '<strong>Evermere</strong><small>Inland lake · 3 lake ports</small>'+icon('arrow',18)+'</span>',
       'featured-map',{className:'feature-tile'})+'</section>';
 }
@@ -3127,7 +3317,8 @@ function homePage(){
     '<p class="coming-soon">Coming soon</p></section>'+
     '<section class="home-modes" aria-label="Game modes">'+
     mode('Solo','Play against AI rivals.','solo','play')+
-    mode('Multiplayer','Play online with friends.','multi','group')+'</section></div>';
+    mode('Multiplayer','Play online with friends.','multi','group')+'</section>'+
+    (devEnabled?'<div class="dev-home-entry">'+tile('Dev Tools','Replay animations and test gameplay.','settings','dev-open')+'</div>':'')+'</div>';
 }
 
 function setupPage(){
@@ -3237,7 +3428,9 @@ function renderBuilderGrid(focusAction){
     const [q,r]=key.split(',').map(Number), type=occupied.get(key);
     if(!type&&mode==='ports')return '';
     const name=(type?label(type):'Empty')+' hex at '+q+', '+r;
-    const fill=type&&RES.includes(type)?'--hex:'+PALETTE[type].highlight+';':'';
+    const slot=RES.indexOf(type);
+    const fill=slot<0?'':'--hex:'+PALETTE[type].highlight+';--terrain-image:url('+TERRAIN_SHEET+');--terrain-position:'+
+      (slot%3*50)+'% '+(Math.floor(slot/3)*100)+'%;';
     const coords=editorPosition((q+r/2)*Math.sqrt(3),r*1.5).replace('style="','style="'+fill);
     const art=type==='ocean'?'':type?editorArt(type):icon('plus',14);
     if(mode==='ports')return '<span class="builder-hex '+type+'" '+coords+' aria-hidden="true">'+art+'</span>';
@@ -3384,6 +3577,150 @@ function profilePage(){
     tile('How to play','Setup, building, trading, and victory conditions.','book','rules','blue')+'</div></div>';
 }
 
+const devCases=[
+  ['Animation library',[
+    ['settlement','Place a settlement','Watch a starting piece land.','settlement'],
+    ['road','Build a road','Watch it grow from a connected junction.','road'],
+    ['city','Upgrade to a city','Watch the new piece replace a settlement.','city'],
+    ['roll','Roll dice','Use the selected total or roll normally.','dice'],
+    ['harvest','Collect a resource','Follow a card from a producing hex into your hand.','grain'],
+    ['draw','Draw a development card','Watch the selected card fly from the deck.','cards'],
+    ['bandit','Move the bandit','Watch the piece hop between hexes.','bandit'],
+    ['steal','Steal a card','Watch a rival’s card fly to you.','bandit'],
+    ['stolen','Lose a card','Watch a card leave your hand.','cards'],
+    ['turn','Your turn alert','Hear and see the handoff to your turn.','bell'],
+    ['win','Win a match','Watch the final build and results.','trophy'],
+    ['survey','Survey fold','Replay the closing animation from the survey.','log'],
+  ]],
+  ['Gameplay scenarios',[
+    ['opening','Starting placements','Start from an empty board and take turns with the bots.','flag'],
+    ['sandbox','Practice match','Explore the board with pieces and resources ready.','play'],
+    ['discard','Discard on a seven','Roll a seven with eight cards in hand.','cards'],
+    ['trade','Incoming trade offer','Try accepting, declining, or countering.','arrows'],
+    ['trade-responses','Choose an accepted trade','Compare responses and trade with one player.','arrows'],
+    ['exchange','Exchange resources','Watch an exchange and the resource counts update.','arrows'],
+    ['port','2:1 port','Start with access to a resource port.','market'],
+    ['freeport','3:1 port','Start with access to a freeport.','market'],
+    ['play-card','Play a development card','Open your hand with a card ready to use.','shield'],
+  ]],
+];
+const devSounds=[['roll','Dice'],['road','Piece placement'],['harvest','Harvest'],['card','Development card'],
+  ['claim','Bandit'],['theft','Card theft'],['trade','Trade'],['turn','Your turn'],['win','Victory']];
+
+function devToolsPage(){
+  const select=(key,title,items)=>'<label>'+title+'<select data-dev-option="'+key+'">'+items.map(([value,name])=>
+    '<option value="'+value+'" '+(String(devOptions[key])===value?'selected':'')+'>'+escape(name)+'</option>').join('')+'</select></label>';
+  const controls=select('map','Map',Object.entries(MAPS).map(([key,map])=>[key,map.name]))+
+    select('total','Dice total',[['random','Random'],...Array.from({length:11},(_,i)=>[String(i+2),String(i+2)])])+
+    select('resource','Harvest resource',RES.map(r=>[r,label(r)]))+
+    select('card','Development card',Object.entries(CARDS).map(([key,card])=>[key,card.name]));
+  return '<div class="dev-page"><header><h1 id="dev-title" tabindex="-1">Dev Tools</h1><p>Replay effects or try a scenario in a practice match.</p></header>'+
+    '<div class="dev-controls">'+controls+'</div>'+devCases.map(([heading,items])=>
+      '<section class="dev-section"><h2 class="section-label">'+heading+'</h2><div class="dev-grid">'+items.map(([key,title,detail,symbol])=>
+        tile(title,detail,symbol,'dev-test-'+key)).join('')+'</div></section>').join('')+
+    '<section class="dev-section"><h2 class="section-label">Sound effects</h2><div class="dev-sounds">'+devSounds.map(([key,title])=>
+      btn(title,'dev-sound-'+key,{className:'button secondary',icon:'sound'})).join('')+'</div></section></div>';
+}
+
+function devDiceSeed(total){
+  for(let i=0;i<1024;i++){
+    const rng=hash('practice-dice/'+i);
+    const [a,b]=rollDice({rng});
+    if(a+b===total)return rng;
+  }
+  throw new Error('Could not prepare that dice roll.');
+}
+
+function finishDevOpening(match,preferred){
+  while(match.turn===0){
+    const actor=match.active;
+    const type=match.phase==='setup-settlement'?'startSettlement':'startRoad';
+    const sites=locations(match,actor,type);
+    const planned=actor===0&&type==='startSettlement'?sites.find(site=>preferred.includes(site)):undefined;
+    const result=apply(match,actor,{type,at:planned??sites[0]});
+    if(!result.ok)throw new Error(result.error);
+    match=result.state;
+  }
+  return match;
+}
+
+function runDevScenario(key){
+  if(!devEnabled||!(devSession||screen==='home'&&tab==='dev'))return;
+  if(key==='survey'){previewSurveyFold();return;}
+  if(!devCases.some(([,items])=>items.some(([id])=>id===key)))return;
+  try{
+    const map=devOptions.map;
+    let match=newMatch({...settings,map,seed:'',bots:key==='trade-responses'?3:2,animations:true},'practice-'+map);
+    match.active=0;
+    match.opening.first=0;
+    match.journal=[];
+    let actor=0, action, toolPanel, marketPort;
+    if(key==='settlement'){
+      action={type:'startSettlement',at:locations(match,0,'startSettlement')[0]};
+    }else if(key!=='opening'){
+      const harvestTile=match.board.tiles.find(tile=>tile.resource===devOptions.resource);
+      const port=key==='port'||key==='freeport'?match.board.ports.find(port=>(port.resource==='any')===(key==='freeport')):null;
+      if((key==='port'||key==='freeport')&&!port)throw new Error('Choose a map with this type of port.');
+      const portEdge=port&&match.board.edges[port.edge];
+      match=finishDevOpening(match,portEdge?[portEdge.a,portEdge.b]:key==='harvest'?harvestTile?.vertices??[]:[]);
+      match.players.forEach(player=>{player.stock=bag({wood:5,brick:5,grain:5,wool:5,ore:5});});
+      match.phase='actions';
+      if(['roll','harvest','discard','sandbox'].includes(key)){
+        match.phase='roll';
+        const total=key==='harvest'?harvestTile?.number:key==='discard'?7:Number(devOptions.total);
+        if(Number.isInteger(total))match.rng=devDiceSeed(total);
+        if(key==='discard')match.players.forEach((player,i)=>{player.stock=i===0?bag({wood:4,brick:4}):empty();});
+        if(key!=='sandbox')action={type:'roll'};
+      }else if(['bandit','steal','stolen'].includes(key)){
+        const theft=key!=='bandit';
+        actor=key==='stolen'?1:0;
+        match.active=actor;
+        match.phase='bandit';
+        const at=banditSites(match).find(tile=>Boolean(banditVictims(match,actor,tile).length)===theft);
+        match.bandit=banditSites(match).find(tile=>tile!==at);
+        action={type:'bandit',at,victim:banditVictims(match,actor,at)[0]};
+      }else if(['road','city','win'].includes(key)){
+        const type=key==='road'?'road':'city';
+        if(key==='win')match.players[0].developmentPoints=match.settings.target-score(match,0)-2;
+        action={type,at:locations(match,0,type)[0]};
+      }else if(key==='draw'){
+        match.development.deck=[devOptions.card,...match.development.deck];
+        action={type:'buyCard'};
+      }else if(key==='play-card'){
+        const kind=devOptions.card==='victory'?'knight':devOptions.card;
+        match.players[0].cards.push({id:match.development.nextId++,kind,bought:0});
+      }else if(key==='turn'||key==='trade'){
+        actor=key==='turn'?match.players.length-1:1;
+        match.active=actor;
+        action=key==='turn'?{type:'end'}:{type:'offer',to:0,give:bag({brick:1}),want:bag({wood:1})};
+      }else if(key==='trade-responses'){
+        match=apply(match,0,{type:'offer',give:bag({wood:1}),want:bag({brick:1})}).state;
+        for(const offer of match.offers){
+          match=apply(match,offer.to,{type:offer.to===3?'reject':'accept',id:offer.id}).state;
+        }
+        toolPanel='trade';
+      }else if(key==='exchange'){
+        action={type:'market',give:'wood',want:'ore'};
+      }else if(port){
+        marketPort=port;
+        toolPanel='trade';
+      }
+    }
+    const session={key,autoBots:key==='opening'||key==='sandbox'};
+    enterMatch(match,0,session);
+    requestAnimationFrame(()=>{
+      if(devSession!==session)return;
+      if(action)act(actor,action);
+      if(marketPort){
+        tradeTab='market';
+        marketGive=marketPort.resource==='any'?(RES.find(resource=>exchangeTerms(match,resource,0).rate===RULES.freeportRate)??'wood'):marketPort.resource;
+        marketAmount=exchangeTerms(match,marketGive,0).rate;
+      }
+      if(toolPanel)openPanel(toolPanel);
+    });
+  }catch(error){notice(error.message);}
+}
+
 function recordResult(match){
   if(match?.phase!=='won')return;
   const id=match.startedAt+'/'+match.settings.seed+'/false';
@@ -3415,7 +3752,7 @@ function renderHome(focus=false){
   camera?.dispose();
   camera=null;
   const page=tab==='home'?homePage():tab==='profile'?profilePage():tab==='stats'?statsPage():tab==='builder'?builderPage():
-    tab==='multi'?multiplayerPage():setupPage();
+    tab==='multi'?multiplayerPage():tab==='dev'?devToolsPage():setupPage();
   root.innerHTML=appHeader()+'<main class="app-view" id="app-view" tabindex="-1"><div class="app-content">'+page+
     '</div></main>'+appBottom();
   const canvas=$('#world');
@@ -3426,7 +3763,7 @@ function renderHome(focus=false){
     $('#app-view').scrollTop=0;
   }
   if(tab==='builder'){renderBuilderGrid();centerBuilder();addBuilderMousePan($('#builder-scroller'));}
-  if(focus)root.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+  if(focus)(tab==='dev'?root.querySelector('#dev-title'):root.querySelector('[aria-current="page"]'))?.focus({preventScroll:true});
   setMotion();
 }
 
@@ -3436,7 +3773,7 @@ function showTab(next){
   roomError='';
   clearTimeout(roomTimer);
   tab=next;
-  if(screen==='game'){state=null;shell('home');}
+  if(screen==='game'){state=null;devSession=null;shell('home');if(next==='dev')$('#dev-title')?.focus();}
   else renderHome(true);
   if(tab==='home')checkHomeScreenUpdate();
 }
@@ -3548,6 +3885,12 @@ function updateRoom(snapshot){
     const {actor,action,theft,drawn}=snapshot.event;
     presentAction(actor,action,{state:game,theft,drawn});
   }else{
+    const completed=game.offers.find(offer=>offer.status==='accepted'&&(offer.from===seat||offer.to===seat)&&
+      state.offers.some(previousOffer=>previousOffer.id===offer.id&&tradePending(previousOffer)));
+    if(completed){
+      presentAction(completed.to,{type:'accept',id:completed.id},{state:game});
+      return;
+    }
     const turnChanged=state.active!==game.active||state.turn!==game.turn||state.phase!==game.phase;
     state=game;
     if(turnChanged){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
@@ -3593,7 +3936,19 @@ async function changeRoom(operation,action,onSuccess){
   const session=roomSession;
   roomBusy=true;refreshRoomPanel();
   try{
-    const result=await roomRequest('/'+session.code+'/'+operation,{revision:roomView.revision,action},session.token);
+    const path='/'+session.code;
+    const canRetry=operation==='move'&&['accept','reject','counter','completeTrade','cancel'].includes(action?.type);
+    let result;
+    for(let remaining=canRetry?RULES.players:1;!result;remaining--){
+      try{
+        result=await roomRequest(path+'/'+operation,{revision:roomView.revision,action},session.token);
+      }catch(error){
+        if(error.status!==409||remaining===1||session!==roomSession||!watchingRoom())throw error;
+        const latest=await roomRequest(path,undefined,session.token);
+        if(session!==roomSession||!watchingRoom())return;
+        updateRoom(latest);
+      }
+    }
     if(session!==roomSession||!watchingRoom())return;
     if(result.left){rememberRoom(null);roomWaiting=false;roomStep='menu';roomView=null;roomError='';}
     else updateRoom(result);
@@ -3655,7 +4010,7 @@ function shell(nextScreen){
   screen=nextScreen;
   document.body.classList.toggle('game-mode',screen==='game');
   document.body.classList.toggle('app-mode',screen==='home');
-  if(screen==='home'){renderHome();return;}
+  if(screen==='home'){cardChoice=null;cardResources=null;renderHome();return;}
   root.innerHTML=header()+
     '<main class="match"><div class="mobile-standing" id="mobile-standing"></div>'+
     '<section class="board-card" aria-label="Game board"><canvas id="world" tabindex="0" aria-label="Game board. Tap a highlighted site or use arrow keys to select one. Use plus, minus, or zero to adjust zoom."></canvas>'+
@@ -3664,9 +4019,9 @@ function shell(nextScreen){
     '<div id="placement-hint" class="placement-hint" role="status" hidden></div>'+
     '<div id="site-controls" class="site-controls" aria-label="Placement controls" hidden></div>'+
     '<div id="placement-ui" class="placement" aria-live="polite"></div>'+
-    '<div class="camera-actions" aria-label="Map camera">'+iconButton('plus','zoom-in','Zoom in')+iconButton('minus','zoom-out','Zoom out')+
-    iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
-    '<div class="dock" id="dock"></div></main>';
+    '<div class="camera-actions">'+iconButton('center','reset-camera','Reset camera')+'</div></section><aside class="sidebar" id="sidebar"></aside>'+
+    '<div class="dock" id="dock"></div><section class="development-prompt" id="development-prompt" role="group" aria-labelledby="development-question" hidden></section></main>';
+  $('#dock').addEventListener('scroll',positionDevelopmentPrompt,true);
   // Keep Safari's native page pinch off the board, including the HUD.
   $('.board-card').addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
   // Handle control taps even when the browser suppresses a click after a board gesture.
@@ -3701,10 +4056,12 @@ function shell(nextScreen){
   refresh();
 }
 
-function enterMatch(match,playerSeat=0){
+function enterMatch(match,playerSeat=0,practice=null){
+  devSession=practice;
+  routePlayer=null;
   state=match;seat=playerSeat;mode=null;selected=null;charterId=null;botDeadline=null;pendingWinner=false;
-  tradeTab='offers';tradeTarget=(seat+1)%match.players.length;counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
-  cardChoice=null;cardResources=[];marketGive=null;marketWant=null;marketAmount=0;
+  tradeTab='offers';counterId=null;tradeGive=empty();tradeWant=empty();discardDraft=empty();
+  cardChoice=null;cardResources=null;marketGive=null;marketWant=null;marketAmount=0;
   closePanel();shell('game');
   if(state.phase==='won')openPanel('results');
 }
@@ -3743,9 +4100,11 @@ function pickSite(site){
 
 function renderBoard({rolled=false,sites=legalSites()}={}){
   const dice=state.dice ? state.dice[0]+state.dice[1] : null;
+  const highlightedRoads=[];
+  if(routePlayer!==null)routeSpan(state,routePlayer,undefined,highlightedRoads);
   camera.setModel({board:state.board,seed:state.settings.seed,buildings:state.buildings,roads:state.roads,players:state.players,seat,
     hiddenTiles:state.board.tiles.filter(tile=>!tileRevealed(state,tile)).map(tile=>tile.id),
-    selected,legal:sites,dice,bandit:state.bandit,
+    selected,legal:sites,dice,bandit:state.bandit,highlightedRoads,
     phase:state.phase,interactive:true,rolled,animations:motionEnabled()});
 }
 
@@ -3781,11 +4140,15 @@ function positionSiteControls(){
   controls.style.visibility=spot.x<0||spot.x>camera.width||spot.y<0||spot.y>camera.height?'hidden':'';
 }
 
+function incomingOffer(){
+  return state.players[seat].autoDeclineTrades===true?null:state.offers.find(o=>o.status==='open'&&o.to===seat);
+}
+
 function renderPlacement(sites=legalSites()){
   const node=$('#placement-ui');
   const hint=$('#placement-hint');
   const controls=$('#site-controls');
-  const inbox=state.offers.find(o=>o.status==='open'&&o.to===seat);
+  const inbox=incomingOffer();
   const discard=state.phase==='discard'&&state.discards[seat];
   if(selected&&!sites.some(site=>sameSite(site,selected)))selected=null;
   if(discard){
@@ -3822,12 +4185,19 @@ function renderPlacement(sites=legalSites()){
 }
 
 function players(compact=false){
+  const {spans}=bonuses(state);
   return '<div class="players '+(compact?'players-compact':'')+'" style="--player-columns:'+state.players.length+'">'+state.players.map(p=>{
     const active=state.active===p.id&&state.phase!=='won';
-    return '<div class="player '+(active?'active':'')+'" style="'+colorStyle(p.color)+'">'+
-      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.online&&p.id?'bot':'flag',compact?17:19)+'</span>'+
-      '<span class="player-meta"><strong>'+escape(p.name)+'</strong><small>'+(state.winner===p.id?'Winner':p.id===seat?(active?'Your turn':'You'):(active?'Taking turn':state.online?'Online player':'AI rival'))+'</small></span>'+
-      '<span class="player-score">'+score(state,p.id)+' <small>VP</small></span></div>';
+    const points=score(state,p.id);
+    const counts=[['sprout','Resources',handCount(p)],['cards','Development cards',p.visibleDevCount??(state.online&&p.id!==seat?'—':p.cards.length)],
+      ['route','Longest road',spans[p.id]],['shield','Knights used',p.militia]];
+    const description=p.name+', '+points+' victory points, '+counts.map(([,name,count])=>name+' '+count).join(', ');
+    return '<button type="button" class="player '+(active?'active':'')+'" data-action="player-route" data-route-player="'+p.id+'"'+
+      ' aria-pressed="'+(routePlayer===p.id)+'" aria-label="'+attr(description+'. Toggle longest road highlight.')+'" style="'+colorStyle(p.color)+'">'+
+      '<span class="player-icon" data-player="'+p.id+'">'+icon(!state.online&&p.id?'bot':'flag',compact?14:17)+'</span>'+
+      '<span class="player-meta"><strong>'+escape(p.name)+'</strong></span>'+
+      '<span class="player-score">'+points+' <small>VP</small></span><span class="player-metrics" aria-hidden="true">'+
+      counts.map(([symbol,name,count])=>'<span title="'+name+'">'+icon(symbol,13)+'<b>'+count+'</b></span>').join('')+'</span></button>';
   }).join('')+'</div>';
 }
 
@@ -3864,32 +4234,56 @@ function renderSidebar(){
 
 function renderDock(){
   const active=state.active===seat, actions=state.phase==='actions', mine=state.players[seat];
-  const hot=state.offers.some(o=>o.status==='open'&&o.to===seat);
+  const choiceReady=state.offers.some(o=>o.from===seat&&o.status==='approved');
+  const hot=choiceReady||Boolean(incomingOffer());
   const phaseLabel=state.phase==='won'?'Match complete':state.turn?'Turn '+state.turn:
     state.opening?'Placement '+setupRound(state)+' of '+RULES.setupRounds:'Starting placement';
-  const resources=RES.map(r=>'<div class="stock '+r+'" data-resource="'+r+'" data-card-slot="'+r+'" aria-label="'+attr(mine.stock[r]+' '+label(r))+'">'+
-    resourceArt(r)+'<small>'+label(r)+'</small><strong class="stock-count" data-total="'+mine.stock[r]+'">'+
-    Math.max(0,mine.stock[r]-(flights?.held(r)??0))+'</strong></div>').join('');
-  const developmentCount=Math.max(0,mine.cards.length-(flights?.held('development')??0));
-  const development=btn('<small>Dev cards</small><strong class="stock-count" data-total="'+mine.cards.length+'">'+developmentCount+'</strong>',
-    'cards',{className:'development-hand',icon:'cards',size:21,attrs:'data-card-slot="development" aria-label="Development hand, '+
-      developmentCount+' '+(developmentCount===1?'card':'cards')+'"'});
+  const dock=$('#dock'), handScroll=dock.querySelector('.hand')?.scrollLeft??0;
+  const cardAttrs=(key,count)=>'data-card-slot="'+key+'" data-count="'+count+'" style="--hand-depth:'+handDepth(count)+'"'+
+    ' aria-label="'+attr(handCardLabel(key,count))+'"'+(count||flights?.moving(key)?'':' hidden');
+  const cardLayers=count=>'<span class="hand-card-layers" aria-hidden="true">'+handLayers(count)+'</span>';
+  const resources=RES.map(r=>{
+    const count=Math.max(0,mine.stock[r]-(flights?.held(r)??0));
+    return '<button type="button" class="stock '+r+'" data-action="offer-card-'+r+'" data-resource="'+r+'" aria-haspopup="dialog" title="Offer '+label(r)+'" '+cardAttrs(r,count)+'>'+cardLayers(count)+
+      '<span class="hand-card-face">'+resourceArt(r)+'<small>'+label(r)+'</small></span>'+
+      '<strong class="stock-count" data-total="'+mine.stock[r]+'">'+count+'</strong></button>';
+  }).join('');
+  const totals=new Map();
+  for(const {kind} of mine.cards)totals.set(kind,(totals.get(kind)??0)+1);
+  const developmentFace=(kind,name,count,total)=>cardLayers(count)+
+    '<span class="hand-card-face development-face">'+developmentArt(kind)+'<small>'+name+'</small></span>'+
+    '<strong class="stock-count" aria-hidden="true" data-total="'+total+'">'+count+'</strong>';
+  const development=Object.keys(CARD_INFO).filter(kind=>totals.has(kind)).map(kind=>{
+    const key='development-'+kind;
+    const total=totals.get(kind);
+    const count=Math.max(0,total-(flights?.held(key)??0));
+    const name={roads:'Roads',plenty:'Plenty'}[kind]??CARD_INFO[kind].name;
+    return btn(developmentFace(kind,name,count,total),
+      'select-development',{className:'development-hand',attrs:cardAttrs(key,count)+
+        ' data-dev-kind="'+kind+'" aria-controls="development-prompt" aria-expanded="false"'});
+  }).join('');
+  const victory=Math.max(0,mine.developmentPoints-(flights?.held('development-victory')??0));
+  const victoryStack=mine.developmentPoints?'<div class="development-hand victory-hand" role="img" '+
+    cardAttrs('development-victory',victory)+'>'+developmentFace('victory','Victory',victory,mine.developmentPoints)+'</div>':'';
   const primary=state.phase==='won'?btn('Result','results',{className:'button primary turn-button',icon:'trophy'}):
     active&&state.phase==='roll'?btn('Roll dice','roll',{className:'button primary turn-button roll-action',icon:'dice'}):
     active&&actions?btn('End turn','end',{className:'button primary turn-button end-action',icon:'arrow'}):
     '<span class="waiting-turn">'+(state.phase==='discard'?'Discarding cards':
       active?(state.phase==='bandit'?'Move the bandit':'Place your pieces'):escape(participant(state,state.active))+' is playing')+'</span>';
-  $('#dock').style.visibility='';
-  $('#dock').innerHTML='<div class="hand"><div class="stock-row" role="group" aria-label="Your resources">'+resources+'</div>'+development+'</div>'+
-    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+(actions&&active?' <span class="ap" aria-label="'+state.ap+' action points">'+
-      Array.from({length:RULES.actions},(_,i)=>'<i class="'+(i<state.ap?'filled':'')+'"></i>').join('')+'</span>':'')+'</div>'+
+  dock.style.visibility='';
+  dock.innerHTML='<div class="hand" role="group" aria-label="Your cards">'+resources+victoryStack+development+'</div>'+
+    '<div class="turn-dock"><div class="dock-label">'+phaseLabel+'</div>'+
     '<div class="turn-actions match-actions">'+
-    btn('<span class="action-name">Trade</span>'+(hot?'<span class="action-cost">Offer waiting</span>':''),'trade',
-      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),icon:'arrows',size:19})+
-    btn('<span class="action-name">Development card</span><span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span>','buy-card',
-      {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),icon:'cards',size:19,
-        attrs:'title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
+    btn('<span class="match-action-emblem">'+icon('arrows',20)+'</span><span class="match-action-copy"><span class="action-name">Trade</span>'+
+      (hot?'<span class="action-cost">'+(choiceReady?'Choose a player':'Offer waiting')+'</span>':'')+'</span>','trade',
+      {className:'action-button action-trade utility-action '+(hot?'new-offer':''),attrs:'aria-haspopup="dialog"'})+
+    btn('<span class="match-action-emblem">'+developmentArt('back')+'</span><span class="match-action-copy"><span class="action-name">Buy dev card</span>'+
+      '<span class="action-cost">'+recipe(DEVELOPMENT_COST)+'</span></span>','buy-card',
+      {className:'action-button development-buy '+(cardPurchaseBlock(state,seat)?'unavailable':''),
+        attrs:'aria-label="Buy development card" title="'+attr(cardPurchaseBlock(state,seat)||'Buy a random development card')+'"'})+
     primary+'</div></div>';
+  dock.querySelector('.hand').scrollLeft=handScroll;
+  renderDevelopmentPrompt();
 }
 
 function announceTurn(){
@@ -3906,21 +4300,18 @@ function announceTurn(){
 function refresh({rolled=false,turnChanged=false}={}){
   if(screen!=='game')return;
   setMotion();
-  const name=escape(matchMapName(state.settings));
   const phase=state.phase==='won'?'Match complete':state.turn===0?
     (state.active===seat?'Your placement':participant(state,state.active)+' is placing'):
     state.active===seat?'Your turn':participant(state,state.active)+'’s turn';
   const ready=state.phase==='roll'&&state.active===seat;
-  $('#match-heading').innerHTML='<div class="table-title"><h1>'+name+'</h1>'+
-    '<span class="seed-label" title="Match seed">'+icon('shuffle',13)+escape(state.settings.seed)+'</span></div>'+
-    '<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
+  $('#match-heading').innerHTML='<span class="turn-tag'+(ready?' turn-ready':turnChanged?' turn-arrived':'')+'" style="'+colorStyle(state.players[state.active].color)+'">'+
     (ready?icon('bell',13):dot())+escape(phase)+'</span>';
   const sites=legalSites();
-  renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
+  renderBank();renderDice(rolled);renderPlacement(sites);renderBoard({rolled,sites});renderSidebar();renderDock();
   if(state.online)updateRoomConnection();
   if(!ready)$('#turn-announcement').textContent='';
   if(panel==='discard'&&!state.discards[seat])closePanel();
-  if(['trade','awards','activity','cards','discard'].includes(panel))renderPanel();
+  if(['trade','awards','activity','discard'].includes(panel))renderPanel();
   if(!panel&&state.phase==='discard'&&state.discards[seat])openPanel('discard');
   announceTurn();
   scheduleBot();
@@ -3942,16 +4333,21 @@ function presentAction(actor,action,result){
   const before=state;
   state=result.state;
   if(state.online&&state.active!==before.active&&actor!==seat){mode=null;selected=null;charterId=null;if(panel==='bandit')closePanel();}
-  if(actor===seat&&!['offer','reject','cancel','counter'].includes(action.type)){mode=null;selected=null;charterId=null;}
+  if(actor===seat&&!['offer','reject','cancel','counter','tradePreference'].includes(action.type)){mode=null;selected=null;charterId=null;}
   const cue={startSettlement:'settlement',startRoad:'road',road:'road',settlement:'settlement',city:'city',roll:'roll',
     bandit:result.theft?'theft':'claim',discard:'card',buyCard:'card',
     playCard:result.theft?'theft':action.at===undefined?'card':state.bandit!==before.bandit?'claim':'road'}[action.type];
   if(action.type==='roll'||(action.type==='discard'&&actor===seat))discardDraft=empty();
   if(cue)sound(cue,actor===seat?1:.52);
-  if(action.type==='accept'||action.type==='market'){
-    const humanExchange=actor===seat||(action.type==='accept'&&state.offers.some(o=>o.id===action.id&&o.from===seat));
-    sound('trade',humanExchange?1:.52);
-    if(humanExchange)notice('Trade completed.');
+  const exchange=['accept','completeTrade'].includes(action.type)?
+    state.offers.find(o=>o.id===action.id&&o.status==='accepted'):null;
+  const personalTrade=action.type==='market'?actor===seat:exchange&&(exchange.from===seat||exchange.to===seat);
+  const approval=actor===seat&&action.type==='accept'&&state.offers.some(o=>o.id===action.id&&o.status==='approved');
+  if((personalTrade||approval)&&panel==='trade')closePanel();
+  if(exchange||action.type==='market')sound('trade',personalTrade?1:.52);
+  if(personalTrade){
+    marketGive=null;marketWant=null;marketAmount=0;counterId=null;tradeGive=empty();tradeWant=empty();
+    notice('Trade completed.');
   }
   saveMatch();
   const animate=motionEnabled()&&!document.hidden;
@@ -3959,33 +4355,53 @@ function presentAction(actor,action,result){
   const change=Object.fromEntries(RES.map(r=>[r,state.players[seat].stock[r]-before.players[seat].stock[r]]));
   const theft=result.theft;
   let harvests=[];
-  if(theft&&(seat===theft.actor||seat===theft.victim)){
+  if(personalTrade&&exchange){
+    const sent=exchange.from===seat;
+    const give=sent?exchange.give:exchange.want, want=sent?exchange.want:exchange.give;
+    const rival=sent?exchange.to:exchange.from;
+    harvests=RES.flatMap(resource=>[
+      ...(give[resource]?[{resource,count:give[resource],outgoing:true,exchange:'rival',rival}]:[]),
+      ...(want[resource]?[{resource,count:want[resource],exchange:'rival',rival}]:[])
+    ]);
+  }else if(personalTrade){
+    harvests=RES.filter(resource=>change[resource]).map(resource=>({
+      resource,count:Math.abs(change[resource]),outgoing:change[resource]<0,exchange:'bank'
+    }));
+  }else if(theft&&(seat===theft.actor||seat===theft.victim)){
     harvests=[{...theft,outgoing:seat===theft.victim,stolen:true}];
   }else if(rolled){
     harvests=state.harvests.filter(entry=>entry.owner===seat);
   }else if(action.type==='startSettlement'&&actor===seat){
+    const remaining={...change};
     harvests=state.board.vertices[action.at].tiles.flatMap(tile=>{
       const resource=state.board.tiles[tile].resource;
-      return change[resource]>0?[{tile,resource,count:1}]:[];
+      if(remaining[resource]<=0)return [];
+      remaining[resource]--;
+      return [{tile,resource,count:1}];
     });
   }
-  const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,rolled?105:theft?165:230):0;
+  const flightDuration=animate&&!dialog.open?flights.launch(state.board,harvests,personalTrade?60:rolled?105:theft?165:230):0;
   let drawDuration=0;
+  let boughtKind;
   if(actor===seat&&action.type==='buyCard'){
-    const kind=result.drawn??before.development?.deck?.[0];
-    const announce=()=>notice('Drew '+CARDS[kind].name+(kind==='victory'?' · +1 VP':' · Play from your hand next turn'));
-    if(kind){
-      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(kind,announce);
+    boughtKind=result.drawn??before.development?.deck?.[0];
+    if(boughtKind){
+      const announce=()=>notice('Drew '+CARDS[boughtKind].name+(boughtKind==='victory'?' · +1 VP':' · Play from your hand next turn'));
+      if(animate&&!dialog.open)drawDuration=flights.launchDevelopment(boughtKind,announce);
       else announce();
     }
   }
   if(rolled&&harvests.length&&!animate)sound('harvest',.55);
   refresh({rolled,turnChanged:before.active!==state.active});
+  if(personalTrade)$('#dock .hand').scrollLeft=0;
+  if(boughtKind&&boughtKind!=='victory'){
+    $('#dock [data-dev-kind="'+boughtKind+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   if(animate){
     for(const r of RES){
       if(!harvests.some(entry=>entry.resource===r)||!flights.held(r))stockFeedback($('#dock .stock.'+r),change[r]);
     }
-    if(dialog.open&&['accept','market','buyCard','playCard','discard'].includes(action.type)){
+    if(dialog.open&&['buyCard','playCard','discard'].includes(action.type)){
       dialog.querySelector('.dialog-heading')?.classList.add('card-action');
     }
   }
@@ -4002,9 +4418,11 @@ function presentAction(actor,action,result){
 
 function scheduleBot(){
   clearTimeout(timer);
-  if(screen!=='game'||!state||state.online||state.phase==='won')return;
+  if(screen!=='game'||!state||state.online||state.phase==='won'||(devSession&&!devSession.autoBots))return;
   const response=state.offers.find(o=>o.status==='open'&&o.to!==0);
   const waiting=state.offers.find(o=>o.status==='open'&&o.to===0&&state.active!==0);
+  const approved=state.active===0?null:state.offers.find(o=>o.status==='approved'&&o.from===state.active&&
+    has(state.players[o.from].stock,o.give)&&has(state.players[o.to].stock,o.want));
   if(state.phase==='discard'){
     const seat=state.players.find(p=>p.id!==0&&state.discards[p.id]>0);
     if(seat)timer=setTimeout(()=>act(seat.id,choose(botView(state,seat.id),seat.id),{quiet:true}),BOT_DELAY_MS);
@@ -4019,7 +4437,14 @@ function scheduleBot(){
   }
   if(waiting){
     if(botDeadline?.id!==waiting.id)botDeadline={id:waiting.id,at:Date.now()+27000};
-    timer=setTimeout(()=>act(waiting.from,{type:'cancel',id:waiting.id},{quiet:true}),Math.max(0,botDeadline.at-Date.now()));
+    timer=setTimeout(()=>{
+      if(approved&&approved.group===waiting.group)act(approved.from,{type:'completeTrade',id:approved.id},{quiet:true});
+      else act(waiting.from,{type:'cancel',id:waiting.id},{quiet:true});
+    },Math.max(0,botDeadline.at-Date.now()));
+    return;
+  }
+  if(approved){
+    timer=setTimeout(()=>act(approved.from,{type:'completeTrade',id:approved.id},{quiet:true}),BOT_DELAY_MS);
     return;
   }
   if(state.active===0)return;
@@ -4075,16 +4500,20 @@ function settingsForm(){
       '<div class="leave-settings">'+btn('Leave match','leave-match',{className:'button secondary',icon:'back'})+
       '<small>You can resume from the menu.</small></div>':'')+
     '<div class="dialog-actions">'+btn('Cancel','close',{className:'button secondary'})+
-    '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>';
+    '<button class="button primary" type="submit">'+icon('check',18)+'Save settings</button></div></form>'+
+    (during?'':'<details class="settings-dev"><summary>Developer access</summary>'+(devEnabled?
+      btn('Lock Dev Tools','dev-lock',{className:'button secondary',icon:'shield'}):
+      '<form id="dev-unlock-form"><label>Access code<input name="code" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required></label>'+
+      '<button type="submit" class="button secondary">Unlock Dev Tools</button><p role="status" class="dev-unlock-message"></p></form>')+'</details>');
 }
 
 function rulesPage(){
   return '<div class="rulebook"><section><h3>Place your starting pieces</h3><p>The highest opening dice roll sets the first player. Everyone places a free settlement and an adjoining road in clockwise order. The last player then places again, and the others follow in reverse order.</p><p>Leave at least two edges between settlements. Your second settlement can be placed away from your first, with its own adjoining road. When you place your second settlement, collect one resource for each tile it touches. The first player then takes the first normal turn.</p></section>'+
-    '<section><h3>Roll, harvest, act</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>After the roll, spend up to '+RULES.actions+' action points on construction, completed deals, exchanges, or buying and playing development cards. Each costs one action point. Unspent points expire at the end of your turn.</p></section>'+
+    '<section><h3>Roll and harvest</h3><p>Roll two six-sided dice. Every player with a structure touching a matching unblocked tile collects one resource per settlement or two per city. The dots on each tile show its odds out of 36.</p><p>On a seven, everyone holding more than '+RULES.discardLimit+' resources chooses half to discard, rounded down. Then move the bandit to a different tile. That tile stops producing until the bandit moves again. Take one random resource from a rival with a structure there and cards in hand. If several rivals qualify, choose whom to steal from.</p><p>Once the roll is resolved, you can build, trade, and buy development cards as long as you can afford them. Tap End turn when you’re done.</p></section>'+
     '<section><h3>Build from your network</h3><div class="rule-costs">'+['road','settlement','city'].map(t=>'<div>'+icon(t,20)+'<strong>'+label(t)+'</strong>'+shortCost(t)+'</div>').join('')+'</div>'+
     '<p>After rolling, tap a gold ring at a legal site and confirm the build. Roads extend from your structures or roads. A rival’s building blocks road connections through that junction. New settlements must touch your road network. A city replaces one of your settlements.</p></section>'+
-    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn or when the last action point is spent.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
-    '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. Hold up to '+RULES.cardLimit+' cards and play up to one per turn, from a previous turn. A Victory Point card scores immediately.</p><ul>'+
+    '<section><h3>Trade with rivals or at a port</h3><p>The active player opens offers. Recipients can accept, decline, or counter, and the sender can cancel. Offers expire at the end of the turn.</p><p>The bank starts with '+RULES.bankSupply+' cards of each resource. Spent and discarded resources go back to the bank. If the bank can’t cover a harvest, a sole claimant takes what remains. If multiple players claim the resource, they skip it.</p><p>The market converts '+RULES.marketRate+' identical resources into one of a different type. A freeport accepts '+RULES.freeportRate+' identical resources of any type. A specialized port accepts '+RULES.portRate+' of its pictured resource. Build on either end of a dock to unlock its rate. You can use one port discount per turn.</p></section>'+
+    '<section><h3>Develop your territory</h3><p>Draw a random development card for one Wool, one Grain, and one Ore. You can buy cards while the deck has cards left. Play up to one development card per turn, purchased on an earlier turn. A Victory Point card scores immediately when drawn.</p><ul>'+
     Object.values(CARDS).map(c=>'<li><strong>'+c.name+'</strong> · '+c.description+'</li>').join('')+'</ul></section>'+
     '<section><h3>Race to the target</h3><p>A settlement is worth '+RULES.points.settlement+' point and a city is worth '+RULES.points.city+' total. Each bonus is worth '+RULES.points.award+' points and goes to the sole leader. A tie leaves that bonus unclaimed.</p><ul>'+
     '<li><strong>Trade Route</strong> · At least '+RULES.routeMinimum+' road links. The game measures the shortest connection between the two most distant junctions in your network. Rival structures stop a route from passing through their junction.</li>'+
@@ -4093,15 +4522,15 @@ function rulesPage(){
 }
 
 function tradeBlock(){
+  if(state.phase==='won')return 'This match is complete.';
   if(state.phase!=='actions')return state.phase==='roll'?'Roll the dice before trading.':
     state.phase==='bandit'?'Move the bandit before trading.':state.phase==='discard'?'Finish discarding before trading.':'Trading opens after starting placement.';
-  if(!state.ap)return 'There are no action points remaining this turn.';
   if(state.active!==seat)return 'You can respond to offers during a rival’s turn.';
   return '';
 }
 
 function quickOffer(offer){
-  const afford=has(state.players[seat].stock,offer.want)&&state.ap>0;
+  const afford=has(state.players[seat].stock,offer.want);
   return '<div class="quick-offer-top"><strong>'+escape(participant(state,offer.from))+' offers a trade</strong></div>'+
     '<div class="quick-terms"><div><small>You give</small>'+bundle(offer.want)+'</div>'+
     icon('arrow',16)+'<div><small>You get</small>'+bundle(offer.give)+'</div></div>'+
@@ -4118,14 +4547,39 @@ function tradeStatus(o){
   const afford=has(state.players[seat].stock,mine);
   return '<article class="offer '+(o.status==='open'?'offer-open':'')+'"><div class="offer-head"><strong>'+
     (incoming?'From ':'To ')+escape(participant(state,rival))+'</strong><span class="offer-status">'+
-    (o.depth?'Counter · ':'')+label(o.status)+'</span></div><div class="offer-terms"><div><small>You give</small><div>'+bundle(mine)+
+    (o.depth?'Counter · ':'')+(o.status==='approved'?'Accepted':label(o.status))+'</span></div><div class="offer-terms"><div><small>You give</small><div>'+bundle(mine)+
     '</div></div>'+icon('arrows',18)+'<div><small>You receive</small><div>'+bundle(theirs)+'</div></div></div>'+
-    (o.status!=='open'?'':incoming ?
+    (o.status==='approved'&&incoming?'<div class="offer-buttons"><p class="trade-note">Waiting for '+escape(participant(state,rival))+' to choose.</p>'+
+      btn('Withdraw','reject-'+o.id,{className:'button secondary compact'})+'</div>':o.status!=='open'?'':incoming ?
       '<div class="offer-buttons">'+btn('Decline','reject-'+o.id,{className:'button secondary compact'})+
         (o.depth<RULES.maxTradeDepth?btn('Counter','counter-'+o.id,{className:'button secondary compact'}):'')+
         btn('Accept','accept-'+o.id,{className:'button primary compact',attrs:afford?'':'disabled'})+'</div>'+
         (afford?'':'<p class="trade-note">You are missing resources for this offer.</p>'):
       '<div class="offer-buttons">'+btn('Cancel offer','cancel-offer-'+o.id,{className:'button secondary compact'})+'</div>')+'</article>';
+}
+
+function broadcastStatus(offer,replies){
+  const pending=replies.some(tradePending);
+  const text={open:'Awaiting reply',approved:'Accepted',accepted:'Traded',rejected:'Declined',
+    cancelled:'Closed',countered:'Countered',expired:'Expired'};
+  const response=state.players.filter(p=>p.id!==seat).map(player=>{
+    const reply=replies.find(o=>o.from===player.id||o.to===player.id);
+    const status=reply?.status??'open';
+    const counter=reply?.depth>0&&reply.from===player.id&&status==='open';
+    const ready=status==='approved'&&reply.from===seat;
+    const label=counter?'Countered':text[status];
+    return '<div class="trade-response" style="'+colorStyle(player.color)+'" data-response="'+player.id+'"><strong>'+
+      escape(player.name)+'</strong><small>'+label+'</small>'+
+      (ready&&reply.depth>0?'<span class="trade-response-terms">'+bundle(reply.give)+icon('arrow',12)+bundle(reply.want)+'</span>':'')+
+      (ready?btn('Trade','complete-trade-'+reply.id,{className:'button primary compact',
+        attrs:'aria-label="Trade with '+attr(player.name)+'"'+(has(state.players[seat].stock,reply.give)?'':' disabled')}):'')+'</div>';
+  }).join('');
+  return '<article class="offer offer-open broadcast-offer"><div class="offer-head"><strong>Offer to everyone</strong>'+
+    (pending?btn('Cancel offer','cancel-offer-'+offer.id,{className:'button secondary compact'}):'')+'</div>'+
+    '<div class="offer-terms"><div><small>You give</small><div>'+bundle(offer.give)+'</div></div>'+icon('arrows',18)+
+    '<div><small>You receive</small><div>'+bundle(offer.want)+'</div></div></div>'+
+    '<div class="trade-response-grid" role="group" aria-label="Player responses">'+response+'</div>'+
+    (replies.some(o=>o.status==='approved')?'<p class="trade-note">Choose one player to complete the trade.</p>':'')+'</article>';
 }
 
 function quantityRow(title,values,side){
@@ -4175,9 +4629,10 @@ function pickedCards(title,values,side){
 }
 
 function cardComposer({market,give,want,stock}){
+  const bank=market?visibleBank():null;
   const receive=RES.map(r=>resourceButton(r,'trade-add-want-'+r,{
-    disabled:market?marketGive===r:give[r]>0||want[r]>=RULES.maxOfferAmount,
-    label:'Request one '+label(r),
+    disabled:market?marketGive===r||bank?.[r]===0:give[r]>0||want[r]>=RULES.maxOfferAmount,
+    label:bank?.[r]===0?'Bank is out of '+label(r):'Request one '+label(r),
   })).join('');
   const held=RES.filter(r=>stock[r]>0).map(r=>{
     const remaining=Math.max(0,stock[r]-give[r]);
@@ -4188,7 +4643,7 @@ function cardComposer({market,give,want,stock}){
   }).join('');
   return '<div class="card-composer">'+
     '<section class="trade-palette"><h3>Request resources</h3><div class="card-palette">'+receive+'</div></section>'+
-    '<div class="trade-exchange">'+pickedCards('You give',give,'give')+
+    '<div class="trade-exchange">'+pickedCards(market?'You give':'You offer',give,'give')+
       '<span class="trade-exchange-arrow" aria-hidden="true">'+icon('arrows',17)+'</span>'+
       pickedCards('You get',want,'want')+'</div>'+
     '<section class="trade-palette"><h3>Your hand</h3><div class="card-palette">'+
@@ -4197,8 +4652,12 @@ function cardComposer({market,give,want,stock}){
 
 function tradePanel(){
   const related=state.offers.filter(o=>o.to===seat||o.from===seat).slice().reverse();
-  const open=related.filter(o=>o.status==='open');
-  const counter=open.find(o=>o.id===counterId&&o.to===seat);
+  const open=related.filter(tradePending);
+  const counter=open.find(o=>o.id===counterId&&o.to===seat&&o.status==='open');
+  const broadcast=related.find(o=>o.group&&o.depth===0&&o.from===seat&&o.turn===state.turn);
+  const replies=broadcast?related.filter(o=>o.group===broadcast.group):[];
+  const direct=open.filter(o=>o.group!==broadcast?.group||!o.group||o.depth>0&&o.status==='open');
+  const history=related.filter(o=>!tradePending(o)&&(!broadcast||o.group!==broadcast.group));
   if(counterId&&!counter)counterId=null;
   const blocked=tradeBlock(),stock=state.players[seat].stock;
   let content;
@@ -4208,35 +4667,85 @@ function tradePanel(){
     const give=bag(marketGive?{[marketGive]:marketAmount}:{}), want=bag(marketWant?{[marketWant]:1}:{});
     const venue=terms?.port?portName(terms.port):'Market';
     const rate=terms?.rate??RULES.marketRate;
-    const canExchange=!blocked&&terms&&marketWant&&marketAmount===rate&&stock[marketGive]>=rate&&marketGive!==marketWant;
+    const soldOut=marketWant&&visibleBank()?.[marketWant]===0;
+    const canExchange=!blocked&&!soldOut&&terms&&marketWant&&marketAmount===rate&&stock[marketGive]>=rate&&marketGive!==marketWant;
     const rateNote=marketGive?venue+' · '+marketAmount+' of '+rate+' '+label(marketGive)+' selected':
       'Choose a resource from your hand to see its rate.';
     content='<div class="trade-compose">'+cardComposer({market:true,give,want,stock})+
-      '<div class="trade-confirm"><small aria-live="polite">'+escape(blocked||rateNote)+'</small>'+
+      '<div class="trade-confirm"><small aria-live="polite">'+escape(blocked||(soldOut?'The bank is out of '+label(marketWant)+'.':rateNote))+'</small>'+
       btn('Exchange','exchange',{className:'button primary',icon:'market',attrs:canExchange?'':'disabled'})+'</div>'+
       (ports.length?'<div class="port-summary"><strong>Your ports</strong><span>'+ports.map(p=>
         '<span class="port-chip">'+(p.resource==='any'?'<span class="any-port-resources">'+['wood','brick','grain'].map(resourceArt).join('')+'</span>':resourceArt(p.resource))+
         portName(p)+' '+portRatio(p)+':1</span>').join('')+
         (state.active===seat&&state.effects.portUsed?' · Discount used this turn':'')+'</span></div>':'')+'</div>';
   }else{
-    const partner=counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':
-      '<label class="partner">Trading partner<select data-field="tradeTarget">'+state.players.filter(p=>p.id!==seat).map(p=>
-      '<option value="'+p.id+'" '+(p.id===tradeTarget?'selected':'')+'>'+escape(p.name)+'</option>').join('')+'</select></label>';
-    const canOffer=(counter?state.ap>0:!blocked)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
-    const composer=(counter||!blocked)?'<div class="trade-compose">'+partner+
+    const canStart=!blocked&&!open.length;
+    const canOffer=(counter||canStart)&&has(stock,tradeGive)&&sum(tradeGive)>0&&sum(tradeWant)>0;
+    const draftVisible=sum(tradeGive)>0||sum(tradeWant)>0;
+    const composer=(counter||canStart||draftVisible)?'<div class="trade-compose">'+
+      (counter?'<p class="trade-note">Countering '+escape(participant(state,counter.from))+'</p>':'')+
       cardComposer({market:false,give:tradeGive,want:tradeWant,stock})+
-      '<div class="trade-confirm"><small>Completed trades cost 1 action point.</small>'+
+      '<div class="trade-confirm">'+(counter||canStart?'':'<small>'+
+        escape(blocked||'Resolve or cancel your current offer first.')+'</small>')+
       (counter?btn('Back','discard-counter',{className:'button secondary compact'}):'')+
-      btn(counter?'Send counter':'Send offer','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
-      '</div></div>':'<p class="trade-note">'+escape(blocked)+'</p>';
-    content=(open.length&&!counter?'<div class="offer-list">'+open.map(tradeStatus).join('')+'</div>':'')+
-      composer+(related.some(o=>o.status!=='open')?'<details class="offer-history"><summary>Recent offers</summary>'+
-      related.filter(o=>o.status!=='open').slice(0,5).map(tradeStatus).join('')+'</details>':'');
+      btn(counter?'Send counter':'Offer to everyone','send-offer',{className:'button primary',icon:'arrows',attrs:canOffer?'':'disabled'})+
+      '</div></div>':blocked&&!open.length?'<p class="trade-note">'+escape(blocked)+'</p>':'';
+    content=(broadcast&&!counter?broadcastStatus(broadcast,replies):'')+
+      (direct.length&&!counter?'<div class="offer-list">'+direct.map(tradeStatus).join('')+'</div>':'')+
+      composer+(history.length?'<details class="offer-history"><summary>Recent offers</summary>'+
+      history.slice(0,5).map(tradeStatus).join('')+'</details>':'');
   }
+  const autoDecline=state.players[seat].autoDeclineTrades===true;
   return '<div class="tab-row" role="group" aria-label="Trading method">'+
     btn('With players','tab-offers',{className:'tab '+(tradeTab==='offers'?'current':''),icon:'arrows',attrs:'aria-pressed="'+(tradeTab==='offers')+'"'})+
     btn('Market &amp; ports','tab-market',{className:'tab '+(tradeTab==='market'?'current':''),icon:'market',attrs:'aria-pressed="'+(tradeTab==='market')+'"'})+
-    '</div>'+content;
+    '</div>'+btn('<span class="trade-switch-copy"><strong>Auto-decline incoming offers</strong><small>Applies to this match</small></span>'+
+      '<span class="trade-switch-track" aria-hidden="true"></span>','trade-auto-decline',{
+        className:'trade-switch',attrs:'role="switch" aria-label="Auto-decline incoming offers" aria-checked="'+autoDecline+'"'+(state.phase==='won'?' disabled':'')
+      })+content;
+}
+
+function offerHandCard(resource,button){
+  const count=state.players[seat].stock[resource];
+  if(!RES.includes(resource)||!count)return;
+  const face=button.querySelector('.hand-card-face');
+  const start=face.getBoundingClientRect();
+  const added=tradeGive[resource]<Math.min(count,RULES.maxOfferAmount);
+  tradeWant[resource]=0;
+  if(added)tradeGive[resource]++;
+  counterId=null;
+  tradeTab='offers';
+  openPanel('trade',{animate:!added||!motionEnabled()});
+  const target=dialog.querySelector('[data-action="trade-remove-give-'+resource+'"] .resource-card-face');
+  if(!target)return;
+  target.scrollIntoView({block:'nearest'});
+  if(!added||!motionEnabled()||!start.width)return;
+  const flight=document.createElement('div');
+  if(typeof flight.showPopover!=='function')return;
+  const end=target.getBoundingClientRect();
+  if(!end.width||!end.height)return;
+  flight.className='trade-card-flight '+resource;
+  flight.setAttribute('popover','manual');
+  flight.setAttribute('aria-hidden','true');
+  flight.style.cssText='left:'+start.left+'px;top:'+start.top+'px;width:'+start.width+'px;height:'+start.height+
+    'px;--hand-width:'+start.width+'px;--hand-art-size:'+start.width*.74+'px';
+  flight.append(face.cloneNode(true));
+  document.body.append(flight);
+  flight.showPopover();
+  target.classList.add('trade-card-landing');
+  const x=end.left-start.left,y=end.top-start.top;
+  const animation=flight.animate([
+    {transform:'translate(0,0) rotate(0) scale(1)',opacity:1},
+    {transform:'translate('+x*.52+'px,'+(y*.52-14)+'px) rotate(-5deg) scale(1.04)',opacity:1,offset:.52},
+    {transform:'translate('+x+'px,'+y+'px) rotate(0) scale('+end.width/start.width+','+end.height/start.height+')',opacity:.45}
+  ],{duration:530,easing:'ease-in-out',fill:'both'});
+  const cleanup=()=>{
+    target.classList.remove('trade-card-landing');
+    flight.remove();
+    dialog.removeEventListener('close',cleanup);
+  };
+  dialog.addEventListener('close',cleanup,{once:true});
+  animation.finished.then(cleanup,cleanup);
 }
 
 function changeTradeCard(operation,side,resource){
@@ -4266,34 +4775,72 @@ function changeTradeCard(operation,side,resource){
   renderPanel();
 }
 
-function cardsPanel(){
-  const hand=state.players[seat].cards;
-  const remaining=developmentCardsRemaining(state);
-  const picking=hand.find(card=>card.id===cardChoice);
-  if(picking){
-    const monopoly=picking.kind==='monopoly';
-    const need=monopoly?1:2;
-    return '<div class="development-section"><h3>'+CARD_INFO[picking.kind].name+'</h3>'+
-      '<p class="trade-note">'+CARD_INFO[picking.kind].description+'</p>'+
-      '<div class="card-palette">'+RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r)})).join('')+'</div>'+
-      '<div class="chosen-development" aria-live="polite">'+(cardResources.length?
-        cardResources.map((r,i)=>resourceButton(r,'dev-remove-'+i,{label:'Remove '+label(r)})).join(''):
-        '<small>Choose '+(monopoly?'one':'two')+'</small>')+'</div>'+
-      '<div class="dialog-actions">'+btn('Back','dev-back',{className:'button secondary'})+
-      btn('Play card','dev-confirm',{className:'button primary',icon:'check',attrs:cardResources.length===need?'':'disabled'})+'</div></div>';
-  }
-  const owned=hand.map(card=>{
-    const info=CARD_INFO[card.kind],reason=cardPlayBlock(state,seat,card);
-    return '<article class="development-card"><span class="card-symbol">'+icon(info.icon,22)+'</span><div><h3>'+info.name+'</h3><p>'+
-      info.description+'</p><small>'+escape(reason||'Ready · 1 action point')+'</small></div>'+
-      btn(['charter','knight'].includes(card.kind)?'Place':'Play','play-card-'+card.id,
-        {className:'button primary compact',attrs:reason?'disabled':''})+'</article>';
-  }).join('');
-  return '<div class="development-section"><h3>Your hand <small>'+hand.length+' / '+RULES.cardLimit+'</small></h3>'+
-    '<p class="development-caption">'+(remaining===null?'':(remaining===0?'Deck empty':remaining+' '+(remaining===1?'card':'cards')+' in the deck')+' · ')+
-    recipe(DEVELOPMENT_COST)+'</p>'+
-    (owned||'<p class="empty-note">Buy a Development card from the match toolbar. Cards you can play appear here.</p>')+'</div>';
+function positionDevelopmentPrompt(){
+  const prompt=$('#development-prompt');
+  const card=state?.players[seat].cards.find(item=>item.id===cardChoice);
+  const anchor=card&&$('#dock [data-dev-kind="'+card.kind+'"]');
+  if(!prompt||prompt.hidden||!anchor)return;
+  const stack=anchor.getBoundingClientRect();
+  const hand=anchor.parentElement.getBoundingClientRect();
+  const visibleLeft=Math.max(stack.left,hand.left), visibleRight=Math.min(stack.right,hand.right);
+  prompt.style.visibility=visibleLeft<visibleRight?'':'hidden';
+  const center=(visibleLeft+visibleRight)/2;
+  const left=Math.max(8,Math.min(center-prompt.offsetWidth/2,document.documentElement.clientWidth-prompt.offsetWidth-8));
+  prompt.style.left=left+'px';
+  prompt.style.bottom=Math.max(8,window.innerHeight-stack.top+9)+'px';
+  prompt.style.setProperty('--prompt-pointer',Math.max(12,Math.min(prompt.offsetWidth-12,center-left))+'px');
 }
+
+function renderDevelopmentPrompt(){
+  const prompt=$('#development-prompt');
+  const card=state.players[seat].cards.find(item=>item.id===cardChoice);
+  if(!card){cardChoice=null;cardResources=null;}
+  $('#dock').querySelectorAll('[data-dev-kind]').forEach(button=>
+    button.setAttribute('aria-expanded',String(cardChoice!==null&&button.dataset.devKind===card.kind)));
+  prompt.hidden=cardChoice===null;
+  if(prompt.hidden){prompt.replaceChildren();return;}
+  const info=CARD_INFO[card.kind];
+  const reason=cardPlayBlock(state,seat,card);
+  const count=card.kind==='monopoly'?1:2;
+  const picking=cardResources!==null&&!reason;
+  const stock=card.kind==='plenty'&&picking?visibleBank():null;
+  const answer=picking?'Choose '+(count===1?'one resource':'two resources'):'Play '+info.name+'?';
+  const content='<h3 id="development-question">'+answer+'</h3>'+
+    (picking?'<div class="development-palette" role="group" aria-label="Available resources">'+
+      RES.map(r=>resourceButton(r,'dev-resource-'+r,{label:'Choose '+label(r),disabled:count===2&&
+        (cardResources.length===2||stock?.[r]<=cardResources.filter(pick=>pick===r).length)})).join('')+'</div>'+
+      '<div class="development-picks" aria-live="polite">'+(cardResources.length?
+        cardResources.map((r,i)=>btn(resourceArt(r),'dev-remove-'+i,{className:'icon-button development-pick '+r,
+          attrs:'aria-label="Remove '+label(r)+'"'})).join(''):'<small>Tap a resource to select it.</small>')+'</div>':
+      '<p>'+escape(reason||info.description)+'</p>')+
+    '<div class="development-answers">'+iconButton('close','cancel-development','Cancel card play','development-no')+
+      btn(icon('check',21),'confirm-development',{className:'icon-button development-yes',
+        attrs:'aria-label="Play '+attr(info.name)+'" '+(reason||(picking&&cardResources.length!==count)?'disabled':'')})+'</div>';
+  const focus=prompt.contains(document.activeElement)?document.activeElement.dataset.action:null;
+  if(prompt.innerHTML!==content){
+    prompt.innerHTML=content;
+    if(focus){
+      const control=prompt.querySelector('[data-action="'+focus+'"]');
+      (control&&!control.disabled?control:prompt.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+    }
+  }
+  positionDevelopmentPrompt();
+}
+
+function closeDevelopmentPrompt(restoreFocus=false){
+  if(cardChoice===null)return;
+  const kind=state.players[seat].cards.find(card=>card.id===cardChoice)?.kind;
+  cardChoice=null;cardResources=null;
+  renderDevelopmentPrompt();
+  if(restoreFocus)$('#dock [data-dev-kind="'+kind+'"]')?.focus({preventScroll:true});
+}
+
+window.addEventListener('resize',positionDevelopmentPrompt);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&screen==='game'&&cardChoice!==null){
+    event.preventDefault();closeDevelopmentPrompt(true);
+  }
+});
 
 function results(){
   const ordered=[...state.players].sort((a,b)=>score(state,b.id)-score(state,a.id)||Number(b.id===state.winner)-Number(a.id===state.winner));
@@ -4308,26 +4855,29 @@ function results(){
     ordered.map(p=>'<tr><th scope="row"><i style="'+colorStyle(p.color)+'"></i>'+escape(p.name)+'</th><td>'+score(state,p.id)+'</td><td>'+
       p.stats.collected+'</td><td title="'+p.stats.roads+' roads · '+p.stats.settlements+' settlements · '+p.stats.cities+' cities">'+
       (p.stats.roads+p.stats.settlements+p.stats.cities)+'</td><td>'+p.stats.trades+'</td></tr>').join('')+'</tbody></table></div>'+
-    '<div class="dialog-actions">'+(state.online?btn('Close room','online-finish',{className:'button primary',icon:'back'}):
+    '<div class="dialog-actions">'+(devSession?btn('Back to Dev Tools','dev-open',{className:'button secondary',icon:'back'})+
+    btn('Replay test','dev-replay',{className:'button primary',icon:'play'}):state.online?btn('Close room','online-finish',{className:'button primary',icon:'back'}):
     btn('Choose a map','choose-map',{className:'button secondary',icon:'back'})+
     btn('Rematch','rematch',{className:'button primary',icon:'play'}))+'</div>';
 }
 
 function renderPanel(){
-  const identity={rules:'How to play',settings:'Settings',trade:'Trading post',activity:'Activity log',awards:'Bonus standings',cards:'Development cards',
-    discard:'Discard resources',bandit:'Choose a rival',results:'Final standings',solo:'Solo setup'};
+  const identity={rules:['How to play','book'],settings:['Settings','settings'],trade:['Trading post','arrows'],activity:['Activity log','log'],
+    awards:['Bonus standings','flag'],discard:['Discard resources','cards'],
+    bandit:['Choose a rival','bandit'],results:['Final standings','trophy'],solo:['Solo setup','play']};
   if(!identity[panel])return;
   const same=dialog.dataset.panel===panel;
   const oldBody=dialog.querySelector('.dialog-body');
   const scroll=same?oldBody?.scrollTop||0:0;
   const focus=same&&dialog.contains(document.activeElement)?document.activeElement.dataset.action||document.activeElement.dataset.field:null;
   const inner=panel==='rules'?rulesPage():panel==='settings'?settingsForm():panel==='trade'?tradePanel():
-    panel==='activity'?activity(100):panel==='awards'?awardSummary():panel==='cards'?cardsPanel():
+    panel==='activity'?activity(100):panel==='awards'?awardSummary():
     panel==='discard'?discardPanel():panel==='bandit'?banditPanel():panel==='results'?results():soloSetup();
   dialog.dataset.panel=panel;
-  dialog.className='dialog '+(panel==='results'?'result-dialog':'');
-  dialog.innerHTML='<div class="dialog-heading"><h2 id="dialog-title">'+identity[panel]+'</h2>'+
-    iconButton('close','close','Close dialog','bare')+'</div><div class="dialog-body">'+inner+'</div>';
+  const [title,symbol]=identity[panel];
+  dialog.className='dialog app-panel'+(panel==='results'?' result-dialog':'');
+  dialog.innerHTML='<header class="dialog-heading"><span class="panel-mark">'+icon(symbol,23)+'</span><h2 id="dialog-title">'+title+'</h2>'+
+    iconButton('close','close','Close dialog','panel-close')+'</header><div class="dialog-body">'+inner+'</div>';
   if(!toast.hidden&&toast.parentElement===dialog)dialog.append(toast);
   dialog.querySelector('.dialog-body').scrollTop=scroll;
   if(focus){
@@ -4336,17 +4886,17 @@ function renderPanel(){
   }
 }
 
-function openPanel(next){
+function openPanel(next,{animate=true}={}){
+  closeDevelopmentPrompt();
   flights?.clear();
   panel=next;renderPanel();
   if(!dialog.open){
-    dialog.classList.add('panel-arrived');
+    if(animate)dialog.classList.add('panel-arrived');
     dialog.showModal();
   }
 }
 
 function closePanel(){
-  if(panel==='cards'){cardChoice=null;cardResources=[];}
   panel='';
   if(toast.parentElement===dialog)document.body.append(toast);
   if(dialog.open)dialog.close();
@@ -4354,7 +4904,6 @@ function closePanel(){
 
 dialog.addEventListener('close',()=>{
   if(!dialog.open){
-    if(panel==='cards'){cardChoice=null;cardResources=[];}
     panel='';if(toast.parentElement===dialog)document.body.append(toast);
   }
 });
@@ -4365,6 +4914,20 @@ dialog.addEventListener('click',e=>{
 });
 
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='dev-unlock-form'){
+    e.preventDefault();
+    if(screen!=='home'||panel!=='settings')return;
+    if(new FormData(e.target).get('code')!=='0000'){
+      e.target.querySelector('.dev-unlock-message').textContent='That code didn’t match.';
+      e.target.elements.code.select();
+      return;
+    }
+    devEnabled=true;
+    write(DEV_SLOT,'enabled');
+    closePanel();showTab('home');
+    $('[data-action="dev-open"]')?.focus();
+    return;
+  }
   if(e.target.id==='solo-setup-form'){
     e.preventDefault();
     const data=new FormData(e.target);
@@ -4404,22 +4967,16 @@ document.addEventListener('submit',async e=>{
   const enablingSound=common.sound&&!(state?.settings.sound??settings.sound);
   if(screen==='game'){
     state={...state,settings:settingsOf({...state.settings,...common})};
-    settings=settingsOf({...settings,...common});
+    if(!devSession)settings=settingsOf({...settings,...common});
     saveMatch();
   }else{
     settings=settingsOf({...settings,...common,name:data.get('name'),target:Number(data.get('target')),seed:data.get('seed'),color:data.get('color')});
   }
-  const persisted=write(PREFS,JSON.stringify(settings));
+  const persisted=!devSession&&write(PREFS,JSON.stringify(settings));
   if(enablingSound){tableAudio.unlock();tableAudio.play('road');}
   closePanel();
   if(screen==='game')refresh();else renderHome();
-  notice(persisted?'Settings saved.':'Settings applied for this tab.');
-});
-
-dialog.addEventListener('change',e=>{
-  const field=e.target.dataset.field;
-  if(field==='tradeTarget')tradeTarget=Number(e.target.value);
-  if(field)renderPanel();
+  notice(devSession?'Practice settings applied.':persisted?'Settings saved.':'Settings applied for this tab.');
 });
 
 root.addEventListener('input',e=>{
@@ -4427,12 +4984,32 @@ root.addEventListener('input',e=>{
     editor.layout={...editor.layout,name:e.target.value};builderStatus();
   }
 });
+root.addEventListener('change',e=>{
+  const key=e.target.dataset.devOption;
+  if(devEnabled&&screen==='home'&&tab==='dev'&&Object.hasOwn(devOptions,key))devOptions[key]=e.target.value;
+});
 
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]');
+  if(cardChoice!==null&&!e.target.closest('#development-prompt,[data-dev-kind]'))closeDevelopmentPrompt();
   if(!button||button.disabled)return;
   const action=button.dataset.action;
   if(state?.settings.sound??settings.sound)tableAudio.unlock();
+  if(action==='dev-lock'&&devEnabled&&screen==='home'&&panel==='settings'){
+    devEnabled=false;
+    write(DEV_SLOT,'locked');
+    closePanel();showTab('home');return;
+  }
+  if(action==='dev-open'&&devEnabled&&(screen==='home'||devSession)){
+    closePanel();showTab('dev');return;
+  }
+  if(action==='dev-replay'&&devSession){runDevScenario(devSession.key);return;}
+  if(action.startsWith('dev-test-')){runDevScenario(action.slice(9));return;}
+  if(action.startsWith('dev-sound-')&&devEnabled&&screen==='home'&&tab==='dev'){
+    const cue=action.slice(10);
+    if(devSounds.some(([key])=>key===cue)){tableAudio.unlock();tableAudio.play(cue);}
+    return;
+  }
   if(['room-join','room-create','room-back'].includes(action)){
     if(roomBusy||screen!=='home'||tab!=='multi')return;
     roomStep=action==='room-back'?'menu':action.slice(5);
@@ -4456,7 +5033,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(['home','choose-map','leave-match'].includes(action)){
-    const next=state?.online?'multi':action==='choose-map'?'solo':'home';
+    const next=devSession?'dev':state?.online?'multi':action==='choose-map'?'solo':'home';
     closePanel();showTab(next);return;
   }
   const nextTab=tabs.find(([key])=>action==='tab-'+key);
@@ -4490,22 +5067,31 @@ document.addEventListener('click',e=>{
   if(action==='toggle-sound'){
     const enabled=!state.settings.sound;
     state={...state,settings:{...state.settings,sound:enabled}};
-    settings={...settings,sound:enabled};
-    write(PREFS,JSON.stringify(settings));
+    if(!devSession){settings={...settings,sound:enabled};write(PREFS,JSON.stringify(settings));}
     saveMatch();renderDice();
     if(enabled){tableAudio.unlock();sound('road');}
     $('#dice-ui .sound-toggle')?.focus({preventScroll:true});
     return;
   }
-  if(['activity','awards','cards','results','discard'].includes(action)){openPanel(action);return;}
+  if(['activity','awards','results','discard'].includes(action)){openPanel(action);return;}
   if(action==='rematch'){start({rematch:true});return;}
   if(action==='roll'||action==='end'){act(seat,{type:action});return;}
-  if(action==='zoom-in'){camera.scaleBy(1.24);return;}
-  if(action==='zoom-out'){camera.scaleBy(1/1.24);return;}
   if(action==='reset-camera'){camera.reset();return;}
+  if(action==='player-route'){
+    const player=Number(button.dataset.routePlayer);
+    if(!state.players[player])return;
+    if(routePlayer!==player&&!bonuses(state).spans[player]){notice('No roads to highlight for '+state.players[player].name+'.');return;}
+    routePlayer=routePlayer===player?null:player;
+    root.querySelectorAll('[data-route-player]').forEach(control=>control.setAttribute('aria-pressed',String(Number(control.dataset.routePlayer)===routePlayer)));
+    renderBoard();return;
+  }
   if(action==='trade'){
-    tradeTab=state.offers.some(o=>o.to===seat&&o.status==='open')?'offers':tradeTab;
+    if(incomingOffer()||state.offers.some(o=>o.from===seat&&o.status==='approved'))tradeTab='offers';
     openPanel('trade');return;
+  }
+  if(action.startsWith('offer-card-')){offerHandCard(action.slice(11),button);return;}
+  if(action==='trade-auto-decline'&&panel==='trade'){
+    act(seat,{type:'tradePreference',autoDecline:state.players[seat].autoDeclineTrades!==true});return;
   }
   if(action==='tab-market'||action==='tab-offers'){tradeTab=action.slice(4);renderPanel();return;}
   if(action==='cancel-placement'){mode=null;selected=null;charterId=null;renderPlacement();renderBoard();renderDock();return;}
@@ -4528,41 +5114,50 @@ document.addEventListener('click',e=>{
   }
   if(action==='submit-discard'){act(seat,{type:'discard',cards:discardDraft});return;}
   if(action==='buy-card'){act(seat,{type:'buyCard'});return;}
-  if(action.startsWith('play-card-')){
-    const id=Number(action.slice(10));
-    const card=state.players[seat].cards.find(c=>c.id===id);
+  if(action==='select-development'){
+    const stack=state.players[seat].cards.filter(card=>card.kind===button.dataset.devKind);
+    const card=stack.find(card=>!cardPlayBlock(state,seat,card))??stack[0];
     if(!card)return;
-    const blocked=cardPlayBlock(state,seat,card);
-    if(blocked){notice(blocked);return;}
-    if(card.kind==='monopoly'||card.kind==='plenty'){
-      cardChoice=id;cardResources=[];renderPanel();return;
-    }
-    if(card.kind!=='charter'&&card.kind!=='knight'){act(seat,{type:'playCard',id});return;}
-    mode=card.kind;selected=null;charterId=id;closePanel();renderPlacement();renderBoard();
-    $('#world').focus({preventScroll:true});
+    if(cardChoice===card.id){closeDevelopmentPrompt(true);return;}
+    cardChoice=card.id;cardResources=null;
+    renderDevelopmentPrompt();
+    $('#development-prompt [data-action="cancel-development"]').focus({preventScroll:true});
     return;
   }
-  if(action==='dev-back'){cardChoice=null;cardResources=[];renderPanel();return;}
-  if(action.startsWith('dev-resource-')||action.startsWith('dev-remove-')||action==='dev-confirm'){
+  if(action==='cancel-development'){closeDevelopmentPrompt(true);return;}
+  if(action==='confirm-development'||action.startsWith('dev-resource-')||action.startsWith('dev-remove-')){
     const card=state.players[seat].cards.find(item=>item.id===cardChoice);
-    if(!card||panel!=='cards')return;
-    if(action.startsWith('dev-resource-')){
-      const resource=action.slice(13);
-      if(RES.includes(resource)){
-        if(card.kind==='monopoly')cardResources=[resource];
-        else if(cardResources.length<2)cardResources.push(resource);
+    if(!card||cardPlayBlock(state,seat,card))return;
+    const needsResources=card.kind==='monopoly'||card.kind==='plenty';
+    if(action==='confirm-development'){
+      if(needsResources&&cardResources===null){
+        cardResources=[];renderDevelopmentPrompt();
+        $('#development-prompt .development-palette button').focus({preventScroll:true});
+      }else if(card.kind==='charter'||card.kind==='knight'){
+        mode=card.kind;selected=null;charterId=card.id;
+        closeDevelopmentPrompt();renderPlacement();renderBoard();
+        $('#world').focus({preventScroll:true});
+      }else{
+        const order={type:'playCard',id:card.id};
+        if(card.kind==='monopoly')order.resource=cardResources[0];
+        if(card.kind==='plenty')order.resources=[...cardResources];
+        act(seat,order);
       }
-    }else if(action.startsWith('dev-remove-'))cardResources.splice(Number(action.slice(11)),1);
-    else{
-      const order=card.kind==='monopoly'?{resource:cardResources[0]}:{resources:cardResources};
-      act(seat,{type:'playCard',id:card.id,...order},{onSuccess:()=>{cardChoice=null;cardResources=[];if(panel==='cards')closePanel();}});
       return;
     }
-    renderPanel();return;
+    if(!cardResources)return;
+    if(action.startsWith('dev-remove-')){
+      cardResources.splice(Number(action.slice(11)),1);
+    }else{
+      const resource=action.slice(13);
+      if(card.kind==='monopoly')cardResources=[resource];
+      else if(cardResources.length<2)cardResources.push(resource);
+    }
+    renderDevelopmentPrompt();return;
   }
   if(action==='exchange'){
     if(marketGive&&marketWant&&marketAmount===exchangeTerms(state,marketGive,seat).rate)
-      act(seat,{type:'market',give:marketGive,want:marketWant},{onSuccess:()=>{marketGive=null;marketWant=null;marketAmount=0;if(panel==='trade')renderPanel();}});
+      act(seat,{type:'market',give:marketGive,want:marketWant});
     return;
   }
   if(action.startsWith('trade-add-')||action.startsWith('trade-remove-')){
@@ -4576,7 +5171,7 @@ document.addEventListener('click',e=>{
   }
   if(action==='send-offer'){
     const order=counterId!==null?{type:'counter',id:counterId,give:tradeGive,want:tradeWant}:
-      {type:'offer',to:tradeTarget,give:tradeGive,want:tradeWant};
+      {type:'offer',give:tradeGive,want:tradeWant};
     act(seat,order,{onSuccess:()=>{counterId=null;tradeGive=empty();tradeWant=empty();if(panel==='trade')renderPanel();}});
     return;
   }
@@ -4589,6 +5184,7 @@ document.addEventListener('click',e=>{
     dialog.querySelector('.trade-compose')?.scrollIntoView({block:'nearest'});return;
   }
   if(action.startsWith('cancel-offer-')){act(seat,{type:'cancel',id:Number(action.slice(13))});return;}
+  if(action.startsWith('complete-trade-')){act(seat,{type:'completeTrade',id:Number(action.slice(15))});return;}
   if(action.startsWith('accept-')||action.startsWith('reject-')){
     const [type,id]=action.split('-');act(seat,{type,id:Number(id)});return;
   }
@@ -4615,6 +5211,22 @@ async function animateSurveyDock(launch){
   terrainSurvey.classList.remove('survey-folding');
   launch.classList.remove('survey-docking');
   launch.animate([{boxShadow:'0 0 0 4px #f3d08966'},{boxShadow:'0 0 0 10px #f3d08900'}],{duration:420,easing:'ease-in-out'});
+}
+
+async function previewSurveyFold(){
+  if(terrainSurvey.open||dialog.open)return;
+  terrainSurvey.dataset.practice='true';
+  terrainSurvey.classList.add('survey-fullscreen');
+  terrainSurvey.innerHTML='<div class="survey-heading"><h2 id="terrain-survey-title">Survey animation preview</h2></div>'+
+    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png" width="930" height="605" alt="Terrain sample"></figure></div>';
+  terrainSurvey.showModal();
+  const cancel=event=>event.preventDefault();
+  terrainSurvey.addEventListener('cancel',cancel);
+  const launch=root.querySelector('.survey-launch:not([hidden]), .app-wordmark .brand-mark:not([hidden])');
+  await animateSurveyDock(launch);
+  terrainSurvey.removeEventListener('cancel',cancel);
+  terrainSurvey.classList.remove('survey-fullscreen');
+  $('[data-action="dev-test-survey"]')?.focus({preventScroll:true});
 }
 
 function startTerrainSurvey(){

@@ -6,8 +6,8 @@ import {runInNewContext} from 'node:vm';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const modules=runInNewContext(html.slice(html.indexOf('const modules ='),html.indexOf('modules["art.mjs"] ='))+'\nmodules');
 const {MAPS,MAP_TILE_LIMIT,customGeometry,customMapIssue,makePreviewBoard,mapCells,tileRevealed}=modules['board.ts'];
-const {RES,rollDice}=modules['rules.ts'];
-const {newMatch,apply,locations,botView}=modules['engine.ts'];
+const {RES,bag,rollDice}=modules['rules.ts'];
+const {newMatch,apply,locations,botView,bankStock}=modules['engine.ts'];
 const {encode,decode}=modules['save.ts'];
 const {choose}=modules['ai.ts'];
 
@@ -31,6 +31,86 @@ function play(state,action){
   assert(result.ok,result.error);
   return result.state;
 }
+
+test('building and buying have no per-turn cap, and only one older development card can be played',()=>{
+  let state=newMatch({bots:1,target:18},'unlimited-building');
+  while(state.turn===0){
+    const type=state.phase==='setup-settlement'?'startSettlement':'startRoad';
+    state=play(state,{type,at:locations(state,state.active,type)[0]});
+  }
+  const actor=state.active;
+  const player=()=>state.players[actor];
+  const buy={type:'buyCard'};
+  const roll=()=>{
+    while(rollDice({rng:state.rng}).reduce((a,b)=>a+b)===7)state.rng++;
+    state=play(state,{type:'roll'});
+  };
+  assert.equal(apply(state,actor,buy).ok,false);
+  roll();
+  player().stock=bag({wood:6,brick:6,grain:9,wool:7,ore:10});
+  state.development.deck=['roads','plenty','monopoly','knight','knight','knight'];
+  const roads=player().stats.roads;
+  for(let i=0;i<5;i++)state=play(state,{type:'road',at:locations(state,actor,'road')[0]});
+  assert.equal(player().stats.roads,roads+5);
+  state=play(state,{type:'settlement',at:locations(state,actor,'settlement')[0]});
+  assert.equal(player().stock.wood,0);
+  state=play(state,{type:'city',at:locations(state,actor,'city')[0]});
+  for(let i=0;i<5;i++)state=play(state,buy);
+  assert.equal(player().cards.length,5);
+  const [first,second]=player().cards;
+  const roadBuilding={type:'playCard',id:first.id};
+  assert.match(apply(state,actor,roadBuilding).error,/next turn/);
+  state=decode(encode({...state,ap:0}));
+  assert(state);
+  assert.equal(player().cards.length,5);
+  assert.equal(Object.hasOwn(state,'ap'),false);
+  state=play(state,{type:'end'});
+  roll();
+  state=play(state,{type:'end'});
+  roll();
+  state=play(state,buy);
+  const fresh=player().cards.at(-1);
+  assert.match(apply(state,actor,{type:'playCard',id:fresh.id}).error,/next turn/);
+  state=play(state,roadBuilding);
+  assert.match(apply(state,actor,{type:'playCard',id:second.id}).error,/already played/);
+  for(let i=0;i<2;i++)state=play(state,{type:'road',at:locations(state,actor,'road')[0]});
+  assert.equal(player().stock.wood,0);
+  assert.equal(player().freeRoads,0);
+  assert.match(apply(state,actor,buy).error,/deck is empty/);
+});
+
+test('the bank tracks held cards and handles scarce harvests and exchanges',()=>{
+  const state=newMatch({bots:1},'bank-supply');
+  state.phase='roll';
+  state.active=0;
+  state.turn=1;
+  state.board.ports=[];
+  const tile=state.board.tiles.find(tile=>tile.resource==='wood');
+  for(const hex of state.board.tiles)hex.number=3;
+  tile.number=6;
+  while(rollDice({rng:state.rng}).reduce((a,b)=>a+b)!==6)state.rng++;
+  state.players[0].stock=bag({wood:18});
+  state.players[1].stock=bag({wool:19});
+  state.buildings={
+    [tile.vertices[0]]:{owner:0,kind:'city'},
+    [tile.vertices[3]]:{owner:1,kind:'settlement'}
+  };
+  assert.equal(bankStock(state).wood,1);
+  const shared=play(state,{type:'roll'});
+  assert.equal(shared.harvests.length,0);
+  assert.equal(bankStock(shared).wood,1);
+
+  delete state.buildings[tile.vertices[3]];
+  const sole=play(state,{type:'roll'});
+  assert.equal(sole.players[0].stock.wood,19);
+  assert.equal(sole.harvests[0].count,1);
+  assert.equal(bankStock(sole).wood,0);
+  assert.match(apply(sole,0,{type:'market',give:'wood',want:'wool'}).error,/bank is out/i);
+  const traded=play(sole,{type:'market',give:'wood',want:'brick'});
+  assert.equal(bankStock(traded).wood,4);
+  assert.equal(bankStock(traded).brick,18);
+  assert.equal(bankStock(botView(traded,0)).wool,0);
+});
 
 test('solo matches with one to three bots keep their difficulty and opening order after reload',()=>{
   const difficulties=['easy','medium','hard'];
