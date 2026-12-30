@@ -81,6 +81,7 @@ async function playRoom(playerCount) {
     if(!live){
       assert.deepEqual(began.data.game.bank,rules.bag({wood:19,brick:19,grain:19,wool:19,ore:19}));
       assert.deepEqual((await read(1)).game.bank,began.data.game.bank);
+      assert.equal(began.data.game.ap,0);
     }
     assert.equal((await joinRoom('Late arrival')).status,409);
 

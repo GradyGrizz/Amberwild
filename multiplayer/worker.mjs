@@ -70,6 +70,8 @@ function privateView(match, seat) {
   const {board, rng, produced, nextOffer, nextEvent, ...publicMatch} = match;
   return {
     ...publicMatch,
+    // Older clients still use action points to enable their turn controls.
+    ap: match.phase === 'actions' ? 3 : 0,
     settings: {...match.settings, name: match.players[seat].name},
     bank: engine.bankStock(match),
     development: {remaining: match.development.deck.length},
