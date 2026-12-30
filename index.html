@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#142e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Keep both build markers in sync while older Home Screen installs still check for updates. -->
-<meta name="pioneers-build" content="37">
-<meta name="amber&#119;ild-build" content="37">
+<meta name="pioneers-build" content="38">
+<meta name="amber&#119;ild-build" content="38">
 <meta name="pioneers-room-server" content="https://pioneer-lands-rooms.hummingalgae1.chatgpt.site">
 <meta name="apple-mobile-web-app-title" content="Pioneer Lands">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2749,9 +2749,9 @@ class BoardView {
     // Keep the terrain visible around the counters on phone-sized boards.
     const phoneLayout=w<550||matchMedia('(pointer: coarse) and (max-height: 580px)').matches;
     const markerSize=Math.min(markerUnit*TOKEN_SIZE,scale*(phoneLayout?.030:.044));
-    const tokenUnit=markerSize*.9;
+    const tokenUnit=markerSize*.81;
     const portUnit=1.31*Math.max(model.hero?.44:.31,Math.min(.94,baseScale/47))*zoomRatio;
-    this.portScale=model.hero?portUnit:Math.max(portUnit,36.4*markerSize/PORT_WIDTH);
+    this.portScale=(model.hero?portUnit:Math.max(portUnit,36.4*markerSize/PORT_WIDTH))*.9;
     const pulse=1-easeInOut(progress(this.rollStarted,now,MOTION.roll));
     if(!model.hero)for(const t of board.tiles){
       const {x,y}=this.project(t);
@@ -5340,7 +5340,7 @@ async function previewSurveyFold(){
   terrainSurvey.dataset.practice='true';
   terrainSurvey.classList.add('survey-fullscreen');
   terrainSurvey.innerHTML='<div class="survey-heading"><h2 id="terrain-survey-title">Survey animation preview</h2></div>'+
-    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png?v=2" width="930" height="605" alt="Terrain sample"></figure></div>';
+    '<div class="dialog-body survey-review"><figure class="survey-pick"><img src="survey/softened.png?v=3" width="930" height="605" alt="Terrain sample"></figure></div>';
   terrainSurvey.showModal();
   const cancel=event=>event.preventDefault();
   terrainSurvey.addEventListener('cancel',cancel);
@@ -5379,7 +5379,7 @@ function startTerrainSurvey(){
     return true;
   };
 
-  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png'+(id==='softened'?'?v=2':'')+'" width="'+width+'" height="'+height+'" draggable="false" alt="'+
+  const surveyImage=({id,name,width=930,height=605})=>'<img src="survey/'+id+'.png'+(id==='softened'?'?v=3':'')+'" width="'+width+'" height="'+height+'" draggable="false" alt="'+
     name+' style on a demo board, with wood, brick, grain, wool, and ore shown individually.">';
 
   function showSlides(index=0){
